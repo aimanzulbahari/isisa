@@ -27,7 +27,8 @@ export function initConfirmDialogs() {
                 title: 'Nyahaktifkan Akaun?',
                 text: 'Akaun anda akan dinyahaktifkan dan anda tidak lagi boleh log masuk. Adakah anda pasti?',
                 danger: true,
-                done: ['info', 'Akaun Dinyahaktifkan', 'Akaun dinyahaktifkan (placeholder, UI sahaja).']
+                // Hantar borang POST #deactivateForm (Accounts.php). Pelayan menyahaktifkan akaun dan log keluar.
+                submitForm: 'deactivateForm'
             }
         };
 

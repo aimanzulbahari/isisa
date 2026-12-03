@@ -125,6 +125,13 @@
                 <span>Kitar Semula</span>
             </a>
         <?php endif; ?>
+        <?php if (canSeeMenu('waste-construction')): ?>
+            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-basket nav-icon" aria-hidden="true"></i>
+                <span>Sisa Binaan</span>
+            </a>
+        <?php endif; ?>
         <?php if (canSeeMenu('waste-food')): ?>
             <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
             <a href="#" class="nav-item-link">
@@ -243,10 +250,24 @@
             </a>
         <?php endif; ?>
         <?php if (canSeeMenu('broadcast-program')): ?>
-            <a href="<?= e(routeUrl('broadcast-program')) ?>" class="nav-item-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#programSubmenuMobile"
+                role="button"
+                aria-expanded="<?= $programOpen ? 'true' : 'false' ?>"
+                aria-controls="programSubmenuMobile">
                 <i class="bi bi-calendar-event nav-icon" aria-hidden="true"></i>
                 <span>Program Dan Aktiviti</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $programOpen ? ' show' : '' ?>" id="programSubmenuMobile">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
+                    <li><a href="<?= e(routeUrl('broadcast-program')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>Senarai Program</a></li>
+                </ul>
+            </div>
         <?php endif; ?>
 
         <?php if (canSeeAnyMenu('system-audit', 'system-info', 'system-backup', 'system-maintenance')): ?>

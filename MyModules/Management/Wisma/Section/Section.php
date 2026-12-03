@@ -131,7 +131,7 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                                 <form method="get" action="<?= e(routeUrl('wisma-section')) ?>" class="table-toolbar" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
-                                        <input type="search" id="sectionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari kod, nama, keterangan atau jabatan..." aria-label="Carian rekod">
+                                        <input type="search" id="sectionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari kod, nama, unit, keterangan atau jabatan..." aria-label="Carian rekod">
                                     </div>
                                     <select id="sectionFilterStatus" name="status" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut status">
                                         <option value="">Semua Status</option>
@@ -182,6 +182,9 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                                                             <span class="section-no text-muted"><?= e($i + 1) ?></span>
                                                             <div class="section-info">
                                                                 <div class="section-name"><?= e($row['ref_section_name']) ?> <span class="text-muted small">(<?= e($row['ref_section_code']) ?>)</span></div>
+                                                                <?php if (trim((string) $row['ref_unit_name']) !== ''): ?>
+                                                                    <div class="section-desc"><i class="bi bi-diagram-2" aria-hidden="true"></i> Unit: <?= e($row['ref_unit_name']) ?></div>
+                                                                <?php endif; ?>
                                                                 <?php if (trim((string) $row['ref_section_description']) !== ''): ?>
                                                                     <div class="section-desc"><?= e($row['ref_section_description']) ?></div>
                                                                 <?php endif; ?>
@@ -194,6 +197,7 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                                                                     data-department="<?= e($row['ref_department_id']) ?>"
                                                                     data-code="<?= e($row['ref_section_code']) ?>"
                                                                     data-name="<?= e($row['ref_section_name']) ?>"
+                                                                    data-unit="<?= e($row['ref_unit_name'] ?? '') ?>"
                                                                     data-description="<?= e($row['ref_section_description']) ?>"
                                                                     data-status="<?= e($row['ref_status_id']) ?>">
                                                                     <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -262,6 +266,11 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                         </div>
                     </div>
                     <div class="mb-3">
+                        <label for="fieldUnit" class="form-label fw-medium small">Unit</label>
+                        <input type="text" class="form-control" id="fieldUnit" name="unit" placeholder="cth: Unit Pembangunan Sistem" maxlength="<?= e(SECTION_UNIT_MAX) ?>">
+                        <div class="form-text">Pilihan.</div>
+                    </div>
+                    <div class="mb-3">
                         <label for="fieldKeterangan" class="form-label fw-medium small">Keterangan Seksyen</label>
                         <textarea class="form-control" id="fieldKeterangan" name="description" rows="4" maxlength="<?= e(SECTION_DESC_MAX) ?>" placeholder="Tulis keterangan seksyen di sini..."></textarea>
                         <div class="form-text">Pilihan. Maksimum <?= e(SECTION_DESC_MAX) ?> aksara.</div>
@@ -307,6 +316,7 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                 document.getElementById('fieldJabatan').value = data.department || '';
                 document.getElementById('fieldKodSeksyen').value = data.code || '';
                 document.getElementById('fieldNamaSeksyen').value = data.name || '';
+                document.getElementById('fieldUnit').value = data.unit || '';
                 document.getElementById('fieldKeterangan').value = data.description || '';
                 document.getElementById('fieldStatus').value = data.status || defaultStatus;
                 document.getElementById('sectionModalLabel').textContent = mode === 'update' ? 'Sunting Seksyen' : 'Tambah Seksyen';
@@ -336,6 +346,7 @@ $statusActive = (int) config('app.status')['ACTIVE'];
                 department: <?= json_encode((string) $old['department_id']) ?>,
                 code: <?= json_encode((string) $old['code']) ?>,
                 name: <?= json_encode((string) $old['name']) ?>,
+                unit: <?= json_encode((string) $old['unit']) ?>,
                 description: <?= json_encode((string) $old['description']) ?>,
                 status: <?= json_encode((string) $old['status']) ?>
             });

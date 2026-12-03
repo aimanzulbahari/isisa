@@ -139,6 +139,10 @@ $stats = $view['stats'];
                                     <button type="button" class="btn btn-primary toolbar-ctl" data-bs-toggle="modal" data-bs-target="#backupModal">
                                         <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah Backup</span>
                                     </button>
+                                    <!-- Automatic Backup: butang sahaja buat masa ini (belum ada tindakan) -->
+                                    <button type="button" id="btnAutoBackup" class="btn toolbar-ctl toolbar-ctl-outline">
+                                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Automatic Backup</span>
+                                    </button>
                                 </form>
                             </div>
 
@@ -207,7 +211,7 @@ $stats = $view['stats'];
                                         </li>
                                         <?php foreach ($pg['pages'] as $n): ?>
                                             <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>"<?= $n === $pg['current'] ? ' aria-current="page"' : '' ?>><?= e($n) ?></a>
+                                                <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? ' aria-current="page"' : '' ?>><?= e($n) ?></a>
                                             </li>
                                         <?php endforeach; ?>
                                         <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
@@ -269,22 +273,22 @@ $stats = $view['stats'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             // Messages from the server (see BackupDataController.php)
             if (typeof toastr !== 'undefined') {
                 <?php foreach ($view['flash'] as $f): ?>
-                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+                    toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
                 <?php endforeach; ?>
             }
 
             // Re-open the modal after a refused save so the typed name is not lost
             <?php if ($view['old_name'] !== ''): ?>
-            if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById('backupModal')).show();
+                if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById('backupModal')).show();
             <?php endif; ?>
 
             // Ask before deleting a backup
-            document.querySelectorAll('.js-backup-delete').forEach(function (form) {
-                form.addEventListener('submit', function (ev) {
+            document.querySelectorAll('.js-backup-delete').forEach(function(form) {
+                form.addEventListener('submit', function(ev) {
                     if (!window.confirm('Padam sandaran ' + form.dataset.code + '? Fail akan dipadam dan tidak boleh dipulihkan.')) {
                         ev.preventDefault();
                     }
@@ -294,10 +298,17 @@ $stats = $view['stats'];
             // Validate, and stop double clicks: a backup can take a while
             var backupForm = document.getElementById('backupForm');
             if (backupForm) {
-                backupForm.addEventListener('submit', function (ev) {
-                    if (!backupForm.checkValidity()) { ev.preventDefault(); backupForm.classList.add('was-validated'); return; }
+                backupForm.addEventListener('submit', function(ev) {
+                    if (!backupForm.checkValidity()) {
+                        ev.preventDefault();
+                        backupForm.classList.add('was-validated');
+                        return;
+                    }
                     var btn = backupForm.querySelector('button[type="submit"]');
-                    if (btn) { btn.disabled = true; btn.textContent = 'Sedang membuat sandaran...'; }
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Sedang membuat sandaran...';
+                    }
                 });
             }
         });

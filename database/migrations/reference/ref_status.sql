@@ -27,4 +27,7 @@ VALUES ('ACTIVE', 'Active'), -- ID: 1
     ('TICKET_IN_PROGRESS', 'Dalam Tindakan'), -- ID: 7
     ('TICKET_ON_HOLD', 'Ditangguhkan'), -- ID: 8
     ('TICKET_TRANSFERRED', 'Dipindahkan'), -- ID: 9
-    ('TICKET_CLOSED', 'Ditutup'); -- ID: 10
+    ('TICKET_CLOSED', 'Ditutup'), -- ID: 10
+    ('IN_PROGRESS', 'Dalam Proses'), -- ID: 11
+    ('APPROVED', 'Diluluskan'), -- ID: 12
+    ('NOT_APPROVED', 'Tidak Diluluskan'); -- ID: 13

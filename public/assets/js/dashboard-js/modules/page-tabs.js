@@ -13,12 +13,28 @@ export function initPageTabs() {
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', String(on));
             t.tabIndex = on ? 0 : -1;
+
+            // Section milik tab ini (jika ada): id sama dengan aria-controls pada tab
+            const panel = document.getElementById(t.getAttribute('aria-controls'));
+            if (panel) panel.classList.toggle('active', on);
         });
         tabMenuItems.forEach((item, i) => item.classList.toggle('active', i === index));
         if (tabCurrentLabel) tabCurrentLabel.textContent = pageTabs[index].textContent;
     };
 
     tabMenuItems.forEach((item, i) => item.addEventListener('click', () => setActiveTab(i)));
+
+    // Butang "Seterusnya" (data-tab-next) & "Kembali" (data-tab-prev): buka tab selepas / sebelum tab aktif
+    document.querySelectorAll('[data-tab-next], [data-tab-prev]').forEach(button => {
+        const step = button.hasAttribute('data-tab-next') ? 1 : -1;
+        button.addEventListener('click', () => {
+            const tabs = Array.from(pageTabs);
+            const target = tabs[tabs.findIndex(t => t.classList.contains('active')) + step];
+            if (!target) return;
+            target.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
 
     pageTabs.forEach((tab, idx) => {
         tab.addEventListener('click', () => {

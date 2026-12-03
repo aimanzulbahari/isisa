@@ -19,6 +19,7 @@ declare(strict_types=1);
  *   - Jabatan is required and must be an active department (an edit may keep its old one).
  *   - Kod Seksyen is required, uppercase, and unique in the whole table.
  *   - Nama Seksyen is required and unique inside its department.
+ *   - Unit is optional (max 255 characters, one unit per section).
  *   - Keterangan is optional (max 300 characters).
  *   - A section that has employees cannot be moved to another department, because the
  *     employees' own department would no longer match.
@@ -38,6 +39,7 @@ require_once __DIR__ . '/SectionModel.php';
 const SECTION_TABLE    = 'ref_section';
 const SECTION_CODE_MAX = 50;    // ref_section_code VARCHAR(50)
 const SECTION_NAME_MAX = 255;   // ref_section_name VARCHAR(255)
+const SECTION_UNIT_MAX = 255;   // ref_unit_name VARCHAR(255)
 const SECTION_DESC_MAX = 300;   // ref_section_description VARCHAR(300)
 
 if (!function_exists('sectionListQuery')) {
@@ -95,7 +97,7 @@ if (!function_exists('sectionFail')) {
     /**
      * A save was refused: write it to the audit log, then go back with the message.
      *
-     * @param array<string,mixed> $old Typed values (action, id, department_id, code, name, description, status)
+     * @param array<string,mixed> $old Typed values (action, id, department_id, code, name, unit, description, status)
      */
     function sectionFail(string $event, int $id, string $message, array $old): never
     {
@@ -104,6 +106,7 @@ if (!function_exists('sectionFail')) {
             'department_id' => $old['department_id'],
             'code'          => $old['code'],
             'name'          => $old['name'],
+            'unit'          => $old['unit'],
             'description'   => $old['description'],
             'status'        => $old['status'],
         ]);
@@ -124,6 +127,7 @@ if (!function_exists('sectionSave')) {
         $departmentId = toInt($_POST['department_id'] ?? 0);
         $code         = mb_strtoupper(trim((string) ($_POST['code'] ?? '')));
         $name         = trim((string) preg_replace('/\s+/u', ' ', (string) ($_POST['name'] ?? '')));
+        $unit         = trim((string) preg_replace('/\s+/u', ' ', (string) ($_POST['unit'] ?? '')));
         $description  = trim(str_replace("\r\n", "\n", (string) ($_POST['description'] ?? '')));
         $statusId     = toInt($_POST['status_id'] ?? 0);
 
@@ -133,6 +137,7 @@ if (!function_exists('sectionSave')) {
             'department_id' => $departmentId,
             'code'          => $code,
             'name'          => $name,
+            'unit'          => $unit,
             'description'   => $description,
             'status'        => $statusId,
         ];
@@ -159,6 +164,9 @@ if (!function_exists('sectionSave')) {
         }
         if (mb_strlen($name) > SECTION_NAME_MAX) {
             sectionFail($failed, $id, 'Nama Seksyen terlalu panjang (maksimum ' . SECTION_NAME_MAX . ' aksara).', $old);
+        }
+        if (mb_strlen($unit) > SECTION_UNIT_MAX) {
+            sectionFail($failed, $id, 'Nama Unit terlalu panjang (maksimum ' . SECTION_UNIT_MAX . ' aksara).', $old);
         }
         if (mb_strlen($description) > SECTION_DESC_MAX) {
             sectionFail($failed, $id, 'Keterangan terlalu panjang (maksimum ' . SECTION_DESC_MAX . ' aksara).', $old);
@@ -187,10 +195,12 @@ if (!function_exists('sectionSave')) {
         // 2. Save + audit
         $userId = currentUserId();
         $text   = $description === '' ? null : $description;
+        $unitName = $unit === '' ? null : $unit;
         $new    = [
             'ref_department_id'       => $departmentId,
             'ref_section_code'        => $code,
             'ref_section_name'        => $name,
+            'ref_unit_name'           => $unitName,
             'ref_section_description' => $text,
             'ref_status_id'           => $statusId,
         ];
@@ -206,12 +216,12 @@ if (!function_exists('sectionSave')) {
                     sectionBack('info', 'Tiada perubahan dibuat.', null, $departmentId);
                 }
 
-                SectionModel::update($id, $departmentId, $code, $name, $text, $statusId, $userId);
+                SectionModel::update($id, $departmentId, $code, $name, $unitName, $text, $statusId, $userId);
                 audit('UPDATED', SECTION_TABLE, $id, $before, $new);
                 sectionBack('success', "Seksyen {$code} berjaya dikemas kini.", null, $departmentId);
             }
 
-            $newId = SectionModel::create($departmentId, $code, $name, $text, $statusId, $userId);
+            $newId = SectionModel::create($departmentId, $code, $name, $unitName, $text, $statusId, $userId);
             audit('CREATED', SECTION_TABLE, $newId, null, $new);
             sectionBack('success', "Seksyen {$code} berjaya ditambah.", null, $departmentId);
         } catch (PDOException $e) {

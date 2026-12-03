@@ -31,6 +31,7 @@ if (!function_exists('menuRoles')) {
             'dashboard'          => ['SUPERADMIN'],
             // PENGURUSAN SISA
             'waste-food'         => ['SUPERADMIN'],
+            'waste-construction' => ['SUPERADMIN'],
             'waste-industrial'   => ['SUPERADMIN'],
             'waste-recycling'    => ['SUPERADMIN'],
             'waste-contractor'   => ['SUPERADMIN'],

@@ -1,11 +1,11 @@
-import { chartTooltip, bottomLegend } from './chart-defaults.js';
+import { chartTooltip, bottomLegend, showEmptyChart } from './chart-defaults.js';
 
 /**
  * Carta polar area
  */
 export function initPolarArea() {
     const polarCanvas = document.getElementById('isisaPolarArea');
-    if (polarCanvas && typeof Chart !== 'undefined') {
+    if (polarCanvas && typeof Chart !== 'undefined' && !showEmptyChart(polarCanvas)) {
         // PHP: Gantikan data dengan JSON dari backend
         new Chart(polarCanvas.getContext('2d'), {
             type: 'polarArea',

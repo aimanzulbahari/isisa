@@ -55,7 +55,8 @@ return [
     'users-contractor' => [$dashboard, ['label' => 'Pengguna', 'route' => null], ['label' => 'Kontraktor']],
     'system-audit' => [$dashboard, ['label' => 'Tetapan Sistem', 'route' => null], ['label' => 'Jejak Audit']],
     'system-backup' => [$dashboard, ['label' => 'Tetapan Sistem', 'route' => null], ['label' => 'Backup Data']],
-    'broadcast-program' => [$dashboard, ['label' => 'Hebahan', 'route' => null], ['label' => 'Program & Aktiviti']],
+    'broadcast-program' => [$dashboard, ['label' => 'Hebahan', 'route' => null], ['label' => 'Program & Aktiviti', 'route' => null], ['label' => 'Senarai Program']],
+    'broadcast-program-new' => [$dashboard, ['label' => 'Hebahan', 'route' => null], ['label' => 'Program & Aktiviti', 'route' => null], ['label' => 'Daftar Program']],
     'announcement' => [$dashboard, ['label' => 'Hebahan', 'route' => null], ['label' => 'Pengumuman']],
 
     // Pages from the profile menu in the header (src/layout/header.php)

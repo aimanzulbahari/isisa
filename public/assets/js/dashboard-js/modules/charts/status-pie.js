@@ -1,9 +1,11 @@
+import { showEmptyChart } from './chart-defaults.js';
+
 /**
  * Carta pai: status permohonan
  */
 export function initStatusPie() {
     const pieCanvas = document.getElementById('isisaStatusPie');
-    if (pieCanvas && typeof Chart !== 'undefined') {
+    if (pieCanvas && typeof Chart !== 'undefined' && !showEmptyChart(pieCanvas)) {
         // PHP: Gantikan data dengan JSON dari backend
         new Chart(pieCanvas.getContext('2d'), {
             type: 'pie',

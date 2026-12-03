@@ -152,8 +152,32 @@ return [
     ],
     '/Broadcast/Program-Activity' => [
         'name'  => 'broadcast-program',
-        'file'  => 'MyModules/Broadcast/Program-Activity/Program-Activity.php',
+        'file'  => 'MyModules/Broadcast/Program-Activity/List/List.php',
         'guard' => 'auth',
+    ],
+    '/Broadcast/Program-Activity/New' => [
+        'name'  => 'broadcast-program-new',
+        'file'  => 'MyModules/Broadcast/Program-Activity/New/New.php',
+        'guard' => 'auth',
+    ],
+    // PDF reports of the programs (see MyModules/Print/PrintController.php, which checks who may see what)
+    '/Print/Program' => [
+        'name'    => 'print-program',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Print/PrintController.php';
+            printProgram();
+        },
+    ],
+    '/Print/Program-All' => [
+        'name'    => 'print-program-all',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Print/PrintController.php';
+            printProgramAll();
+        },
     ],
 
     // --- Management (files in MyModules/Management) ---

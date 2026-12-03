@@ -32,3 +32,17 @@ export const bottomLegend = {
         }
     }
 };
+
+/**
+ * Kanvas dengan atribut "data-empty" (belum ada data sebenar): sembunyikan carta dan
+ * paparkan "Tiada data". Buang atribut itu apabila data dari backend sudah disambungkan.
+ */
+export function showEmptyChart(canvas) {
+    if (!canvas.hasAttribute('data-empty')) return false;
+    const note = document.createElement('div');
+    note.className = 'position-absolute top-50 start-50 translate-middle text-muted small';
+    note.textContent = 'Tiada data';
+    canvas.classList.add('d-none');
+    canvas.after(note);
+    return true;
+}

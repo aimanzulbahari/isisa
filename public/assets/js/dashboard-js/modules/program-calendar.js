@@ -13,27 +13,10 @@ const CATEGORIES = {
     penting: { label: 'Penting', color: '#b3402f' },
 };
 
-// Data contoh sahaja
-const sample = (title, start, end, category, location, description) => ({
-    title,
-    start,
-    ...(end ? { end } : {}),
-    color: CATEGORIES[category].color,
-    extendedProps: { category, location, description },
-});
-
-const EVENTS = [
-    sample('Program Kitar Semula Komuniti', '2026-11-03', null, 'program', 'Dewan Komuniti Seksyen 13', 'Program kesedaran kitar semula bersama penduduk setempat.'),
-    sample('Mesyuarat Jawatankuasa Sisa', '2026-11-10T10:00:00', '2026-11-10T12:00:00', 'mesyuarat', 'Bilik Mesyuarat Utama, Wisma MBSA', 'Semakan prestasi kutipan sisa bulanan.'),
-    sample('Kempen Kebersihan Seksyen 7', '2026-11-14', '2026-11-16', 'aktiviti', 'Taman Rekreasi Seksyen 7', 'Kempen kebersihan tiga hari bersama sukarelawan.'),
-    sample('Audit Pematuhan Kontraktor', '2026-11-19', null, 'penting', 'Pelbagai lokasi', 'Pemeriksaan pematuhan kontraktor kutipan sisa.'),
-    sample('Bengkel Pengkomposan Sisa Organik', '2026-11-24T09:00:00', '2026-11-24T13:00:00', 'program', 'Dewan Seminar MBSA', 'Bengkel amali pengkomposan untuk persatuan penduduk.'),
-    sample('Gotong-royong Perdana', '2026-11-28', null, 'aktiviti', 'Padang Awam Seksyen 9', 'Gotong-royong perdana peringkat bandaraya.'),
-    sample('Penghantaran Laporan Suku Ke-4', '2026-12-01', null, 'penting', 'Portal ISISA', 'Tarikh akhir penghantaran laporan tonase suku ke-4.'),
-    sample('Taklimat Pengurusan Sisa Industri', '2026-12-05T14:00:00', '2026-12-05T16:00:00', 'program', 'Dewan Seminar MBSA', 'Taklimat kepada pengendali sisa industri berlesen.'),
-    sample('Mesyuarat Penyelarasan Meja Bantuan', '2026-12-09T09:30:00', null, 'mesyuarat', 'Bilik Mesyuarat 2', 'Penyelarasan aduan awam yang belum selesai.'),
-    sample('Hari Kitar Semula Shah Alam', '2026-12-12', '2026-12-14', 'aktiviti', 'Stadium Melawati', 'Pameran dan pertandingan kitar semula tiga hari.'),
-];
+// PHP: isi dengan data program dari pangkalan data. Bentuk setiap acara:
+// { title, start, end (pilihan), color: CATEGORIES.program.color,
+//   extendedProps: { category: 'program', location, description } }
+const EVENTS = [];
 
 const DATE_FORMAT = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const TIME_FORMAT = new Intl.DateTimeFormat('ms-MY', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -80,7 +63,7 @@ function showEventInfo(event) {
 }
 
 
-/** Kiraan detik ke program seterusnya (data contoh daripada EVENTS). */
+/** Kiraan detik ke program seterusnya (daripada EVENTS). */
 function initProgramCountdown() {
     const card = document.getElementById('programCountdown');
     if (!card) return;
@@ -135,7 +118,6 @@ export function initProgramCalendar() {
 
     const calendar = new window.FullCalendar.Calendar(el, {
         initialView: 'dayGridMonth',
-        initialDate: '2026-11-25',
         locale: 'ms',
         firstDay: 1,
         // Penuhi pembungkus (.program-calendar-wrap) yang meregang sehingga ke bawah kad

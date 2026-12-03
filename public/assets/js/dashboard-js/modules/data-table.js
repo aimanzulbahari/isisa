@@ -102,7 +102,8 @@ export function initDataTable() {
         if (total === 0 && !empty) {
             empty = document.createElement('tr');
             empty.className = 'empty-row';
-            empty.innerHTML = '<td colspan="6" class="text-center text-muted py-4">Tiada rekod dijumpai.</td>';
+            const columns = tbody.closest('table').tHead.rows[0].cells.length;
+            empty.innerHTML = '<td colspan="' + columns + '" class="text-center text-muted py-4">Tiada rekod dijumpai.</td>';
             tbody.appendChild(empty);
         } else if (total > 0 && empty) {
             empty.remove();

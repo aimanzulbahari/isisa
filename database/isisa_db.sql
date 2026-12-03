@@ -11,13 +11,16 @@
 --   1. ref_status                                  (used by almost every table)
 --   2. ref_role, ref_role_type, ref_department, ref_branch, ref_division,
 --      ref_states, ref_file_type, ref_severity,
---      ref_announcement_type, ref_helpdesk_type     (need only ref_status)
+--      ref_announcement_type, ref_helpdesk_type, ref_program_type,
+--      ref_target_group                             (need only ref_status)
 --   3. ref_section, system_info                    (need ref_department)
 --   4. users                                       (needs the tables above)
 --   5. login_logs, audits, sessions, ref_no_counters, helpdesk,
 --      announcement, maintenance, data_backup
 --   6. Starter user: Superadmin
 --   7. Starter maintenance row (needs the Superadmin user)
+--   8. program_basic_info, then program_target_group, program_partnership_agency,
+--      program_objective, program_summary_planning, program_management_info
 --
 -- All reference migration files now contain data.
 -- ==========================================================================
@@ -58,7 +61,10 @@ VALUES ('ACTIVE', 'Active'), -- ID: 1
     ('TICKET_IN_PROGRESS', 'Dalam Tindakan'), -- ID: 7
     ('TICKET_ON_HOLD', 'Ditangguhkan'), -- ID: 8
     ('TICKET_TRANSFERRED', 'Dipindahkan'), -- ID: 9
-    ('TICKET_CLOSED', 'Ditutup'); -- ID: 10
+    ('TICKET_CLOSED', 'Ditutup'), -- ID: 10
+    ('IN_PROGRESS', 'Dalam Proses'), -- ID: 11
+    ('APPROVED', 'Diluluskan'), -- ID: 12
+    ('NOT_APPROVED', 'Tidak Diluluskan'); -- ID: 13
 
 -- --------------------------------------------------------------------------
 -- 2. ref_role   (migrations/ref_role.sql)
@@ -678,6 +684,95 @@ VALUES
     ('SYSTEM', 'Sistem', 1, 1);
 
 -- --------------------------------------------------------------------------
+-- 2. ref_program_type   (migrations/reference/ref_program_type.sql)
+-- --------------------------------------------------------------------------
+-- 1. Cipta jadual ref_program_type
+CREATE TABLE IF NOT EXISTS `ref_program_type` (
+  `ref_program_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_program_type_code` VARCHAR(50) NOT NULL,
+  `ref_program_type_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_program_type_id`),
+  UNIQUE INDEX `idx_ref_program_type_code` (`ref_program_type_code`),
+  INDEX `idx_ref_program_type_description` (`ref_program_type_description`),
+  INDEX `idx_ref_program_type_status` (`ref_status_id`),
+  INDEX `idx_ref_program_type_created_by` (`created_by`),
+
+  CONSTRAINT `fk_ref_program_type_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Masukkan data jenis program (created_by = 1, ref_status_id = 1)
+INSERT IGNORE INTO
+    `ref_program_type` (
+        `ref_program_type_code`,
+        `ref_program_type_description`,
+        `created_by`,
+        `ref_status_id`
+    )
+VALUES
+    ('EDUCATION', 'Pendidikan', 1, 1),
+    ('AWARENESS', 'Kesedaran', 1, 1),
+    ('PROMOTION', 'Promosi', 1, 1),
+    ('RECYCLING', 'Kitar Semula', 1, 1),
+    ('CLEANLINESS', 'Kebersihan', 1, 1),
+    ('SUSTAINABILITY', 'Kelestarian', 1, 1),
+    ('OTHERS', 'Lain-Lain', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 2. ref_target_group   (migrations/reference/ref_target_group.sql)
+-- --------------------------------------------------------------------------
+-- 1. Cipta jadual ref_target_group
+CREATE TABLE IF NOT EXISTS `ref_target_group` (
+  `ref_target_group_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_target_group_code` VARCHAR(50) NOT NULL,
+  `ref_target_group_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_target_group_id`),
+  UNIQUE INDEX `idx_ref_target_group_code` (`ref_target_group_code`),
+  INDEX `idx_ref_target_group_description` (`ref_target_group_description`),
+  INDEX `idx_ref_target_group_status` (`ref_status_id`),
+  INDEX `idx_ref_target_group_created_by` (`created_by`),
+
+  CONSTRAINT `fk_ref_target_group_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Masukkan data kumpulan sasaran (created_by = 1, ref_status_id = 1)
+INSERT IGNORE INTO
+    `ref_target_group` (
+        `ref_target_group_code`,
+        `ref_target_group_description`,
+        `created_by`,
+        `ref_status_id`
+    )
+VALUES
+    ('COMMUNITY', 'Komuniti', 1, 1),
+    ('STUDENT', 'Pelajar', 1, 1),
+    ('GOVERNMENT_AGENCY', 'Agensi Kerajaan', 1, 1),
+    ('PRIVATE', 'Swasta', 1, 1),
+    ('NGO', 'NGO', 1, 1),
+    ('OTHERS', 'Lain-Lain', 1, 1);
+
+-- --------------------------------------------------------------------------
 -- 3. ref_section   (migrations/ref_section.sql)
 -- --------------------------------------------------------------------------
 -- Cipta jadual ref_section
@@ -686,6 +781,7 @@ CREATE TABLE IF NOT EXISTS `ref_section` (
   `ref_department_id` INT UNSIGNED NOT NULL,
   `ref_section_code` VARCHAR(50) NOT NULL,
   `ref_section_name` VARCHAR(255) NOT NULL COMMENT 'Nama seksyen',
+  `ref_unit_name` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Nama unit (pilihan)',
   `ref_section_description` VARCHAR(300) NULL DEFAULT NULL COMMENT 'Keterangan seksyen (textarea popup Tambah Seksyen)',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `created_by` INT UNSIGNED NULL DEFAULT NULL,
@@ -699,6 +795,7 @@ PRIMARY KEY (`ref_section_id`),
   UNIQUE INDEX `idx_ref_section_code` (`ref_section_code`),
   INDEX `idx_ref_section_department` (`ref_department_id`),
   INDEX `idx_ref_section_name` (`ref_section_name`),
+  INDEX `idx_ref_section_unit` (`ref_unit_name`),
   INDEX `idx_ref_section_status` (`ref_status_id`),
   INDEX `idx_ref_section_created_by` (`created_by`),
   
@@ -1236,3 +1333,284 @@ INSERT IGNORE INTO
         `created_by`
     )
 VALUES (1, 2, 1);
+
+-- --------------------------------------------------------------------------
+-- 8. program_basic_info   (migrations/main-db/program_basic_info.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: maklumat asas program (Daftar Program, section 1).
+-- Perlu dijalankan selepas ref_status, ref_program_type dan users.
+CREATE TABLE IF NOT EXISTS `program_basic_info` (
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_reference_no` VARCHAR(50) NOT NULL COMMENT 'No. rujukan program (dijana oleh sistem)',
+  `program_name` VARCHAR(255) NOT NULL COMMENT 'Nama program / aktiviti',
+  `program_category` INT UNSIGNED NOT NULL COMMENT 'ref_program_type',
+  `program_date` DATE NOT NULL,
+  `program_time_start` TIME NOT NULL,
+  `program_time_end` TIME NOT NULL,
+  `program_location` VARCHAR(255) NOT NULL,
+  `program_division_responsibility` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Bahagian / unit bertanggungjawab',
+  `program_officer_coordinator` VARCHAR(150) NULL DEFAULT NULL COMMENT 'Pegawai penyelaras',
+  `program_officer_executor` VARCHAR(150) NULL DEFAULT NULL COMMENT 'Pegawai pelaksana',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_basic_info_id`),
+  UNIQUE INDEX `idx_program_basic_info_reference_no` (`program_reference_no`),
+  INDEX `idx_program_basic_info_name` (`program_name`),
+  INDEX `idx_program_basic_info_category` (`program_category`),
+  INDEX `idx_program_basic_info_date` (`program_date`),
+  INDEX `idx_program_basic_info_status` (`ref_status_id`),
+  INDEX `idx_program_basic_info_created_by` (`created_by`),
+  INDEX `idx_program_basic_info_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_program_basic_info_category`
+    FOREIGN KEY (`program_category`)
+    REFERENCES `ref_program_type` (`ref_program_type_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_program_basic_info_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_program_basic_info_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_basic_info_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. program_target_group   (migrations/main-db/program_target_group.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: sasaran dan penglibatan peserta (Daftar Program, section 2).
+-- Perlu dijalankan selepas program_basic_info, ref_target_group dan users.
+CREATE TABLE IF NOT EXISTS `program_target_group` (
+  `program_target_group_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
+  `program_target_group` INT UNSIGNED NOT NULL COMMENT 'ref_target_group',
+  `program_target_group_other` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Teks jika pilih Lain-Lain',
+  `program_total_participant` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Jumlah peserta',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_target_group_id`),
+INDEX `idx_program_target_group_program` (`program_basic_info_id`),
+INDEX `idx_program_target_group_group` (`program_target_group`),
+INDEX `idx_program_target_group_created_by` (`created_by`),
+INDEX `idx_program_target_group_updated_by` (`updated_by`),
+
+-- Apabila program dipadam, rekod sasarannya dipadam sekali
+CONSTRAINT `fk_program_target_group_program`
+    FOREIGN KEY (`program_basic_info_id`)
+    REFERENCES `program_basic_info` (`program_basic_info_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_program_target_group_group`
+    FOREIGN KEY (`program_target_group`)
+    REFERENCES `ref_target_group` (`ref_target_group_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_program_target_group_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_target_group_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. program_agency_partnership   (migrations/main-db/program_agency_partnership.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: agensi dan rakan strategik (Daftar Program, section 3).
+-- Satu program boleh ada banyak baris. Perlu dijalankan selepas program_basic_info dan users.
+CREATE TABLE IF NOT EXISTS `program_partnership_agency` (
+  `program_partnership_agency_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
+  `program_agency_name` VARCHAR(255) NOT NULL COMMENT 'Nama agensi',
+  `program_strategic_partner` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Rakan strategik',
+  `program_role_description` TEXT NULL DEFAULT NULL COMMENT 'Peranan',
+  `program_involvement` TEXT NULL DEFAULT NULL COMMENT 'Penglibatan',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_partnership_agency_id`),
+  INDEX `idx_program_partnership_agency_program` (`program_basic_info_id`),
+  INDEX `idx_program_partnership_agency_name` (`program_agency_name`),
+  INDEX `idx_program_partnership_agency_created_by` (`created_by`),
+  INDEX `idx_program_partnership_agency_updated_by` (`updated_by`),
+
+  -- Apabila program dipadam, rekod agensinya dipadam sekali
+  CONSTRAINT `fk_program_partnership_agency_program`
+    FOREIGN KEY (`program_basic_info_id`)
+    REFERENCES `program_basic_info` (`program_basic_info_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_program_partnership_agency_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_partnership_agency_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. program_objective   (migrations/main-db/program_objective.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: objektif program (Daftar Program, section 4).
+-- Satu program boleh ada banyak objektif. Perlu dijalankan selepas program_basic_info dan users.
+CREATE TABLE IF NOT EXISTS `program_objective` (
+  `program_objective_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
+  `program_objective_info` TEXT NOT NULL COMMENT 'Objektif program',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_objective_id`),
+INDEX `idx_program_objective_program` (`program_basic_info_id`),
+INDEX `idx_program_objective_created_by` (`created_by`),
+INDEX `idx_program_objective_updated_by` (`updated_by`),
+
+-- Apabila program dipadam, objektifnya dipadam sekali
+CONSTRAINT `fk_program_objective_program`
+    FOREIGN KEY (`program_basic_info_id`)
+    REFERENCES `program_basic_info` (`program_basic_info_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_program_objective_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_objective_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. program_summary_Planing   (migrations/main-db/program_summary_Planing.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: ringkasan perancangan dan pelaksanaan (Daftar Program, section 5).
+-- Setiap pengisian / aktiviti disimpan sebagai satu baris. Perlu dijalankan selepas program_basic_info dan users.
+CREATE TABLE IF NOT EXISTS `program_summary_planning` (
+  `program_summary_planning_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
+  `program_synopsis` TEXT NULL DEFAULT NULL COMMENT 'Sinopsis / penerangan program',
+  `program_planning_activity` TEXT NULL DEFAULT NULL COMMENT 'Pengisian / aktiviti yang dirancang',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_summary_planning_id`),
+  INDEX `idx_program_summary_planning_program` (`program_basic_info_id`),
+  INDEX `idx_program_summary_planning_created_by` (`created_by`),
+  INDEX `idx_program_summary_planning_updated_by` (`updated_by`),
+
+  -- Apabila program dipadam, ringkasannya dipadam sekali
+  CONSTRAINT `fk_program_summary_planning_program`
+    FOREIGN KEY (`program_basic_info_id`)
+    REFERENCES `program_basic_info` (`program_basic_info_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_program_summary_planning_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_summary_planning_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. program_management_info   (migrations/main-db/program_management_info.sql)
+-- --------------------------------------------------------------------------
+-- Program Dan Aktiviti: maklumat pengurusan program, pilihan (Daftar Program, section 6).
+-- Perlu dijalankan selepas ref_status, program_basic_info dan users.
+CREATE TABLE IF NOT EXISTS `program_management_info` (
+  `program_management_info_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
+  `program_estimated_expenses` DECIMAL(15,2) NULL DEFAULT NULL COMMENT 'Anggaran perbelanjaan (RM)',
+  `program_source_of_allocation` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Sumber peruntukan',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'ref_status',
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`program_management_info_id`),
+  INDEX `idx_program_management_info_program` (`program_basic_info_id`),
+  INDEX `idx_program_management_info_status` (`ref_status_id`),
+  INDEX `idx_program_management_info_created_by` (`created_by`),
+  INDEX `idx_program_management_info_updated_by` (`updated_by`),
+
+  -- Apabila program dipadam, maklumat pengurusannya dipadam sekali
+  CONSTRAINT `fk_program_management_info_program`
+    FOREIGN KEY (`program_basic_info_id`)
+    REFERENCES `program_basic_info` (`program_basic_info_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_program_management_info_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_program_management_info_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_program_management_info_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

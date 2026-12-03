@@ -35,3 +35,13 @@
     outline: 2px solid var(--isisa-secondary);
     outline-offset: 2px;
 }
+
+/* Kandungan tab memenuhi tinggi kad supaya bar butang (.mt-auto) berada di bawah.
+   Hanya panel .active disasarkan supaya panel lain kekal tersembunyi. */
+.account-content,
+.account-content > .tab-pane.active,
+.account-content > .tab-pane.active > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}

@@ -10,13 +10,13 @@ declare(strict_types=1);
  *
  * A section always belongs to ONE department (ref_section.ref_department_id).
  * Columns: ref_section_code (unique), ref_section_name (required),
- * ref_section_description (optional, max 300).
+ * ref_unit_name (optional, max 255), ref_section_description (optional, max 300).
  */
 final class SectionModel
 {
     /** Columns saved in the audit log (a snapshot of a row). */
     private const AUDIT_FIELDS = [
-        'ref_department_id', 'ref_section_code', 'ref_section_name', 'ref_section_description', 'ref_status_id',
+        'ref_department_id', 'ref_section_code', 'ref_section_name', 'ref_unit_name', 'ref_section_description', 'ref_status_id',
     ];
 
     /**
@@ -33,11 +33,13 @@ final class SectionModel
             // Escape % and _ so they are searched as normal characters
             $like = '%' . addcslashes($q, '%_\\') . '%';
             $sql .= ' AND (s.ref_section_code LIKE :q1 OR s.ref_section_name LIKE :q2
-                           OR s.ref_section_description LIKE :q3 OR d.ref_department_description LIKE :q4)';
+                           OR s.ref_section_description LIKE :q3 OR d.ref_department_description LIKE :q4
+                           OR s.ref_unit_name LIKE :q5)';
             $params['q1'] = $like;
             $params['q2'] = $like;
             $params['q3'] = $like;
             $params['q4'] = $like;
+            $params['q5'] = $like;
         }
         if ($statusId > 0) {
             $sql .= ' AND s.ref_status_id = :status';
@@ -58,7 +60,7 @@ final class SectionModel
 
         $stmt = db()->prepare(
             'SELECT s.ref_section_id, s.ref_department_id, s.ref_section_code, s.ref_section_name,
-                    s.ref_section_description, s.ref_status_id, s.created_at, s.updated_at,
+                    s.ref_unit_name, s.ref_section_description, s.ref_status_id, s.created_at, s.updated_at,
                     d.ref_department_code, d.ref_department_description,
                     st.ref_status_description
              FROM ref_section s
@@ -204,20 +206,22 @@ final class SectionModel
         int $departmentId,
         string $code,
         string $name,
+        ?string $unit,
         ?string $description,
         int $statusId,
         ?int $userId
     ): int {
         db()->prepare(
             'INSERT INTO ref_section
-                (ref_department_id, ref_section_code, ref_section_name, ref_section_description,
+                (ref_department_id, ref_section_code, ref_section_name, ref_unit_name, ref_section_description,
                  ref_status_id, created_by, updated_by)
              VALUES
-                (:dept, :code, :name, :description, :status, :user, :user2)'
+                (:dept, :code, :name, :unit, :description, :status, :user, :user2)'
         )->execute([
             'dept'        => $departmentId,
             'code'        => $code,
             'name'        => $name,
+            'unit'        => $unit,
             'description' => $description,
             'status'      => $statusId,
             'user'        => $userId,
@@ -233,6 +237,7 @@ final class SectionModel
         int $departmentId,
         string $code,
         string $name,
+        ?string $unit,
         ?string $description,
         int $statusId,
         ?int $userId
@@ -242,6 +247,7 @@ final class SectionModel
              SET ref_department_id = :dept,
                  ref_section_code = :code,
                  ref_section_name = :name,
+                 ref_unit_name = :unit,
                  ref_section_description = :description,
                  ref_status_id = :status,
                  updated_by = :user
@@ -250,6 +256,7 @@ final class SectionModel
             'dept'        => $departmentId,
             'code'        => $code,
             'name'        => $name,
+            'unit'        => $unit,
             'description' => $description,
             'status'      => $statusId,
             'user'        => $userId,

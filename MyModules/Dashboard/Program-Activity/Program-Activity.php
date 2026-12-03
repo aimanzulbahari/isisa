@@ -35,12 +35,10 @@ require_once PUBLIC_PATH . '/library/js-library.php';
         <!-- ======================================================================== SIDEBAR ======================================================================== -->
         <!-- Sidebar Desktop + Mobile (see src/layout/sidebar.php) -->
         <?php require SRC_PATH . '/layout/sidebar.php'; ?>
-
         <!-- ======================================================================== MAIN ======================================================================== -->
         <div class="main-container">
             <!-- ====================================================================== HEADER ====================================================================== -->
             <?php require SRC_PATH . '/layout/header.php'; ?>
-
             <!-- ====================================================================== MAIN CONTENT ====================================================================== -->
             <main class="content-area">
                 <section class="welcome-banner mb-4 animate-in delay-1" aria-label="Alu-aluan Pengguna">
@@ -70,7 +68,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">48</div>
+                                <div class="stat-value tabular-nums mb-1">0</div>
                                 <div class="stat-label">Jumlah Program</div>
                             </div>
                         </div>
@@ -83,7 +81,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">12</div>
+                                <div class="stat-value tabular-nums mb-1">0</div>
                                 <div class="stat-label">Program Akan Datang</div>
                             </div>
                         </div>
@@ -96,7 +94,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">31</div>
+                                <div class="stat-value tabular-nums mb-1">0</div>
                                 <div class="stat-label">Program Selesai</div>
                             </div>
                         </div>
@@ -109,7 +107,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">1,250</div>
+                                <div class="stat-value tabular-nums mb-1">0</div>
                                 <div class="stat-label">Jumlah Penyertaan</div>
                             </div>
                         </div>
@@ -120,18 +118,9 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                 <section class="row g-3 g-lg-4" aria-label="Kalendar Program Dan Aktiviti">
                     <div class="col-12 col-xl-8 animate-in delay-2">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
-                                <div>
-                                    <h3 class="h6 fw-semibold mb-1">Kalendar Program</h3>
-                                    <p class="text-muted small mb-0">Paparan bulan, minggu dan senarai bagi program serta aktiviti</p>
-                                </div>
-                                <!-- Petunjuk kategori -->
-                                <ul class="calendar-legend list-unstyled mb-0" aria-label="Petunjuk kategori">
-                                    <li><span class="legend-dot" style="--dot: #386641;"></span>Program</li>
-                                    <li><span class="legend-dot" style="--dot: #2b7a9b;"></span>Aktiviti</li>
-                                    <li><span class="legend-dot" style="--dot: #c98a14;"></span>Mesyuarat</li>
-                                    <li><span class="legend-dot" style="--dot: #b3402f;"></span>Penting</li>
-                                </ul>
+                            <div class="mb-3">
+                                <h3 class="h6 fw-semibold mb-1">Kalendar Program</h3>
+                                <p class="text-muted small mb-0">Paparan bulan, minggu dan senarai bagi program serta aktiviti</p>
                             </div>
 
                             <!-- PHP: Gantikan data contoh dengan rekod program daripada pangkalan data -->
@@ -156,9 +145,9 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                     <span class="quick-link-text">Senarai Program</span>
                                     <i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i>
                                 </a>
-                                <a href="#" class="quick-link">
+                                <a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="quick-link">
                                     <span class="quick-link-icon"><i class="bi bi-plus-circle" aria-hidden="true"></i></span>
-                                    <span class="quick-link-text">Tambah Program Baharu</span>
+                                    <span class="quick-link-text">Daftar Program Baharu</span>
                                     <i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i>
                                 </a>
                                 <a href="<?= e(routeUrl('announcement')) ?>" class="quick-link">
@@ -202,36 +191,47 @@ require_once PUBLIC_PATH . '/library/js-library.php';
 
                 <!-- Carta -->
                 <section class="row g-3 g-lg-4 mt-0" aria-label="Carta Program Dan Aktiviti">
-                    <div class="col-12 col-lg-4 animate-in delay-4">
+                    <div class="col-12 col-md-6 col-xl-3 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
-                                <h3 class="h6 fw-semibold mb-1">Jenis Permohonan Teratas</h3>
+                                <h3 class="h6 fw-semibold mb-1">Kategori Program</h3>
                                 <p class="text-muted small mb-0">Lima kategori dengan permohonan terbanyak</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaHorizontalBar" aria-label="Carta Bar Mendatar Jenis Permohonan" role="img"></canvas>
+                                <canvas id="isisaHorizontalBar" data-empty aria-label="Carta Bar Mendatar Jenis Permohonan" role="img"></canvas>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-lg-4 animate-in delay-5">
+                    <div class="col-12 col-md-6 col-xl-3 animate-in delay-5">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
-                                <h3 class="h6 fw-semibold mb-1">Aduan Mengikut Zon</h3>
+                                <h3 class="h6 fw-semibold mb-1">Kumpulan Sasaran</h3>
                                 <p class="text-muted small mb-0">Bilangan aduan awam bagi setiap zon (polar area)</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaPolarArea" aria-label="Carta Polar Area Aduan Mengikut Zon" role="img"></canvas>
+                                <canvas id="isisaPolarArea" data-empty aria-label="Carta Polar Area Aduan Mengikut Zon" role="img"></canvas>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-lg-4 animate-in delay-5">
+                    <div class="col-12 col-md-6 col-xl-3 animate-in delay-5">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
-                                <h3 class="h6 fw-semibold mb-1">Prestasi Perkhidmatan</h3>
+                                <h3 class="h6 fw-semibold mb-1">Jumlah Peserta</h3>
                                 <p class="text-muted small mb-0">Perbandingan skor prestasi 2025 dan 2026 (radar)</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaRadar" aria-label="Carta Radar Prestasi Perkhidmatan" role="img"></canvas>
+                                <canvas id="isisaRadar" data-empty aria-label="Carta Radar Prestasi Perkhidmatan" role="img"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-3 animate-in delay-5">
+                        <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
+                            <div class="mb-3">
+                                <h3 class="h6 fw-semibold mb-1">Status Permohonan</h3>
+                                <p class="text-muted small mb-0">Pecahan mengikut status semasa</p>
+                            </div>
+                            <div class="position-relative flex-grow-1" style="min-height: 270px;">
+                                <canvas id="isisaStatusPie" data-empty aria-label="Carta Pai Status Permohonan" role="img"></canvas>
                             </div>
                         </div>
                     </div>

@@ -1,11 +1,11 @@
-import { chartFont, chartTooltip, bottomLegend } from './chart-defaults.js';
+import { chartFont, chartTooltip, bottomLegend, showEmptyChart } from './chart-defaults.js';
 
 /**
  * Carta radar
  */
 export function initRadar() {
     const radarCanvas = document.getElementById('isisaRadar');
-    if (radarCanvas && typeof Chart !== 'undefined') {
+    if (radarCanvas && typeof Chart !== 'undefined' && !showEmptyChart(radarCanvas)) {
         // PHP: Gantikan data dengan JSON dari backend
         new Chart(radarCanvas.getContext('2d'), {
             type: 'radar',

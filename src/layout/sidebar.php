@@ -15,6 +15,9 @@ $usersOpen = str_starts_with((string) $activeRoute, 'users-');
 
 // Open the "Dashboard" group when one of its pages is open (route names start with "dashboard-").
 $dashboardOpen = str_starts_with((string) $activeRoute, 'dashboard-');
+
+// Open the "Program Dan Aktiviti" group when one of its pages is open (route names start with "broadcast-program").
+$programOpen = str_starts_with((string) $activeRoute, 'broadcast-program');
 ?>
 <aside class="sidebar-desktop d-none d-lg-flex" aria-label="Navigasi Utama">
     <a href="<?= e(routeUrl('dashboard')) ?>" class="sidebar-brand">
@@ -122,6 +125,13 @@ $dashboardOpen = str_starts_with((string) $activeRoute, 'dashboard-');
             <a href="#" class="nav-item-link">
                 <i class="bi bi-recycle nav-icon" aria-hidden="true"></i>
                 <span>Kitar Semula</span>
+            </a>
+        <?php endif; ?>
+        <?php if (canSeeMenu('waste-construction')): ?>
+            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-bricks nav-icon" aria-hidden="true"></i>
+                <span>Sisa Binaan</span>
             </a>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-food')): ?>
@@ -242,10 +252,24 @@ $dashboardOpen = str_starts_with((string) $activeRoute, 'dashboard-');
             </a>
         <?php endif; ?>
         <?php if (canSeeMenu('broadcast-program')): ?>
-            <a href="<?= e(routeUrl('broadcast-program')) ?>" class="nav-item-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#programSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $programOpen ? 'true' : 'false' ?>"
+                aria-controls="programSubmenuDesktop">
                 <i class="bi bi-calendar-event nav-icon" aria-hidden="true"></i>
                 <span>Program Dan Aktiviti</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $programOpen ? ' show' : '' ?>" id="programSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
+                    <li><a href="<?= e(routeUrl('broadcast-program')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>Senarai Program</a></li>
+                </ul>
+            </div>
         <?php endif; ?>
 
         <?php if (canSeeAnyMenu('system-audit', 'system-info', 'system-backup', 'system-maintenance')): ?>

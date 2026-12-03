@@ -1,11 +1,11 @@
-import { chartTooltip, axisTicks, gridStyle } from './chart-defaults.js';
+import { chartTooltip, axisTicks, gridStyle, showEmptyChart } from './chart-defaults.js';
 
 /**
  * Carta bar mendatar
  */
 export function initHorizontalBar() {
     const hBarCanvas = document.getElementById('isisaHorizontalBar');
-    if (hBarCanvas && typeof Chart !== 'undefined') {
+    if (hBarCanvas && typeof Chart !== 'undefined' && !showEmptyChart(hBarCanvas)) {
         // PHP: Gantikan data dengan JSON dari backend
         new Chart(hBarCanvas.getContext('2d'), {
             type: 'bar',

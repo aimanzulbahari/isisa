@@ -30,6 +30,9 @@ import { initPasswordToggle } from './modules/password-toggle.js';
 import { initMonthlyBar } from './modules/charts/monthly-bar.js';
 import { initAnnouncementForm } from './modules/announcement-form.js';
 import { initProgramCalendar } from './modules/program-calendar.js';
+import { initOtherOption } from './modules/other-option.js';
+import { initPopupTables } from './modules/popup-table.js';
+import { initProgramForm } from './modules/program-form.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initWelcomeHeader();
@@ -57,4 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initMonthlyBar();
     initAnnouncementForm();
     initProgramCalendar();
+    initOtherOption();
+    initPopupTables();
+    initProgramForm();
 });
