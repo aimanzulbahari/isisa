@@ -48,6 +48,12 @@ final class FwCollectionSampleData
     /** @var array<int,array<string,mixed>>|null */
     private static ?array $fixed = null;
 
+    /** The fixed sample collections only (without the ones recorded in this session). */
+    public static function sampleOnly(): array
+    {
+        return self::fixedRows();
+    }
+
     /** The sample collections (made once per request). */
     private static function fixedRows(): array
     {

@@ -152,6 +152,8 @@
                     <li><a href="<?= e(routeUrl('waste-food-premise-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-premise-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-premise-new' ? ' aria-current="page"' : '' ?>>Daftar Premis</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-collection')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection' ? ' aria-current="page"' : '' ?>>Senarai Kutipan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-collection-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection-new' ? ' aria-current="page"' : '' ?>>Rekod Kutipan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-receipt')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt' ? ' aria-current="page"' : '' ?>>Senarai Penerimaan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-receipt-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt-new' ? ' aria-current="page"' : '' ?>>Rekod Penerimaan</a></li>
                 </ul>
             </div>
         <?php endif; ?>
