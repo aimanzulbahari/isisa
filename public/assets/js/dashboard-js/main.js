@@ -33,6 +33,8 @@ import { initProgramCalendar } from './modules/program-calendar.js';
 import { initOtherOption } from './modules/other-option.js';
 import { initPopupTables } from './modules/popup-table.js';
 import { initProgramForm } from './modules/program-form.js';
+import { initFwForms } from './modules/fw-forms.js';
+import { initFwCollectionForm } from './modules/fw-collection-form.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initWelcomeHeader();
@@ -63,4 +65,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initOtherOption();
     initPopupTables();
     initProgramForm();
+    initFwForms();
+    initFwCollectionForm();
 });

@@ -133,11 +133,27 @@
             </a>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-food')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+            <!-- Sisa Makanan (MyModules/Waste-Management/Food-Waste): kumpulan menu dengan halaman modul -->
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#foodWasteSubmenuMobile"
+                role="button"
+                aria-expanded="<?= $foodWasteOpen ? 'true' : 'false' ?>"
+                aria-controls="foodWasteSubmenuMobile">
                 <i class="bi bi-basket nav-icon" aria-hidden="true"></i>
                 <span>Sisa Makanan</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $foodWasteOpen ? ' show' : '' ?>" id="foodWasteSubmenuMobile">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('waste-food-premise')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-premise' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-premise' ? ' aria-current="page"' : '' ?>>Senarai Premis</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-premise-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-premise-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-premise-new' ? ' aria-current="page"' : '' ?>>Daftar Premis</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-collection')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection' ? ' aria-current="page"' : '' ?>>Senarai Kutipan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-collection-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection-new' ? ' aria-current="page"' : '' ?>>Rekod Kutipan</a></li>
+                </ul>
+            </div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-contractor')): ?>
             <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
