@@ -1,0 +1,114 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * FwCollectionNewModel: data for the "Rekod Kutipan" page (New.php).
+ *
+ * TEMPORARY: reads and writes FwCollectionSampleData (session only) instead of the database.
+ * When the fw_collection table exists, rewrite these methods as SQL with the same names:
+ *   - premiseOptions(): active rows of fw_premise (later: only the logged-in contractor's premises);
+ *   - vehicleOptions(): active rows of vehicle;
+ *   - weightBand() / sameDay(): queries on fw_collection;
+ *   - create(): insert into fw_collection with a reference number from ref_no_counters.
+ */
+
+require_once dirname(__DIR__) . '/CollectionSampleData.php';
+
+final class FwCollectionNewModel
+{
+    /**
+     * Active premises, by name. ref no => details.
+     *
+     * @return array<string,array{name:string,section:string,contractor:string,contractor_name:string,centre:string}>
+     */
+    public static function premiseOptions(): array
+    {
+        $out = [];
+        foreach (FwPremiseSampleData::rows() as $p) {
+            if ($p['status'] !== 'ACTIVE') {
+                continue;
+            }
+            $out[$p['reference_no']] = [
+                'name'            => (string) $p['name'],
+                'section'         => FwPremiseSampleData::SECTIONS[$p['section']] ?? '-',
+                'contractor'      => (string) $p['contractor'],
+                'contractor_name' => FwPremiseSampleData::CONTRACTORS[$p['contractor']] ?? '-',
+                'centre'          => (string) $p['centre'],
+            ];
+        }
+        uasort($out, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return $out;
+    }
+
+    /** @return array<string,array{contractor:string,type:string,capacity_kg:int}> */
+    public static function vehicleOptions(): array
+    {
+        return FwCollectionSampleData::VEHICLES;
+    }
+
+    /** @return array<string,string> */
+    public static function centreOptions(): array
+    {
+        return FwPremiseSampleData::CENTRES;
+    }
+
+    /** @return array<string,string> code => label */
+    public static function methodOptions(): array
+    {
+        return FwCollectionSampleData::METHODS;
+    }
+
+    /** @return array{median:float,high:float,low:float,count:int}|null */
+    public static function weightBand(string $premise): ?array
+    {
+        return FwCollectionSampleData::weightBand($premise);
+    }
+
+    /**
+     * A collection already recorded for this premise on this date (possible duplicate, URS D4).
+     *
+     * @return array{reference_no:string,weight_kg:float}|null
+     */
+    public static function sameDay(string $premise, string $date): ?array
+    {
+        foreach (FwCollectionSampleData::rows() as $r) {
+            if ($r['premise'] === $premise && $r['date'] === $date) {
+                return ['reference_no' => (string) $r['reference_no'], 'weight_kg' => (float) $r['weight_kg']];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What the page script needs for the live "Semakan berat" panel:
+     * each premise's median and unusual band, and the dates that already have a collection.
+     *
+     * @return array{premises:array<string,array<string,mixed>>,vehicles:array<string,array<string,mixed>>,sameDay:array<string,array<int,mixed>>}
+     */
+    public static function referenceData(): array
+    {
+        $premises = [];
+        foreach (self::premiseOptions() as $ref => $p) {
+            $premises[$ref] = $p + ['band' => self::weightBand($ref)];
+        }
+        $sameDay = [];
+        foreach (FwCollectionSampleData::rows() as $r) {
+            $sameDay[$r['premise'] . '|' . $r['date']] ??= [$r['reference_no'], (float) $r['weight_kg']];
+        }
+
+        return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay];
+    }
+
+    public static function previewReferenceNo(): string
+    {
+        return FwCollectionSampleData::nextReferenceNo();
+    }
+
+    /** Record a collection. Returns its reference number. */
+    public static function create(array $data): string
+    {
+        return FwCollectionSampleData::add($data);
+    }
+}

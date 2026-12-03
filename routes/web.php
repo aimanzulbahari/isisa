@@ -180,6 +180,39 @@ return [
         },
     ],
 
+    // --- Pengurusan Sisa > Sisa Makanan (files in MyModules/Waste-Management/Food-Waste) ---
+    // Route names start with waste-food (the sidebar uses this to open the group).
+    '/Waste-Management/Food-Waste/Premise' => [
+        'name'  => 'waste-food-premise',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Premise/New' => [
+        'name'  => 'waste-food-premise-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Collection' => [
+        'name'  => 'waste-food-collection',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Collection/New' => [
+        'name'  => 'waste-food-collection-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Receipt' => [
+        'name'  => 'waste-food-receipt',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Receipt/New' => [
+        'name'  => 'waste-food-receipt-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/New/New.php',
+        'guard' => 'auth',
+    ],
+
     // --- Management (files in MyModules/Management) ---
     // Route names start with the menu group: wisma- / role- / users- (the sidebar uses this to open the group).
     '/Management/Wisma/Department' => [
