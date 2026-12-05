@@ -119,6 +119,12 @@ final class FwCompostingSampleData
         return self::$fixed = $rows;
     }
 
+    /** The fixed sample records only (without the ones recorded in this session). */
+    public static function sampleOnly(): array
+    {
+        return self::fixedRows();
+    }
+
     /** All composting records: the sample ones, then the ones recorded in this session. */
     public static function rows(): array
     {

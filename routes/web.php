@@ -222,6 +222,16 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/New/New.php',
         'guard' => 'auth',
     ],
+    '/Waste-Management/Food-Waste/Stock' => [
+        'name'  => 'waste-food-stock',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Stock/New' => [
+        'name'  => 'waste-food-stock-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/New/New.php',
+        'guard' => 'auth',
+    ],
 
     // --- Management (files in MyModules/Management) ---
     // Route names start with the menu group: wisma- / role- / users- (the sidebar uses this to open the group).
