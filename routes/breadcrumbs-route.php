@@ -64,6 +64,8 @@ return [
     'waste-food-collection-new' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Kutipan', 'route' => 'waste-food-collection'], ['label' => 'Rekod Kutipan']],
     'waste-food-receipt' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Penerimaan']],
     'waste-food-receipt-new' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Penerimaan', 'route' => 'waste-food-receipt'], ['label' => 'Rekod Penerimaan']],
+    'waste-food-composting' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Pengkomposan']],
+    'waste-food-composting-new' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Pengkomposan', 'route' => 'waste-food-composting'], ['label' => 'Rekod Pengkomposan']],
 
     // Pages from the profile menu in the header (src/layout/header.php)
     'notification' => [$dashboard, ['label' => 'Notifikasi']],

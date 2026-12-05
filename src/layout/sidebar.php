@@ -159,6 +159,8 @@ $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
                     <li><a href="<?= e(routeUrl('waste-food-collection-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection-new' ? ' aria-current="page"' : '' ?>>Rekod Kutipan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-receipt')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt' ? ' aria-current="page"' : '' ?>>Senarai Penerimaan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-receipt-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt-new' ? ' aria-current="page"' : '' ?>>Rekod Penerimaan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-composting' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-composting' ? ' aria-current="page"' : '' ?>>Senarai Pengkomposan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-composting-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-composting-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-composting-new' ? ' aria-current="page"' : '' ?>>Rekod Pengkomposan</a></li>
                 </ul>
             </div>
         <?php endif; ?>

@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * FwCompostingSampleData: TEMPORARY stand-in for the database of the Composting (Pengkomposan) pages.
+ *
+ * Until fw_composting, fw_composting_receipt and fw_compost_machine exist (draft in
+ * D:\MySISA\db-sisa-makanan), the models read these sample records. They are made as in the
+ * module mockup: each day, the receipts at a centre go into one of its machines (about 24 hours),
+ * and the compost that comes out is recorded by weight. Records do not go through the
+ * supervisors (URS C4).
+ *
+ * Built in on purpose: 13 Nov is still in the machines (no compost out yet), 14 Nov's receipts
+ * are not in a machine yet ("Penerimaan belum dimasukkan ke mesin"), Pasar Seksyen 16 on 11 Nov
+ * gave an unusually low yield with no note, and Pusat Kompos Zon C on 10 Nov a high one with a note.
+ *
+ * Records added with the form are kept in the session only ($_SESSION).
+ *
+ * WHEN THE TABLES ARE READY: rewrite ListModel.php and NewModel.php as SQL queries
+ * (same method names and return shapes), then delete this file.
+ */
+
+require_once dirname(__DIR__) . '/Receipt/ReceiptSampleData.php';
+
+final class FwCompostingSampleData
+{
+    private const SESSION_KEY = 'fw_composting_sample';
+
+    /** Statuses (C4.7, ref_status). code => [label, badge] */
+    public const STATUSES = [
+        'COMPOST_PROCESSING'   => ['Sedang Diproses', 'info'],
+        'COMPOST_READY'        => ['Siap', 'success'],
+        'COMPOST_PACKING'      => ['Pembungkusan', 'neutral'],
+        'COMPOST_DISTRIBUTION' => ['Edaran', 'neutral'],
+    ];
+
+    /** Machines at each centre (future table fw_compost_machine). Real list comes from JKAKS (F2). */
+    public const MACHINES = [
+        'PK01' => ['M01', 'M02'],
+        'PK02' => ['M03'],
+        'PK03' => ['M04'],
+        'PK04' => ['M05'],
+        'PK05' => ['M06'],
+        'PK06' => ['M07'],
+        'PK07' => ['M08'],
+        'PK08' => ['M09'],
+        'PK09' => ['M10'],
+    ];
+
+    /** Reference yield band in % (fw_setting YIELD_MIN_PCT / YIELD_MAX_PCT, F3). Outside it is a note, not an error. */
+    public const YIELD_MIN = 20;
+    public const YIELD_MAX = 40;
+
+    /** @var array<int,array<string,mixed>>|null */
+    private static ?array $fixed = null;
+
+    /** Net weight of a receipt: received minus rejected (what goes into the machine). */
+    public static function net(array $receipt): float
+    {
+        return round((float) $receipt['received_kg'] - (float) $receipt['rejected_kg'], 2);
+    }
+
+    private static function fixedRows(): array
+    {
+        if (self::$fixed !== null) {
+            return self::$fixed;
+        }
+
+        // Group the sample receipts by centre + date (receipts of 14 Nov stay out: not in a machine yet)
+        $groups = [];
+        foreach (FwReceiptSampleData::sampleOnly() as $r) {
+            if ($r['date'] >= '2026-11-14' || $r['status'] === 'NEEDS_CORRECTION') {
+                continue;
+            }
+            $groups[$r['date'] . '|' . $r['centre']][] = $r;
+        }
+        ksort($groups);
+
+        mt_srand(20261118);
+        $between = static fn (float $a, float $b): float => $a + mt_rand() / mt_getrandmax() * ($b - $a);
+
+        $rows = [];
+        $seq  = 101;
+        foreach ($groups as $key => $receipts) {
+            [$day, $centre] = explode('|', $key);
+            $machines = self::MACHINES[$centre] ?? ['M00'];
+            $input    = round(array_sum(array_map([self::class, 'net'], $receipts)), 2);
+
+            $yield = $between(0.27, 0.36);
+            $note  = '';
+            if ($centre === 'PK02' && $day === '2026-11-11') {
+                $yield = 0.14;   // unusually low, no note: flagged in the list
+            } elseif ($centre === 'PK06' && $day === '2026-11-10') {
+                $yield = 0.45;
+                $note  = 'Sisa sayur dan buah lebih kering; ditimbang semula oleh petugas.';
+            }
+            $processing = $day === '2026-11-13';
+
+            $rows[] = [
+                'reference_no' => sprintf('KMP-2026-%04d', $seq++),
+                'centre'       => $centre,
+                'machine'      => $machines[(int) substr($day, 8, 2) % count($machines)],
+                'start_date'   => $day,
+                'end_date'     => $processing ? '' : date('Y-m-d', strtotime($day . ' +1 day')),
+                'receipts'     => array_column($receipts, 'reference_no'),
+                'input_kg'     => $input,
+                'output_kg'    => $processing ? null : round($input * $yield, 2),
+                'note'         => $note,
+                'status'       => match (true) {
+                    $processing          => 'COMPOST_PROCESSING',
+                    $day <= '2026-11-05' => 'COMPOST_DISTRIBUTION',
+                    $day <= '2026-11-08' => 'COMPOST_PACKING',
+                    default              => 'COMPOST_READY',
+                },
+            ];
+        }
+        mt_srand();
+
+        return self::$fixed = $rows;
+    }
+
+    /** All composting records: the sample ones, then the ones recorded in this session. */
+    public static function rows(): array
+    {
+        $added = $_SESSION[self::SESSION_KEY] ?? [];
+
+        return array_merge(self::fixedRows(), is_array($added) ? $added : []);
+    }
+
+    /** Yield in % (compost out / waste in), or null while still in the machine. */
+    public static function yieldPct(array $row): ?float
+    {
+        return $row['output_kg'] !== null && $row['input_kg'] > 0 ? $row['output_kg'] / $row['input_kg'] * 100 : null;
+    }
+
+    /**
+     * Which composting record each receipt went into (a receipt goes into one record only).
+     *
+     * @return array<string,string> receipt reference_no => composting reference_no
+     */
+    public static function usedReceipts(): array
+    {
+        $used = [];
+        foreach (self::rows() as $c) {
+            foreach ($c['receipts'] as $trm) {
+                $used[$trm] = (string) $c['reference_no'];
+            }
+        }
+
+        return $used;
+    }
+
+    /**
+     * Receipts not in a machine yet (URS C4.4), newest first. A receipt sent back for
+     * correction cannot be used until it is fixed. Each row gets its net weight.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function waitingReceipts(): array
+    {
+        $used = self::usedReceipts();
+        $out  = [];
+        foreach (FwReceiptSampleData::rows() as $r) {
+            if (!isset($used[$r['reference_no']]) && $r['status'] !== 'NEEDS_CORRECTION') {
+                $out[] = $r + ['net_kg' => self::net($r)];
+            }
+        }
+        usort($out, static fn (array $a, array $b): int => [$b['date'], $a['reference_no']] <=> [$a['date'], $b['reference_no']]);
+
+        return $out;
+    }
+
+    public static function nextReferenceNo(): string
+    {
+        $max = 0;
+        foreach (self::rows() as $row) {
+            $max = max($max, (int) substr((string) $row['reference_no'], 9));
+        }
+
+        return sprintf('KMP-%s-%04d', date('Y'), $max + 1);
+    }
+
+    /** Keep a new composting record in the session. Returns its reference number. */
+    public static function add(array $data): string
+    {
+        $refNo = self::nextReferenceNo();
+        $_SESSION[self::SESSION_KEY][] = $data + ['reference_no' => $refNo];
+
+        return $refNo;
+    }
+}
