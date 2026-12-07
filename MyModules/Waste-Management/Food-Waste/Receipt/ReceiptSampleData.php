@@ -48,6 +48,12 @@ final class FwReceiptSampleData
     /** @var array<int,array<string,mixed>>|null */
     private static ?array $fixed = null;
 
+    /** The fixed sample receipts only (without the ones recorded in this session). */
+    public static function sampleOnly(): array
+    {
+        return self::fixedRows();
+    }
+
     private static function fixedRows(): array
     {
         if (self::$fixed !== null) {

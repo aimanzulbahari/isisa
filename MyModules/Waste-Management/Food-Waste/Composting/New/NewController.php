@@ -1,0 +1,261 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * NewController: the logic of the "Rekod Pengkomposan" page (New.php), URS C4.
+ *
+ * Centre staff choose the receipts that went into a machine. The waste weight put in is the
+ * total net weight of those receipts (received - rejected); it is never typed (C4.4). The
+ * compost out can be recorded now or left empty while the waste is still in the machine
+ * (about 24 hours). Compost that comes out is added to the centre's stock (C5).
+ * Composting records do not go through the supervisors.
+ *
+ * GET  shows the form (from ?pusat=, as from "Penerimaan belum dimasukkan ke mesin":
+ *      that centre, its first machine and all its waiting receipts are filled in).
+ * POST reads and checks the form, saves it, then ALWAYS redirects:
+ *        - refused: back to the form with a message, keeping what was typed;
+ *        - saved:   to "Senarai Pengkomposan" with the new ID.
+ *
+ * Checks: the machine belongs to the centre; at least one receipt; each receipt is at that
+ * centre, not sent back for correction, not already in another record, and received on or
+ * before the start date; net weight above 0; compost out 0 to 5000 kg and not more than the
+ * waste put in; finish date needed with the compost out, not before the start, not in the future.
+ * A yield outside YIELD_MIN to YIELD_MAX % is only a warning (F3).
+ *
+ * TEMPORARY: saving goes to FwCompostingSampleData (session only). When fw_composting exists,
+ * also write the audit log: audit('CREATED', FW_COMPOSTING_TABLE, $id, null, $data).
+ */
+
+require_once __DIR__ . '/NewModel.php';
+
+const FW_COMPOSTING_TABLE  = 'fw_composting';
+const FW_COMPOSTING_MAX_KG = 5000;
+
+if (!function_exists('fwCompostingRead')) {
+    /**
+     * Read the form fields (names in BM, as in the form).
+     *
+     * @return array<string,mixed>
+     */
+    function fwCompostingRead(): array
+    {
+        $field    = static fn (string $key): string => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+        $receipts = is_array($_POST['penerimaan'] ?? null) ? array_values(array_unique(array_filter($_POST['penerimaan'], 'is_string'))) : [];
+
+        return [
+            'pusat_kompos' => $field('pusat_kompos'),
+            'mesin'        => $field('mesin'),
+            'tarikh_mula'  => $field('tarikh_mula'),
+            'penerimaan'   => $receipts,
+            'berat_keluar' => $field('berat_keluar'),
+            'tarikh_siap'  => $field('tarikh_siap'),
+            'catatan'      => mb_substr($field('catatan'), 0, 1000),
+        ];
+    }
+}
+
+if (!function_exists('fwCompostingDate')) {
+    /** A valid Y-m-d date? */
+    function fwCompostingDate(string $date): bool
+    {
+        return (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+    }
+}
+
+if (!function_exists('fwCompostingInput')) {
+    /** Waste put into the machine: the total net weight of the chosen receipts. */
+    function fwCompostingInput(array $ids, array $receipts): float
+    {
+        $kg = 0.0;
+        foreach ($ids as $id) {
+            $kg += $receipts[$id]['net_kg'] ?? 0.0;
+        }
+
+        return round($kg, 2);
+    }
+}
+
+if (!function_exists('fwCompostingCheck')) {
+    /**
+     * Check the typed values.
+     *
+     * @return string|null the message to show, or null when everything is valid
+     */
+    function fwCompostingCheck(array $data, array $choices, string $today): ?string
+    {
+        $centre = $data['pusat_kompos'];
+        if (!array_key_exists($centre, $choices['centres'])) {
+            return 'Sila pilih pusat kompos.';
+        }
+        if (!in_array($data['mesin'], $choices['machines'][$centre] ?? [], true)) {
+            return 'Sila pilih mesin di pusat ini.';
+        }
+        $start = $data['tarikh_mula'];
+        if (!fwCompostingDate($start) || $start > $today) {
+            return 'Sila pilih tarikh mula yang sah (bukan tarikh akan datang).';
+        }
+
+        if ($data['penerimaan'] === []) {
+            return 'Pilih sekurang-kurangnya satu penerimaan.';
+        }
+        $receipts = FwCompostingNewModel::receipts();
+        $used     = FwCompostingNewModel::usedReceipts();
+        foreach ($data['penerimaan'] as $id) {
+            $r = $receipts[$id] ?? null;
+            if ($r === null) {
+                return 'Penerimaan yang dipilih tidak dijumpai.';   // the typed value is not shown back
+            }
+            if ($r['centre'] !== $centre) {
+                return "Penerimaan {$id} bukan di pusat ini.";
+            }
+            if ($r['status'] === 'NEEDS_CORRECTION') {
+                return "Penerimaan {$id} dikembalikan untuk pembetulan; betulkan dahulu.";
+            }
+            if (isset($used[$id])) {
+                return "Penerimaan {$id} sudah dimasukkan ke mesin ({$used[$id]}).";
+            }
+            if ($r['date'] > $start) {
+                return "Penerimaan {$id} diterima pada " . date('d M Y', strtotime($r['date'])) . ', selepas tarikh mula.';
+            }
+        }
+        $input = fwCompostingInput($data['penerimaan'], $receipts);
+        if ($input <= 0) {
+            return 'Berat bersih penerimaan yang dipilih ialah 0 kg (semua ditolak).';
+        }
+
+        $end = $data['tarikh_siap'];
+        if ($data['berat_keluar'] === '') {
+            if ($end !== '') {
+                return 'Isi berat kompos keluar, atau kosongkan tarikh siap.';
+            }
+
+            return null;   // still in the machine
+        }
+        if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $data['berat_keluar']) || (float) $data['berat_keluar'] > FW_COMPOSTING_MAX_KG) {
+            return 'Berat kompos keluar mesti nombor antara 0 dan ' . number_format(FW_COMPOSTING_MAX_KG) . ' kg (dua titik perpuluhan).';
+        }
+        $output = (float) $data['berat_keluar'];
+        if ($output > $input) {
+            return sprintf('Kompos keluar (%s kg) tidak boleh melebihi sisa dimasukkan (%s kg).', number_format($output, 2), number_format($input, 2));
+        }
+        if ($end === '') {
+            return 'Sila pilih tarikh siap kerana berat kompos keluar diisi.';
+        }
+        if (!fwCompostingDate($end) || $end > $today) {
+            return 'Sila pilih tarikh siap yang sah (bukan tarikh akan datang).';
+        }
+        if ($end < $start) {
+            return 'Tarikh siap tidak boleh sebelum tarikh mula.';
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('fwCompostingFail')) {
+    /** Saving was refused: keep what was typed and go back to the form. */
+    function fwCompostingFail(string $message, array $data): never
+    {
+        setFlash('error', $message);
+        $_SESSION['fw_composting_old'] = $data;
+
+        redirect(routeUrl('waste-food-composting-new'), 303);
+    }
+}
+
+if (!function_exists('fwCompostingSave')) {
+    /** Handle the form POST. */
+    function fwCompostingSave(array $choices): never
+    {
+        $data  = fwCompostingRead();
+        $error = fwCompostingCheck($data, $choices, date('Y-m-d'));
+        if ($error !== null) {
+            fwCompostingFail($error, $data);
+        }
+
+        $input  = fwCompostingInput($data['penerimaan'], FwCompostingNewModel::receipts());
+        $output = $data['berat_keluar'] === '' ? null : round((float) $data['berat_keluar'], 2);
+        $refNo  = FwCompostingNewModel::create([
+            'centre'     => $data['pusat_kompos'],
+            'machine'    => $data['mesin'],
+            'start_date' => $data['tarikh_mula'],
+            'end_date'   => $output === null ? '' : $data['tarikh_siap'],
+            'receipts'   => $data['penerimaan'],
+            'input_kg'   => $input,
+            'output_kg'  => $output,
+            'note'       => $data['catatan'],
+            'status'     => $output === null ? 'COMPOST_PROCESSING' : 'COMPOST_READY',
+        ]);
+
+        $message = sprintf('Pengkomposan berjaya direkod. ID: %s. %d penerimaan, %s kg dimasukkan ke Mesin %s.',
+            $refNo, count($data['penerimaan']), number_format($input, 2), $data['mesin']);
+        if ($output === null) {
+            setFlash('success', $message . ' Rekod kompos keluar selepas siap.');
+        } else {
+            $yield = $output / $input * 100;
+            setFlash('success', $message . sprintf(' Kompos keluar %s kg (kadar hasil %.1f%%) ditambah ke stok.', number_format($output, 2), $yield));
+            if (($yield < FwCompostingSampleData::YIELD_MIN || $yield > FwCompostingSampleData::YIELD_MAX) && $data['catatan'] === '') {
+                setFlash('warning', sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%. Semak berat; jika betul, tambah catatan.',
+                    $yield, FwCompostingSampleData::YIELD_MIN, FwCompostingSampleData::YIELD_MAX));
+            }
+        }
+        redirect(routeUrl('waste-food-composting'), 303);
+    }
+}
+
+if (!function_exists('handleFwCompostingNew')) {
+    /**
+     * Run the "Rekod Pengkomposan" page logic.
+     *
+     * @return array<string,mixed>
+     */
+    function handleFwCompostingNew(): array
+    {
+        requireAuth();
+
+        $choices = [
+            'centres'  => FwCompostingNewModel::centreOptions(),
+            'machines' => FwCompostingNewModel::machineOptions(),
+        ];
+
+        // ---------- Form submitted ----------
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            fwCompostingSave($choices);
+        }
+
+        // ---------- Normal page view ----------
+        $old = $_SESSION['fw_composting_old'] ?? [];
+        unset($_SESSION['fw_composting_old']);
+        $waiting = FwCompostingNewModel::waitingReceipts();
+
+        // Opened from "Penerimaan belum dimasukkan ke mesin": that centre, its first machine, all its receipts
+        if ($old === [] && is_string($_GET['pusat'] ?? null) && array_key_exists($_GET['pusat'], $choices['centres'])) {
+            $centre = $_GET['pusat'];
+            $old = [
+                'pusat_kompos' => $centre,
+                'mesin'        => $choices['machines'][$centre][0] ?? '',
+                'penerimaan'   => array_column(array_filter($waiting, static fn (array $r): bool => $r['centre'] === $centre), 'reference_no'),
+            ];
+        }
+
+        // Group the waiting receipts by centre for the checkbox list
+        $byCentre = [];
+        foreach ($waiting as $r) {
+            $byCentre[$r['centre']][] = $r;
+        }
+
+        $old = is_array($old) ? $old : [];
+        $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
+
+        return $choices + [
+            'waiting'    => $byCentre,
+            'inputKg'    => fwCompostingInput($chosen, FwCompostingNewModel::receipts()),
+            'refPreview' => FwCompostingNewModel::previewReferenceNo(),
+            'refData'    => FwCompostingNewModel::referenceData(),
+            'today'      => date('Y-m-d'),
+            'old'        => $old,
+            'flash'      => pullFlash(),
+        ];
+    }
+}

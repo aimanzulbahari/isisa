@@ -148,12 +148,11 @@
 
             <div class="collapse<?= $foodWasteOpen ? ' show' : '' ?>" id="foodWasteSubmenuMobile">
                 <ul class="submenu-list">
-                    <li><a href="<?= e(routeUrl('waste-food-premise')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-premise' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-premise' ? ' aria-current="page"' : '' ?>>Senarai Premis</a></li>
-                    <li><a href="<?= e(routeUrl('waste-food-premise-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-premise-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-premise-new' ? ' aria-current="page"' : '' ?>>Daftar Premis</a></li>
-                    <li><a href="<?= e(routeUrl('waste-food-collection')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection' ? ' aria-current="page"' : '' ?>>Senarai Kutipan</a></li>
-                    <li><a href="<?= e(routeUrl('waste-food-collection-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-collection-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-collection-new' ? ' aria-current="page"' : '' ?>>Rekod Kutipan</a></li>
-                    <li><a href="<?= e(routeUrl('waste-food-receipt')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt' ? ' aria-current="page"' : '' ?>>Senarai Penerimaan</a></li>
-                    <li><a href="<?= e(routeUrl('waste-food-receipt-new')) ?>" class="submenu-link<?= $activeRoute === 'waste-food-receipt-new' ? ' active' : '' ?>" <?= $activeRoute === 'waste-food-receipt-new' ? ' aria-current="page"' : '' ?>>Rekod Penerimaan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-premise')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-premise' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-premise' ? ' aria-current="' . ($activeRoute === 'waste-food-premise' ? 'page' : 'true') . '"' : '' ?>>Premis</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-collection')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-collection' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-collection' ? ' aria-current="' . ($activeRoute === 'waste-food-collection' ? 'page' : 'true') . '"' : '' ?>>Kutipan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-receipt')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-receipt' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-receipt' ? ' aria-current="' . ($activeRoute === 'waste-food-receipt' ? 'page' : 'true') . '"' : '' ?>>Penerimaan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-composting' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-composting' ? ' aria-current="' . ($activeRoute === 'waste-food-composting' ? 'page' : 'true') . '"' : '' ?>>Pengkomposan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-stock')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-stock' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-stock' ? ' aria-current="' . ($activeRoute === 'waste-food-stock' ? 'page' : 'true') . '"' : '' ?>>Stok &amp; Agihan</a></li>
                 </ul>
             </div>
         <?php endif; ?>
