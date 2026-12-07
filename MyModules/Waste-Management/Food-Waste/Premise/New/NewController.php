@@ -1,0 +1,153 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * NewController: the logic of the "Daftar Premis" page (New.php), URS C1.
+ *
+ * GET  shows the form.
+ * POST reads and checks the form, saves it, then ALWAYS redirects (so a refresh does not
+ *      send it again):
+ *        - refused: back to the form with a message, keeping what was typed;
+ *        - saved:   to "Senarai Premis" with a message showing the new ID.
+ *
+ * CSRF is already checked for every POST by core/includes/csrf.php.
+ *
+ * TEMPORARY: saving goes to FwPremiseSampleData (session only). When the fw_premise table
+ * exists, also write the audit log like Program-Activity/New/NewController.php:
+ *   audit('CREATED', FW_PREMISE_TABLE, $id, null, ['premise_reference_no' => $refNo] + $data);
+ */
+
+require_once __DIR__ . '/NewModel.php';
+
+const FW_PREMISE_TABLE = 'fw_premise';
+
+if (!function_exists('fwPremiseText')) {
+    /** A typed text: trimmed, inner spaces squeezed, at most $max characters. */
+    function fwPremiseText(mixed $value, int $max): string
+    {
+        $text = is_string($value) ? trim(preg_replace('/\s+/u', ' ', $value) ?? '') : '';
+
+        return mb_substr($text, 0, $max);
+    }
+}
+
+if (!function_exists('fwPremiseRead')) {
+    /**
+     * Read the form fields (names in BM, as in the form).
+     *
+     * @return array{nama_premis:string,jenis_premis:string,jenis_lain:string,seksyen:string,kontraktor:string,pusat_kompos:string,status:string}
+     */
+    function fwPremiseRead(): array
+    {
+        $code = static fn (string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
+
+        return [
+            'nama_premis'  => fwPremiseText($_POST['nama_premis'] ?? null, 255),
+            'jenis_premis' => $code('jenis_premis'),
+            'jenis_lain'   => fwPremiseText($_POST['jenis_lain'] ?? null, 150),
+            'seksyen'      => $code('seksyen'),
+            'kontraktor'   => $code('kontraktor'),
+            'pusat_kompos' => $code('pusat_kompos'),
+            'status'       => $code('status'),
+        ];
+    }
+}
+
+if (!function_exists('fwPremiseCheck')) {
+    /**
+     * Check the typed values against the valid choices.
+     *
+     * @return string|null the message to show, or null when everything is valid
+     */
+    function fwPremiseCheck(array $data, array $choices): ?string
+    {
+        return match (true) {
+            $data['nama_premis'] === ''                                     => 'Sila masukkan nama premis.',
+            !array_key_exists($data['jenis_premis'], $choices['types'])      => 'Sila pilih jenis premis.',
+            $data['jenis_premis'] === 'OTHERS' && $data['jenis_lain'] === '' => 'Sila nyatakan jenis premis (Lain-lain).',
+            !array_key_exists($data['seksyen'], $choices['sections'])       => 'Sila pilih seksyen.',
+            !array_key_exists($data['kontraktor'], $choices['contractors']) => 'Sila pilih kontraktor kutipan.',
+            !array_key_exists($data['pusat_kompos'], $choices['centres'])   => 'Sila pilih pusat kompos.',
+            !array_key_exists($data['status'], $choices['statuses'])        => 'Sila pilih status premis.',
+            FwPremiseNewModel::nameExists($data['nama_premis'], $data['seksyen'])
+                => 'Premis dengan nama ini sudah didaftarkan di seksyen yang sama.',
+            default => null,
+        };
+    }
+}
+
+if (!function_exists('fwPremiseFail')) {
+    /** Saving was refused: keep what was typed and go back to the form. */
+    function fwPremiseFail(string $message, array $data): never
+    {
+        setFlash('error', $message);
+        $_SESSION['fw_premise_old'] = $data;
+
+        redirect(routeUrl('waste-food-premise-new'), 303);
+    }
+}
+
+if (!function_exists('fwPremiseSave')) {
+    /** Handle the form POST. */
+    function fwPremiseSave(array $choices): never
+    {
+        $data  = fwPremiseRead();
+        $error = fwPremiseCheck($data, $choices);
+        if ($error !== null) {
+            fwPremiseFail($error, $data);
+        }
+
+        $refNo = FwPremiseNewModel::create([
+            'name'       => $data['nama_premis'],
+            'type'       => $data['jenis_premis'],
+            'type_other' => $data['jenis_premis'] === 'OTHERS' ? $data['jenis_lain'] : '',
+            'section'    => $data['seksyen'],
+            'contractor' => $data['kontraktor'],
+            'centre'     => $data['pusat_kompos'],
+            'status'     => $data['status'],
+        ]);
+
+        setFlash('success', "Premis berjaya didaftarkan. ID Premis: {$refNo}");
+        redirect(routeUrl('waste-food-premise'), 303);
+    }
+}
+
+if (!function_exists('handleFwPremiseNew')) {
+    /**
+     * Run the "Daftar Premis" page logic.
+     *
+     * @return array{
+     *   types: array<string,string>, sections: array<string,string>, contractors: array<string,string>,
+     *   centres: array<string,string>, statuses: array<string,string>,
+     *   refPreview: string, old: array<string,string>, flash: array<int,array{type:string,message:string}>
+     * }
+     */
+    function handleFwPremiseNew(): array
+    {
+        requireAuth();
+
+        $choices = [
+            'types'       => FwPremiseNewModel::typeOptions(),
+            'sections'    => FwPremiseNewModel::sectionOptions(),
+            'contractors' => FwPremiseNewModel::contractorOptions(),
+            'centres'     => FwPremiseNewModel::centreOptions(),
+            'statuses'    => FwPremiseNewModel::statusOptions(),
+        ];
+
+        // ---------- Form submitted ----------
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            fwPremiseSave($choices);
+        }
+
+        // ---------- Normal page view ----------
+        // What the user typed when the last save was refused (shown once)
+        $old = $_SESSION['fw_premise_old'] ?? [];
+        unset($_SESSION['fw_premise_old']);
+
+        return $choices + [
+            'refPreview' => FwPremiseNewModel::previewReferenceNo(),
+            'old'        => is_array($old) ? $old : [],
+            'flash'      => pullFlash(),
+        ];
+    }
+}
