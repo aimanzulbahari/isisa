@@ -202,6 +202,17 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/New/New.php',
         'guard' => 'auth',
     ],
+    // The record page is shared: Review/View/View.php (see the note in its ViewController.php)
+    '/Waste-Management/Food-Waste/Collection/View' => [
+        'name'  => 'waste-food-collection-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Collection/Edit' => [
+        'name'  => 'waste-food-collection-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Receipt' => [
         'name'  => 'waste-food-receipt',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/List/List.php',
@@ -210,6 +221,26 @@ return [
     '/Waste-Management/Food-Waste/Receipt/New' => [
         'name'  => 'waste-food-receipt-new',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Receipt/View' => [
+        'name'  => 'waste-food-receipt-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Receipt/Edit' => [
+        'name'  => 'waste-food-receipt-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Review' => [
+        'name'  => 'waste-food-review',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Review/View' => [
+        'name'  => 'waste-food-review-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
         'guard' => 'auth',
     ],
     '/Waste-Management/Food-Waste/Composting' => [

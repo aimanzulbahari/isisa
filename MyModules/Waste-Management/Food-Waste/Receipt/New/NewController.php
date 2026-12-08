@@ -72,12 +72,15 @@ if (!function_exists('fwReceiptKg')) {
 
 if (!function_exists('fwReceiptCheck')) {
     /**
-     * Check the typed values.
+     * Check the typed values. $editing = the receipt being edited (null for a new one): it is
+     * not a duplicate of itself, and a ticket number that was already there is not refused,
+     * because the mistake can be in the other receipt. The reviewer sees the duplicate.
      *
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwReceiptCheck(array $data, array $choices, string $today): ?string
+    function fwReceiptCheck(array $data, array $choices, string $today, ?array $editing = null): ?string
     {
+        $except = (string) ($editing['reference_no'] ?? '');
         $date = $data['tarikh_terima'];
         $validDate = (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
             && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
@@ -95,7 +98,7 @@ if (!function_exists('fwReceiptCheck')) {
         }
 
         $contractorName = $choices['contractors'][$data['kontraktor']];
-        $existing = FwReceiptNewModel::exists($data['pusat_kompos'], $date, $data['kontraktor']);
+        $existing = FwReceiptNewModel::exists($data['pusat_kompos'], $date, $data['kontraktor'], $except);
         if ($existing !== null) {
             return "Penerimaan {$contractorName} di pusat ini pada tarikh ini sudah direkod ({$existing}).";
         }
@@ -126,7 +129,8 @@ if (!function_exists('fwReceiptCheck')) {
             if (!preg_match('~^[A-Za-z0-9][A-Za-z0-9 /-]*$~', $data['no_tiket'])) {
                 return 'No. tiket timbang hanya boleh mengandungi huruf, nombor, "-" dan "/".';
             }
-            $usedBy = FwReceiptNewModel::ticketUsedBy($data['pusat_kompos'], $data['no_tiket']);
+            $sameTicket = $editing !== null && $data['pusat_kompos'] === $editing['centre'] && $data['no_tiket'] === $editing['ticket_no'];
+            $usedBy     = $sameTicket ? null : FwReceiptNewModel::ticketUsedBy($data['pusat_kompos'], $data['no_tiket'], $except);
             if ($usedBy !== null) {
                 return "No. tiket timbang ini sudah digunakan dalam {$usedBy}.";
             }
@@ -145,6 +149,27 @@ if (!function_exists('fwReceiptCheck')) {
         }
 
         return null;
+    }
+}
+
+if (!function_exists('fwReceiptValues')) {
+    /** The checked form fields as the values to store (also used by Edit/EditController.php). */
+    function fwReceiptValues(array $data): array
+    {
+        $rejected = $data['berat_tolak'] === '' ? 0.0 : (float) $data['berat_tolak'];
+
+        return [
+            'date'         => $data['tarikh_terima'],
+            'centre'       => $data['pusat_kompos'],
+            'contractor'   => $data['kontraktor'],
+            'ticket_no'    => $data['no_tiket'],
+            'received_kg'  => round((float) $data['berat_terima'], 2),
+            'rejected_kg'  => round($rejected, 2),
+            'reasons'      => $rejected > 0 ? $data['sebab'] : [],
+            'reason_other' => $rejected > 0 && in_array('OTHERS', $data['sebab'], true) ? $data['sebab_lain'] : '',
+            'explanation'  => $data['penjelasan'],
+            'staff'        => $data['diterima_oleh'],
+        ];
     }
 }
 
@@ -169,18 +194,9 @@ if (!function_exists('fwReceiptSave')) {
             fwReceiptFail($error, $data);
         }
 
-        $rejected = $data['berat_tolak'] === '' ? 0.0 : (float) $data['berat_tolak'];
-        $refNo = FwReceiptNewModel::create([
-            'date'         => $data['tarikh_terima'],
-            'centre'       => $data['pusat_kompos'],
-            'contractor'   => $data['kontraktor'],
-            'ticket_no'    => $data['no_tiket'],
-            'received_kg'  => round((float) $data['berat_terima'], 2),
-            'rejected_kg'  => round($rejected, 2),
-            'reasons'      => $rejected > 0 ? $data['sebab'] : [],
-            'reason_other' => $rejected > 0 && in_array('OTHERS', $data['sebab'], true) ? $data['sebab_lain'] : '',
-            'explanation'  => $data['penjelasan'],
-            'staff'        => $data['diterima_oleh'],
+        $refNo = FwReceiptNewModel::create(fwReceiptValues($data) + [
+            'created_by'      => currentUserId(),   // cannot review this record (D2)
+            'created_by_name' => userDisplayName(),
         ]);
 
         $matched = FwReceiptNewModel::collectedTo($data['pusat_kompos'], $data['tarikh_terima'], $data['kontraktor']);
@@ -229,7 +245,8 @@ if (!function_exists('handleFwReceiptNew')) {
         }
 
         return $choices + [
-            'refPreview' => FwReceiptNewModel::previewReferenceNo(),
+            'refNo'      => FwReceiptNewModel::previewReferenceNo(),
+            'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
             'refData'    => FwReceiptNewModel::referenceData() + ['today' => date('Y-m-d')],
             'today'      => date('Y-m-d'),
             'old'        => is_array($old) ? $old : [],

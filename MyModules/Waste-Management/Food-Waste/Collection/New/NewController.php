@@ -107,6 +107,24 @@ if (!function_exists('fwCollectionCheck')) {
     }
 }
 
+if (!function_exists('fwCollectionValues')) {
+    /** The checked form fields as the values to store (also used by Edit/EditController.php). */
+    function fwCollectionValues(array $data, array $choices): array
+    {
+        return [
+            'date'       => $data['tarikh_kutipan'],
+            'premise'    => $data['premis'],
+            'contractor' => $choices['premises'][$data['premis']]['contractor'],
+            'vehicle'    => $data['kenderaan'],
+            'weight_kg'  => round((float) $data['berat'], 2),
+            'method'     => $data['cara_berat'],
+            'bins'       => $data['bilangan_tong'] === '' ? null : (int) $data['bilangan_tong'],
+            'centre'     => $data['pusat_kompos'],
+            'note'       => $data['catatan'],
+        ];
+    }
+}
+
 if (!function_exists('fwCollectionFail')) {
     /** Saving was refused: keep what was typed and go back to the form. */
     function fwCollectionFail(string $message, array $data): never
@@ -128,19 +146,11 @@ if (!function_exists('fwCollectionSave')) {
             fwCollectionFail($error, $data);
         }
 
-        $premise = $choices['premises'][$data['premis']];
-        $dup     = FwCollectionNewModel::sameDay($data['premis'], $data['tarikh_kutipan']);
+        $dup = FwCollectionNewModel::sameDay($data['premis'], $data['tarikh_kutipan']);
 
-        $refNo = FwCollectionNewModel::create([
-            'date'       => $data['tarikh_kutipan'],
-            'premise'    => $data['premis'],
-            'contractor' => $premise['contractor'],
-            'vehicle'    => $data['kenderaan'],
-            'weight_kg'  => round((float) $data['berat'], 2),
-            'method'     => $data['cara_berat'],
-            'bins'       => $data['bilangan_tong'] === '' ? null : (int) $data['bilangan_tong'],
-            'centre'     => $data['pusat_kompos'],
-            'note'       => $data['catatan'],
+        $refNo = FwCollectionNewModel::create(fwCollectionValues($data, $choices) + [
+            'created_by'      => currentUserId(),   // cannot review this record (D2)
+            'created_by_name' => userDisplayName(),
         ]);
 
         setFlash('success', "Kutipan berjaya direkod dan dihantar untuk semakan. ID: {$refNo}");
@@ -183,8 +193,9 @@ if (!function_exists('handleFwCollectionNew')) {
         unset($_SESSION['fw_collection_old']);
 
         return $choices + [
-            'refPreview' => FwCollectionNewModel::previewReferenceNo(),
-            'refData'    => FwCollectionNewModel::referenceData() + ['today' => date('Y-m-d'), 'deadlineDays' => FwCollectionSampleData::DEADLINE_DAYS],
+            'refNo'      => FwCollectionNewModel::previewReferenceNo(),
+            'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
+            'refData'    => FwCollectionNewModel::referenceData($choices['premises']) + ['today' => date('Y-m-d'), 'deadlineDays' => FwCollectionSampleData::DEADLINE_DAYS],
             'today'      => date('Y-m-d'),
             'old'        => is_array($old) ? $old : [],
             'flash'      => pullFlash(),

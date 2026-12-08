@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // who may edit
 
 const FW_RECEIPT_LIST_PER_PAGE = 10;
 
@@ -52,6 +53,7 @@ if (!function_exists('fwReceiptListRow')) {
             'flags'      => $flags,
             'status'     => $statusName,
             'badge'      => $badge,
+            'can_edit'   => fwCanEdit($row),
         ];
     }
 }

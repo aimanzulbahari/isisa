@@ -1,5 +1,5 @@
 /**
- * Borang Rekod Kutipan (Sisa Makanan, URS C2):
+ * Borang Rekod Kutipan dan Sunting Kutipan (Sisa Makanan, URS C2 dan D3):
  *  - kontraktor, kenderaan dan pusat kompos diisi daripada premis yang dipilih;
  *  - panel "Semakan Berat" dikemas kini semasa borang diisi (seperti mockup modul):
  *    berat luar biasa, rekod berganda, kapasiti kenderaan, rekod lewat.

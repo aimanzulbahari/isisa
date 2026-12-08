@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/Premise/PremiseSampleData.php';
+require_once dirname(__DIR__) . '/Review/ReviewSampleData.php';
 
 final class FwCollectionSampleData
 {
@@ -100,15 +101,17 @@ final class FwCollectionSampleData
                     'note'         => '',
                     'submitted'    => date('Y-m-d', strtotime($day . ' +' . ($late < 0.6 ? 0 : ($late < 0.92 ? 1 : ($late < 0.97 ? 2 : 3))) . ' days')),
                     'status'       => $status,
+                    'supported'    => $status === 'VERIFIED' || $day <= FwReviewSampleData::SUPPORTED_UNTIL,
                 ];
             }
         }
         // One obvious typo, to show "Perlu Pembetulan" (average about 22 kg).
         // Added as its own record if that collection was "missed" above.
         $typo = [
-            'weight_kg' => 220.0,
-            'status'    => 'NEEDS_CORRECTION',
-            'note'      => 'Disyaki salah taip: purata premis ini kira-kira 22 kg (22.0?)',
+            'weight_kg'   => 220.0,
+            'status'      => 'NEEDS_CORRECTION',
+            'supported'   => false,
+            'return_note' => 'Disyaki salah taip: purata premis ini kira-kira 22 kg (22.0?)',
         ];
         $found = false;
         foreach ($rows as &$r) {
@@ -122,7 +125,7 @@ final class FwCollectionSampleData
             $rows[] = $typo + [
                 'reference_no' => sprintf('KUT-2026-%05d', $seq++), 'date' => '2026-11-12', 'premise' => 'PRM-000006',
                 'contractor' => 'KT02', 'vehicle' => 'WVC 2246', 'method' => 'WEIGHED', 'bins' => 5,
-                'centre' => 'PK04', 'submitted' => '2026-11-12',
+                'centre' => 'PK04', 'note' => '', 'submitted' => '2026-11-12',
             ];
         }
         mt_srand();
@@ -131,8 +134,8 @@ final class FwCollectionSampleData
     }
 
     /**
-     * All collections: the sample ones, then the ones recorded in this session.
-     * Each row also gets 'late' (sent after the deadline).
+     * All collections: the sample ones, then the ones recorded in this session, with the
+     * review actions and edits of this session applied. Each row also gets 'late_days'.
      *
      * @return array<int,array<string,mixed>>
      */
@@ -141,7 +144,11 @@ final class FwCollectionSampleData
         $added = $_SESSION[self::SESSION_KEY] ?? [];
         $rows  = array_merge(self::fixedRows(), is_array($added) ? $added : []);
 
-        return array_map(static fn (array $r): array => $r + ['late_days' => self::lateDays($r['date'], $r['submitted'])], $rows);
+        return array_map(static function (array $r): array {
+            $r = FwReviewSampleData::apply($r);
+
+            return $r + ['late_days' => self::lateDays($r['date'], $r['submitted'])];
+        }, $rows);
     }
 
     /** Days after the deadline that a record was sent (0 = on time). */

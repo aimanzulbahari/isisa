@@ -22,10 +22,10 @@ $programOpen = str_starts_with((string) $activeRoute, 'broadcast-program');
 // Open the "Sisa Makanan" group when one of its pages is open (route names start with "waste-food-").
 $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 
-// Sisa Makanan has one menu link per area (its list page). A form page ("...-new") has no link of
+// Sisa Makanan has one menu link per area (its list page). A form or record page ("...-new", "...-view", "...-edit") has no link of
 // its own: it is opened from the button on its list page, and keeps that list link highlighted
 // (aria-current="true": in this area; "page" only on the list page itself).
-$foodWasteArea = $foodWasteOpen ? preg_replace('/-new$/', '', (string) $activeRoute) : '';
+$foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit)$/', '', (string) $activeRoute) : '';
 ?>
 <aside class="sidebar-desktop d-none d-lg-flex" aria-label="Navigasi Utama">
     <a href="<?= e(routeUrl('dashboard')) ?>" class="sidebar-brand">
@@ -161,6 +161,7 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-new$/', '', (string) $activeRo
                     <li><a href="<?= e(routeUrl('waste-food-premise')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-premise' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-premise' ? ' aria-current="' . ($activeRoute === 'waste-food-premise' ? 'page' : 'true') . '"' : '' ?>>Premis</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-collection')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-collection' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-collection' ? ' aria-current="' . ($activeRoute === 'waste-food-collection' ? 'page' : 'true') . '"' : '' ?>>Kutipan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-receipt')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-receipt' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-receipt' ? ' aria-current="' . ($activeRoute === 'waste-food-receipt' ? 'page' : 'true') . '"' : '' ?>>Penerimaan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-review')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-review' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-review' ? ' aria-current="' . ($activeRoute === 'waste-food-review' ? 'page' : 'true') . '"' : '' ?>>Semakan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-composting' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-composting' ? ' aria-current="' . ($activeRoute === 'waste-food-composting' ? 'page' : 'true') . '"' : '' ?>>Pengkomposan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-stock')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-stock' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-stock' ? ' aria-current="' . ($activeRoute === 'waste-food-stock' ? 'page' : 'true') . '"' : '' ?>>Stok &amp; Agihan</a></li>
                 </ul>

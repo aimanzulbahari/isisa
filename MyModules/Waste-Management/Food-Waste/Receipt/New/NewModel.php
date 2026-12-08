@@ -47,31 +47,40 @@ final class FwReceiptNewModel
         return FwReceiptSampleData::collectedTo($centre, $date, $contractor);
     }
 
-    public static function exists(string $centre, string $date, string $contractor): ?string
+    public static function exists(string $centre, string $date, string $contractor, string $except = ''): ?string
     {
-        return FwReceiptSampleData::exists($centre, $date, $contractor);
+        return FwReceiptSampleData::exists($centre, $date, $contractor, $except);
     }
 
-    public static function ticketUsedBy(string $centre, string $ticket): ?string
+    public static function ticketUsedBy(string $centre, string $ticket, string $except = ''): ?string
     {
-        return FwReceiptSampleData::ticketUsedBy($centre, $ticket);
+        return FwReceiptSampleData::ticketUsedBy($centre, $ticket, $except);
     }
 
     /**
      * What the page script needs for the live "Padanan dengan Kutipan" panel.
      * Keys are "date|centre|contractor"; ticket keys are "centre|ticket in lower case".
+     * $editing = the receipt being edited (null for a new one): it and its ticket are left out,
+     * as in fwReceiptCheck().
      *
      * @return array<string,mixed>
      */
-    public static function referenceData(): array
+    public static function referenceData(?array $editing = null): array
     {
         $receipts = [];
         $tickets  = [];
         foreach (FwReceiptSampleData::rows() as $r) {
+            if ($r['reference_no'] === ($editing['reference_no'] ?? '')) {
+                continue;
+            }
             $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = $r['reference_no'];
             if ($r['ticket_no'] !== '') {
                 $tickets[$r['centre'] . '|' . mb_strtolower($r['ticket_no'])] = $r['reference_no'];
             }
+        }
+
+        if ($editing !== null) {
+            unset($tickets[$editing['centre'] . '|' . mb_strtolower($editing['ticket_no'])]);
         }
 
         return [
