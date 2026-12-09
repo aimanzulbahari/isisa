@@ -1,4 +1,4 @@
-import { showEmptyChart } from './chart-defaults.js';
+import { showEmptyChart, chartData } from './chart-defaults.js';
 
 /**
  * Carta pai: status permohonan
@@ -6,14 +6,15 @@ import { showEmptyChart } from './chart-defaults.js';
 export function initStatusPie() {
     const pieCanvas = document.getElementById('isisaStatusPie');
     if (pieCanvas && typeof Chart !== 'undefined' && !showEmptyChart(pieCanvas)) {
-        // PHP: Gantikan data dengan JSON dari backend
+        const real = chartData(pieCanvas);
         new Chart(pieCanvas.getContext('2d'), {
             type: 'pie',
             data: {
-                labels: ['Diluluskan', 'Semakan', 'Perlu Tindakan'],
+                labels: real?.labels ?? ['Diluluskan', 'Semakan', 'Perlu Tindakan'],
                 datasets: [{
-                    data: [964, 142, 48],
-                    backgroundColor: ['#386641', '#a7c957', '#e9c46a'],
+                    data: real?.values ?? [964, 142, 48],
+                    // Data sebenar: Diluluskan, Dalam Proses, Tidak Diluluskan
+                    backgroundColor: real ? ['#386641', '#e9c46a', '#b3402f'] : ['#386641', '#a7c957', '#e9c46a'],
                     borderColor: '#ffffff',
                     borderWidth: 3
                 }]

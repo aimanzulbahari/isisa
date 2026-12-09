@@ -14,7 +14,7 @@ final class EmployeeModel
 {
     /** Columns saved in the audit log (a snapshot of a row). The password is never logged. */
     private const AUDIT_FIELDS = [
-        'myID', 'fullname', 'dob', 'age', 'email', 'phone_number', 'office_extension',
+        'myID', 'fullname', 'dob', 'age', 'email', 'phone_number', 'office_extension', 'position',
         'ref_department_id', 'ref_section_id', 'ref_division_id', 'ref_branch_id',
         'ref_role_id', 'ref_role_type_id', 'ref_status_id',
     ];
@@ -65,15 +65,16 @@ final class EmployeeModel
         [$where, $params] = self::where($q, $statusId);
 
         $stmt = db()->prepare(
-            'SELECT u.users_id, u.myID, u.fullname, u.dob, u.age, u.email, u.phone_number, u.office_extension,
+            'SELECT u.users_id, u.myID, u.fullname, u.dob, u.age, u.email, u.phone_number, u.office_extension, u.position,
                     u.ref_department_id, u.ref_section_id, u.ref_division_id, u.ref_branch_id,
                     u.ref_role_id, u.ref_role_type_id, u.ref_status_id, u.updated_at,
                     d.ref_department_description, sec.ref_section_name,
-                    r.ref_role_description, s.ref_status_description
+                    r.ref_role_description, rt.ref_role_type_description, s.ref_status_description
              FROM users u
              LEFT JOIN ref_department d   ON d.ref_department_id = u.ref_department_id
              LEFT JOIN ref_section sec    ON sec.ref_section_id  = u.ref_section_id
              LEFT JOIN ref_role r         ON r.ref_role_id       = u.ref_role_id
+             LEFT JOIN ref_role_type rt   ON rt.ref_role_type_id = u.ref_role_type_id
              LEFT JOIN ref_status s       ON s.ref_status_id     = u.ref_status_id'
             . $where .
             ' ORDER BY u.users_id ASC
@@ -145,11 +146,13 @@ final class EmployeeModel
     private static function refOptions(string $table, string $prefix, string $extra = '', string $label = 'description'): array
     {
         // $label is the column that holds the text shown in the list (ref_section uses "name", the others "description")
+        // SUSUNAN DROPDOWN: ikut ID secara menaik (ASC) untuk Jabatan, Seksyen, Bahagian, Cawangan,
+        // Peranan dan Jenis Peranan. Nak ikut nama (A-Z)? Tukar "{$prefix}_id" kepada "{$prefix}_{$label}".
         $stmt = db()->prepare(
             "SELECT {$prefix}_id, {$prefix}_{$label}{$extra}
              FROM {$table}
              WHERE ref_status_id = :active
-             ORDER BY {$prefix}_{$label}"
+             ORDER BY {$prefix}_id ASC"
         );
         $stmt->execute(['active' => config('app.status')['ACTIVE']]);
 
@@ -162,10 +165,10 @@ final class EmployeeModel
         return self::refOptions('ref_department', 'ref_department');
     }
 
-    /** Sections carry their department ID so the form can filter them. @return array<int,array<string,mixed>> */
+    /** Sections carry their department ID (to filter them) and unit name. @return array<int,array<string,mixed>> */
     public static function sectionOptions(): array
     {
-        return self::refOptions('ref_section', 'ref_section', ', ref_department_id', 'name');
+        return self::refOptions('ref_section', 'ref_section', ', ref_department_id, ref_unit_name', 'name');
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -271,11 +274,11 @@ final class EmployeeModel
     {
         db()->prepare(
             'INSERT INTO users
-                (myID, fullname, dob, age, email, phone_number, office_extension, password,
+                (myID, fullname, dob, age, email, phone_number, office_extension, position, password,
                  ref_department_id, ref_section_id, ref_division_id, ref_branch_id,
                  ref_role_id, ref_role_type_id, ref_status_id, created_by, updated_by)
              VALUES
-                (:myID, :fullname, :dob, :age, :email, :phone, :ext, :password,
+                (:myID, :fullname, :dob, :age, :email, :phone, :ext, :position, :password,
                  :department, :section, :division, :branch,
                  :role, :role_type, :status, :user, :user2)'
         )->execute([
@@ -286,6 +289,7 @@ final class EmployeeModel
             'email'      => $d['email'],
             'phone'      => $d['phone'],
             'ext'        => $d['ext'],
+            'position'   => $d['position'],
             'password'   => $passwordHash,
             'department' => $d['department'],
             'section'    => $d['section'],
@@ -311,6 +315,7 @@ final class EmployeeModel
         $sql = 'UPDATE users
                 SET myID = :myID, fullname = :fullname, dob = :dob, age = :age,
                     email = :email, phone_number = :phone, office_extension = :ext,
+                    position = :position,
                     ref_department_id = :department, ref_section_id = :section,
                     ref_division_id = :division, ref_branch_id = :branch,
                     ref_role_id = :role, ref_role_type_id = :role_type,
@@ -323,6 +328,7 @@ final class EmployeeModel
             'email'      => $d['email'],
             'phone'      => $d['phone'],
             'ext'        => $d['ext'],
+            'position'   => $d['position'],
             'department' => $d['department'],
             'section'    => $d['section'],
             'division'   => $d['division'],

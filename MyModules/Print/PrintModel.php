@@ -34,10 +34,14 @@ final class ProgramPrintModel
                        tg.program_total_participant     AS participants,
                        m.program_estimated_expenses     AS expenses,
                        m.program_source_of_allocation   AS allocation,
+                       p.created_at                     AS created_at,
+                       u.fullname                       AS preparer_name,
+                       u.position                       AS preparer_position,
                        st.ref_status_id                 AS status_id,
                        st.ref_status_description        AS status_description
                 FROM program_basic_info p
                 JOIN ref_program_type t               ON t.ref_program_type_id = p.program_category
+                LEFT JOIN users u                     ON u.users_id = p.created_by
                 LEFT JOIN program_target_group tg     ON tg.program_basic_info_id = p.program_basic_info_id
                 LEFT JOIN ref_target_group g          ON g.ref_target_group_id = tg.program_target_group
                 LEFT JOIN program_management_info m   ON m.program_basic_info_id = p.program_basic_info_id

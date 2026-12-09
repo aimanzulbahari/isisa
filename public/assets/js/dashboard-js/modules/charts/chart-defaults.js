@@ -34,8 +34,15 @@ export const bottomLegend = {
 };
 
 /**
- * Kanvas dengan atribut "data-empty" (belum ada data sebenar): sembunyikan carta dan
- * paparkan "Tiada data". Buang atribut itu apabila data dari backend sudah disambungkan.
+ * Data sebenar daripada atribut data-chart (JSON dari PHP). null = tiada atribut,
+ * carta menggunakan data contoh (halaman Components).
+ */
+export function chartData(canvas) {
+    return canvas.dataset.chart ? JSON.parse(canvas.dataset.chart) : null;
+}
+
+/**
+ * Kanvas dengan atribut "data-empty" (tiada data): sembunyikan carta dan paparkan "Tiada data".
  */
 export function showEmptyChart(canvas) {
     if (!canvas.hasAttribute('data-empty')) return false;

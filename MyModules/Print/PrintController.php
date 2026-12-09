@@ -2,24 +2,29 @@
 declare(strict_types=1);
 
 /**
- * PrintController: the PDF reports of "Program Dan Aktiviti" (made with mPDF).
+ * PrintController: the PDF reports (made with mPDF): Program Dan Aktiviti and Jejak Audit.
  *
  * Called by routes/web.php (there is no page, the answer is the PDF itself):
  *   /Print/Program?id=5               printProgram()     one program, A4 portrait
  *   /Print/Program-All?q=..&status=.. printProgramAll()  all programs of the list, A4 landscape
+ *   /Print/Audit?q=..&event=..&type=..&from=..&to=..  printAudit()  the audit log, A4 landscape
  *
  * Who may print: the same rule as the list. A normal user only prints the programs
  * he / she registered, Admin and Superadmin print all of them.
  *
- * Templates: src/templates/Reporting-Template/Program-Activity/
- * Audit log (table: audits, auditable_type = program_basic_info): PRINTED, PRINTED_ALL.
+ * The audit report is for Admin and Superadmin only (the same rule as the Audit page).
+ *
+ * Templates: src/templates/Reporting-Template/
+ * Audit log (table: audits): PRINTED, PRINTED_ALL (program_basic_info), PRINTED_AUDIT, ACCESS_DENIED (audits).
  */
 
 require_once __DIR__ . '/PrintModel.php';
 require_once MODULES_PATH . '/Broadcast/Program-Activity/List/ListController.php'; // list search + who may see what
+require_once MODULES_PATH . '/Management/System/Audit/AuditController.php';       // audit filters
 
-const PRINT_TEMPLATE_DIR  = 'Reporting-Template/Program-Activity';
+const PRINT_TEMPLATE_DIR  = 'Reporting-Template';
 const PRINT_MAX_PROGRAMS  = 500;   // a very large PDF would use too much memory
+const PRINT_MAX_AUDITS    = 1000;  // the audit log can be huge: the newest rows are printed
 const PRINT_LOGO          = 'favicon/favicon.svg';   // inside /public
 
 if (!function_exists('printReportData')) {
@@ -63,6 +68,9 @@ if (!function_exists('printReportData')) {
                 'participants' => (int) ($p['participants'] ?? 0),
                 'expenses'     => $p['expenses'] !== null ? (float) $p['expenses'] : null,
                 'allocation'   => (string) ($p['allocation'] ?? '') ?: '-',
+                'preparer_name'     => (string) ($p['preparer_name'] ?? ''),
+                'preparer_position' => (string) ($p['preparer_position'] ?? ''),
+                'preparer_date'     => formatDate((string) $p['created_at']),
                 'status_id'    => (int) $p['status_id'],
                 'status'       => (string) $p['status_description'],
                 'agencies'     => $agencies[$id] ?? [],
@@ -115,12 +123,12 @@ if (!function_exists('printProgram')) {
         }
 
         audit('PRINTED', 'program_basic_info', $id, null, ['program_reference_no' => $report[0]['ref_no']]);
-        printPdf('Program-Activity.php', ['program' => $report[0]], 'laporan-' . $report[0]['ref_no'], 'A4');
+        printPdf('Program-Activity/Program-Activity.php', ['program' => $report[0]], 'laporan-' . $report[0]['ref_no'], 'A4');
     }
 }
 
 if (!function_exists('printProgramAll')) {
-    /** All programs of the list, with the same search / status filter as the list page. */
+    /** All programs of the list, with the same search / status / category filter as the list page. */
     function printProgramAll(): never
     {
         requireAuth();
@@ -132,8 +140,14 @@ if (!function_exists('printProgramAll')) {
             $status = 0;
         }
 
+        $categories = array_column(ProgramListModel::categoryOptions(), 'ref_program_type_description', 'ref_program_type_id');
+        $category   = toInt($_GET['category'] ?? 0);
+        if (!isset($categories[$category])) {
+            $category = 0;
+        }
+
         $ids = array_map('intval', array_column(
-            ProgramListModel::search($q, $status, $scope, PRINT_MAX_PROGRAMS, 0),
+            ProgramListModel::search($q, $status, $scope, PRINT_MAX_PROGRAMS, 0, $category),
             'program_basic_info_id'
         ));
         $programs = printReportData($ids, $scope);
@@ -152,6 +166,10 @@ if (!function_exists('printProgramAll')) {
             $filters[] = 'Status: ' . (array_column(ProgramListModel::statusOptions(), 'ref_status_description', 'ref_status_id')[$status] ?? '-');
         }
 
+        if ($category > 0) {
+            $filters[] = 'Kategori: ' . $categories[$category];
+        }
+
         $data = [
             'programs' => $programs,
             'summary'  => [
@@ -166,7 +184,74 @@ if (!function_exists('printProgramAll')) {
             'filters'  => implode(', ', $filters),
         ];
 
-        audit('PRINTED_ALL', 'program_basic_info', 0, null, ['q' => $q, 'status' => $status, 'total' => count($programs)]);
-        printPdf('Program-Activity-All.php', $data, 'laporan-keseluruhan-program-' . date('Ymd'), 'A4-L');
+        audit('PRINTED_ALL', 'program_basic_info', 0, null, ['q' => $q, 'status' => $status, 'category' => $category, 'total' => count($programs)]);
+        printPdf('Program-Activity/Program-Activity-All.php', $data, 'laporan-keseluruhan-program-' . date('Ymd'), 'A4-L');
+    }
+}
+
+if (!function_exists('printAuditValues')) {
+    /**
+     * old_values / new_values (JSON) as short readable lines: "field: value".
+     *
+     * @return string[]
+     */
+    function printAuditValues(?string $json): array
+    {
+        $lines = [];
+        foreach (auditDecode($json) as $field => $value) {
+            $text    = is_scalar($value) || $value === null ? (string) $value : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
+            $lines[] = $field . ': ' . strLimit($text, 120);
+        }
+        return $lines;
+    }
+}
+
+if (!function_exists('printAudit')) {
+    /** The audit log, with the same search / filters as the Audit page. Admin and Superadmin only. */
+    function printAudit(): never
+    {
+        requireAuth();
+        if (!isAdmin()) {
+            audit('ACCESS_DENIED', 'audits', 0, null, ['role' => currentRole(), 'report' => 'print-audit']);
+            respondError(403, 'You do not have permission to access this page.');
+        }
+
+        $filters = auditFilters($_GET);
+        $total   = AuditModel::count($filters);
+        $rows    = AuditModel::search($filters, PRINT_MAX_AUDITS, 0);
+
+        $records = [];
+        foreach ($rows as $row) {
+            $records[] = [
+                'time'    => date('d/m/Y h:i:s A', strtotime((string) $row['created_at'])),
+                'user'    => $row['fullname'] !== null ? (string) $row['fullname'] : '',
+                'myid'    => (string) ($row['myID'] ?? ''),
+                'event'   => (string) $row['event'],
+                'record'  => $row['auditable_type'] . ' #' . $row['auditable_id'],
+                'ip'      => (string) ($row['ip_address'] ?? '') ?: '-',
+                'old'     => printAuditValues($row['old_values'] ?? null),
+                'new'     => printAuditValues($row['new_values'] ?? null),
+            ];
+        }
+
+        $period = match (true) {
+            isset($filters['from'], $filters['to']) => formatDate($filters['from']) . ' – ' . formatDate($filters['to']),
+            isset($filters['from'])                 => 'Dari ' . formatDate($filters['from']),
+            isset($filters['to'])                   => 'Hingga ' . formatDate($filters['to']),
+            default                                 => 'Semua tarikh',
+        };
+
+        $data = [
+            'records'   => $records,
+            'total'     => $total,
+            'stats'     => AuditModel::stats(),
+            'filters'   => $filters,
+            'period'    => $period,
+            'truncated' => $total > count($records),
+        ];
+
+        // Written before the PDF is made, so this print is not part of its own report
+        audit('PRINTED_AUDIT', 'audits', 0, null, ['filters' => $filters, 'total' => $total, 'printed' => count($records)]);
+        printPdf('Audit/Audit.php', $data, 'laporan-jejak-audit-' . date('Ymd-His'), 'A4-L');
     }
 }

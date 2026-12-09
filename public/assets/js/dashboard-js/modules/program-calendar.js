@@ -1,22 +1,14 @@
 /**
- * Kalendar Program & Aktiviti (FullCalendar v7, UI sahaja)
+ * Kalendar Program & Aktiviti (FullCalendar v7)
  * Elemen: #programCalendar. Pustaka dimuatkan melalui jsLibrary('dashboard', 'fullcalendar')
  * dan menyediakan objek global FullCalendar.
- * Klik acara -> popup maklumat (#eventInfoModal, lihat Program-Activity.php).
- *
- * PHP: gantikan EVENTS di bawah dengan data program daripada pangkalan data (JSON).
+ * Data program datang daripada atribut data-events (JSON, lihat ProgramActivityController.php):
+ * { title, start, end, extendedProps: { category, location } }
+ * Cuti umum ialah acara sepanjang hari dengan extendedProps.type = 'holiday' (warna merah).
+ * Klik acara -> popup maklumat ringkas (#eventInfoModal, lihat Program-Activity.php).
  */
-const CATEGORIES = {
-    program: { label: 'Program', color: '#386641' },
-    aktiviti: { label: 'Aktiviti', color: '#2b7a9b' },
-    mesyuarat: { label: 'Mesyuarat', color: '#c98a14' },
-    penting: { label: 'Penting', color: '#b3402f' },
-};
-
-// PHP: isi dengan data program dari pangkalan data. Bentuk setiap acara:
-// { title, start, end (pilihan), color: CATEGORIES.program.color,
-//   extendedProps: { category: 'program', location, description } }
-const EVENTS = [];
+const PROGRAM_COLOR = '#386641';
+const HOLIDAY_COLOR = '#c93b3b'; // merah yang sama dengan .btn-danger-solid
 
 const DATE_FORMAT = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const TIME_FORMAT = new Intl.DateTimeFormat('ms-MY', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -45,31 +37,37 @@ function showEventInfo(event) {
     if (!modalEl || typeof window.bootstrap === 'undefined') return;
 
     const props = event.extendedProps || {};
-    const category = CATEGORIES[props.category] || CATEGORIES.program;
     const set = (id, text) => {
         const node = document.getElementById(id);
         if (node) node.textContent = text || '-';
     };
 
     set('eventInfoTitle', event.title);
-    set('eventInfoCategory', category.label);
-    document.getElementById('eventInfoCategory')?.style.setProperty('--badge-color', category.color);
+    set('eventInfoCategory', props.category);
+    const isHoliday = props.type === 'holiday';
+    document.getElementById('eventInfoCategory')?.style.setProperty('--badge-color', isHoliday ? HOLIDAY_COLOR : PROGRAM_COLOR);
     set('eventInfoDate', formatDate(event));
     set('eventInfoTime', formatTime(event));
     set('eventInfoLocation', props.location);
-    set('eventInfoDesc', props.description);
+
+    // Cuti umum tiada masa dan lokasi: sembunyikan baris tersebut
+    ['eventInfoTime', 'eventInfoLocation'].forEach((id) => {
+        document.getElementById(id)?.closest('.event-info-row')?.classList.toggle('d-none', isHoliday);
+    });
 
     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
 
-/** Kiraan detik ke program seterusnya (daripada EVENTS). */
-function initProgramCountdown() {
+/** Kiraan detik ke program seterusnya. */
+function initProgramCountdown(events) {
     const card = document.getElementById('programCountdown');
     if (!card) return;
 
     const now = Date.now();
-    const next = EVENTS
+    // Cuti umum berada dalam kalendar sahaja, ia bukan "program seterusnya"
+    const next = events
+        .filter((e) => e.extendedProps?.type !== 'holiday')
         .map((e) => ({ ...e, time: new Date(e.start).getTime() }))
         .filter((e) => e.time > now)
         .sort((a, b) => a.time - b.time)[0];
@@ -87,10 +85,9 @@ function initProgramCountdown() {
         return;
     }
 
-    const category = CATEGORIES[next.extendedProps.category] || CATEGORIES.program;
     set('countdownTitle', next.title);
-    set('countdownCategory', category.label);
-    document.getElementById('countdownCategory')?.style.setProperty('--badge-color', category.color);
+    set('countdownCategory', next.extendedProps.category);
+    document.getElementById('countdownCategory')?.style.setProperty('--badge-color', PROGRAM_COLOR);
     const dateText = DATE_FORMAT.format(new Date(next.start));
     const dateNode = document.querySelector('#countdownDate span');
     if (dateNode) dateNode.textContent = dateText;
@@ -111,9 +108,10 @@ function initProgramCountdown() {
 }
 
 export function initProgramCalendar() {
-    initProgramCountdown();
-
     const el = document.getElementById('programCalendar');
+    const events = JSON.parse(el?.dataset.events || '[]');
+    initProgramCountdown(events);
+
     if (!el || typeof window.FullCalendar === 'undefined') return;
 
     const calendar = new window.FullCalendar.Calendar(el, {
@@ -128,7 +126,8 @@ export function initProgramCalendar() {
             start: 'title',
             end: 'today prev,next dayGridMonth,timeGridWeek,listMonth',
         },
-        events: EVENTS,
+        events: events.map((e) => (e.extendedProps?.type === 'holiday' ? { ...e, color: HOLIDAY_COLOR } : e)),
+        eventColor: PROGRAM_COLOR,
         eventClick: (info) => showEventInfo(info.event),
     });
     calendar.render();

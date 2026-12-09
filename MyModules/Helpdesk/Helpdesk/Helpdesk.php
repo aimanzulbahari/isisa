@@ -9,6 +9,11 @@ require_once dirname(__DIR__, 3) . '/core/config/bootstrap.php';
 require_once PUBLIC_PATH . '/library/font-library.php';
 require_once PUBLIC_PATH . '/library/css-library.php';
 require_once PUBLIC_PATH . '/library/js-library.php';
+
+// Page logic (see HelpdeskController.php)
+require_once __DIR__ . '/HelpdeskController.php';
+$view  = handleHelpdeskDashboard();
+$stats = $view['stats'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -57,6 +62,30 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                             </div>
                         </div>
                     </div>
+                </section>
+
+                <!-- 4 Kad Statistik (Grid: 4 lajur desktop, 2 lajur tablet, 1 lajur mobile) -->
+                <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
+                    <?php foreach ([
+                        ['icon' => 'bi-ticket-detailed', 'value' => $stats['total'],       'label' => 'Jumlah Aduan'],
+                        ['icon' => 'bi-envelope-open',   'value' => $stats['open'],        'label' => 'Aduan Dibuka'],
+                        ['icon' => 'bi-arrow-repeat',    'value' => $stats['in_progress'], 'label' => 'Aduan Dalam Tindakan'],
+                        ['icon' => 'bi-check2-circle',   'value' => $stats['closed'],      'label' => 'Aduan Ditutup'],
+                    ] as $i => $card): ?>
+                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= e($i + 1) ?>">
+                            <div class="isisa-card stat-card d-flex flex-column justify-content-between">
+                                <div class="d-flex align-items-start justify-content-between mb-3">
+                                    <div class="stat-icon-circle">
+                                        <i class="bi <?= e($card['icon']) ?>" aria-hidden="true"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="stat-value tabular-nums mb-1"><?= e($card['value']) ?></div>
+                                    <div class="stat-label"><?= e($card['label']) ?></div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </section>
 
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Pautan Pantas dan Senarai Aduan">

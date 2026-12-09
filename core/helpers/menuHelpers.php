@@ -39,6 +39,8 @@ if (!function_exists('menuRoles')) {
             'wisma'              => ['SUPERADMIN'],
             'role'               => ['SUPERADMIN'],
             'users'              => ['SUPERADMIN'],
+            // PENGURUSAN DATA
+            'data-management'    => ['SUPERADMIN'],
             // KHIDMAT BANTUAN
             'helpdesk'           => ['SUPERADMIN'],
             // HEBAHAN

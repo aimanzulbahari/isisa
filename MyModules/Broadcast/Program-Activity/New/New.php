@@ -55,6 +55,18 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
             <main class="content-area">
                 <!-- BREADCRUMBS -->
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <!-- Header Bahagian A (gaya sama seperti banner alu-aluan Dashboard) -->
+                <section class="welcome-banner mb-4 animate-in delay-1" aria-label="Bahagian A Pendaftaran Dan Perancangan Program">
+                    <div class="position-relative" style="z-index: 1;">
+                        <h2 class="welcome-title">
+                            BAHAGIAN A : PENDAFTARAN DAN PERANCANGAN PROGRAM
+                        </h2>
+                        <p class="mb-0 text-white text-opacity-75" style="font-size: 0.925rem;">
+                            Diisi Oleh Pegawai Penyelaras Sebelum Program Dilaksanakan
+                        </p>
+                    </div>
+                </section>
+
                 <div class="dropdown page-tabs-dropdown d-md-none mb-4 animate-in delay-1">
                     <button class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-between page-tabs-dropdown-btn" type="button" id="pageTabsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="d-inline-flex align-items-center gap-2 overflow-hidden"><i class="bi bi-layout-text-sidebar-reverse text-success" aria-hidden="true"></i><span id="pageTabsCurrent" class="text-truncate">Maklumat Asas Program</span></span>
@@ -91,7 +103,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                         <section class="tab-pane active" id="tabAsas" role="tabpanel" aria-labelledby="tabAsasBtn" tabindex="0">
                             <div class="isisa-card p-3 p-md-4">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Maklumat Asas Program</h3>
+                                    <h3 class="h6 fw-semibold mb-1">A1 .Maklumat Asas Program</h3>
                                     <p class="text-muted small mb-0">Butiran utama mengenai program</p>
                                 </div>
                                 <div class="form-isisa" id="formAsas">
@@ -156,7 +168,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                         <section class="tab-pane" id="tabSasaran" role="tabpanel" aria-labelledby="tabSasaranBtn" tabindex="0">
                             <div class="isisa-card p-3 p-md-4">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Sasaran Dan Penglibatan Peserta</h3>
+                                    <h3 class="h6 fw-semibold mb-1">A2. Sasaran Dan Penglibatan Peserta</h3>
                                     <p class="text-muted small mb-0">Kumpulan sasaran dan penyertaan peserta</p>
                                 </div>
                                 <div class="form-isisa" id="formSasaran">
@@ -202,7 +214,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                 <!-- Tajuk di kiri, butang di kanan (menegak pada skrin kecil) -->
                                 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-3">
                                     <div>
-                                        <h3 class="h6 fw-semibold mb-1">Agensi Dan Rakan Strategik</h3>
+                                        <h3 class="h6 fw-semibold mb-1">A3. Agensi Dan Rakan Strategik</h3>
                                         <p class="text-muted small mb-0">Agensi dan rakan yang terlibat dalam program</p>
                                     </div>
                                     <div class="table-toolbar">
@@ -248,7 +260,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                 <!-- Tajuk di kiri, butang di kanan (menegak pada skrin kecil) -->
                                 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-3">
                                     <div>
-                                        <h3 class="h6 fw-semibold mb-1">Objektif Program</h3>
+                                        <h3 class="h6 fw-semibold mb-1">A4. Objektif Program</h3>
                                         <p class="text-muted small mb-0">Matlamat yang ingin dicapai melalui program</p>
                                     </div>
                                     <div class="table-toolbar">
@@ -288,7 +300,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                         <section class="tab-pane" id="tabRingkasan" role="tabpanel" aria-labelledby="tabRingkasanBtn" tabindex="0">
                             <div class="isisa-card p-3 p-md-4">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Ringkasan Perancangan Dan Pelaksanaan Program</h3>
+                                    <h3 class="h6 fw-semibold mb-1">A5. Ringkasan Perancangan Dan Pelaksanaan Program</h3>
                                     <p class="text-muted small mb-0">Rumusan perancangan dan pelaksanaan program</p>
                                 </div>
                                 <div class="form-isisa" id="formRingkasan">
@@ -336,7 +348,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                         <section class="tab-pane" id="tabPengurusan" role="tabpanel" aria-labelledby="tabPengurusanBtn" tabindex="0">
                             <div class="isisa-card p-3 p-md-4">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Maklumat Pengurusan Program (Pilihan)</h3>
+                                    <h3 class="h6 fw-semibold mb-1">A6. Maklumat Pengurusan Program (Pilihan)</h3>
                                     <p class="text-muted small mb-0">Maklumat tambahan pengurusan program</p>
                                 </div>
                                 <div class="form-isisa" id="formPengurusan">
@@ -356,9 +368,12 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                             <div class="form-label" id="approvalStatusLabel">Status Kelulusan</div>
                                             <!-- Radio kotak khas (custom-controls.css): menegak pada skrin kecil -->
                                             <div class="isisa-choice-row" style="--cols: 3" role="radiogroup" aria-labelledby="approvalStatusLabel">
+                                                <?php // Program baharu sentiasa "Dalam Proses": pilihan lain dikunci (hanya boleh diubah semasa kelulusan)
+                                                $inProgressId = (int) config('app.status')['IN_PROGRESS']; ?>
                                                 <?php foreach ($view['approvalStatuses'] as $value => $label): ?>
+                                                    <?php $isDefault = (int) $value === $inProgressId; ?>
                                                     <label class="isisa-radio is-tile" for="approvalStatus<?= $value ?>">
-                                                        <input type="radio" name="status_kelulusan" id="approvalStatus<?= $value ?>" value="<?= $value ?>" <?= $val('status_kelulusan') === (string) $value ? 'checked' : '' ?>>
+                                                        <input type="radio" name="status_kelulusan" id="approvalStatus<?= $value ?>" value="<?= $value ?>" <?= $isDefault ? 'checked' : 'disabled' ?>>
                                                         <span class="isisa-radio-dot" aria-hidden="true"></span>
                                                         <span class="isisa-check-label"><?= e($label) ?></span>
                                                     </label>

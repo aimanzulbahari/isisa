@@ -235,6 +235,66 @@
             </div>
         <?php endif; ?>
 
+        <?php if (canSeeAnyMenu('data-management')): ?>
+            <div class="sidebar-section-title">PENGURUSAN DATA</div>
+        <?php endif; ?>
+        <?php if (canSeeMenu('data-management')): ?>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Industri</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Kitar Semula</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Binaan</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Makanan</span>
+            </a>
+
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#dataZoneSubmenuMobile"
+                role="button"
+                aria-expanded="<?= $dataZoneOpen ? 'true' : 'false' ?>"
+                aria-controls="dataZoneSubmenuMobile">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Zon Dan Seksyen</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
+            </a>
+
+            <div class="collapse<?= $dataZoneOpen ? ' show' : '' ?>" id="dataZoneSubmenuMobile">
+                <ul class="submenu-list">
+                    <li><a href="#" class="submenu-link">Senarai Zon</a></li>
+                    <li><a href="#" class="submenu-link">Senarai Seksyen</a></li>
+                </ul>
+            </div>
+
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#dataProgramSubmenuMobile"
+                role="button"
+                aria-expanded="<?= $dataProgramOpen ? 'true' : 'false' ?>"
+                aria-controls="dataProgramSubmenuMobile">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Program Dan Aktiviti</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
+            </a>
+
+            <div class="collapse<?= $dataProgramOpen ? ' show' : '' ?>" id="dataProgramSubmenuMobile">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('data-program-category')) ?>" class="submenu-link<?= $activeRoute === 'data-program-category' ? ' active' : '' ?>" <?= $activeRoute === 'data-program-category' ? ' aria-current="page"' : '' ?>>Kategori Program</a></li>
+                    <li><a href="<?= e(routeUrl('data-target-group')) ?>" class="submenu-link<?= $activeRoute === 'data-target-group' ? ' active' : '' ?>" <?= $activeRoute === 'data-target-group' ? ' aria-current="page"' : '' ?>>Kumpulan Sasaran</a></li>
+                </ul>
+            </div>
+        <?php endif; ?>
+
         <?php if (canSeeAnyMenu('helpdesk')): ?>
             <div class="sidebar-section-title">KHIDMAT BANTUAN</div>
         <?php endif; ?>
@@ -285,6 +345,7 @@
                 <ul class="submenu-list">
                     <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
                     <li><a href="<?= e(routeUrl('broadcast-program')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>Senarai Program</a></li>
+                    <li><a href="<?= e(routeUrl('broadcast-program-holiday')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-holiday' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-holiday' ? ' aria-current="page"' : '' ?>>Tetapan Cuti Umum</a></li>
                 </ul>
             </div>
         <?php endif; ?>

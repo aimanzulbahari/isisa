@@ -121,13 +121,14 @@ $filters = $view['filters'];
                     <div class="col-12 order-1 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
-                                <div>
+                                <!-- Sama seperti Senarai Program: tajuk tidak terhimpit, bar alat turun baris jika sempit -->
+                                <div class="flex-grow-0" style="min-width: min(330px, 100%);">
                                     <h3 class="h6 fw-semibold mb-1">Senarai Jejak Audit</h3>
                                     <p class="text-muted small mb-0">Rekod semua tindakan dalam sistem (baca sahaja)</p>
                                 </div>
 
                                 <!-- Bar Alat: Carian & Tapis (GET: dikendalikan di pelayan) -->
-                                <form method="get" action="<?= e(routeUrl('system-audit')) ?>" class="table-toolbar" role="search">
+                                <form method="get" action="<?= e(routeUrl('system-audit')) ?>" class="table-toolbar flex-grow-1 flex-shrink-1 flex-sm-wrap justify-content-xxl-end" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="auditSearch" name="q" value="<?= e($filters['q'] ?? '') ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari pengguna, tindakan, IP..." aria-label="Carian rekod">
@@ -146,6 +147,10 @@ $filters = $view['filters'];
                                     </select>
                                     <input type="date" id="auditFrom" name="from" value="<?= e($filters['from'] ?? '') ?>" class="form-control toolbar-ctl" aria-label="Dari tarikh" title="Dari tarikh">
                                     <input type="date" id="auditTo" name="to" value="<?= e($filters['to'] ?? '') ?>" class="form-control toolbar-ctl" aria-label="Hingga tarikh" title="Hingga tarikh">
+                                    <!-- Cetak Log Audit: PDF jejak audit, ikut carian / tapisan yang sedang aktif -->
+                                    <a href="<?= e(routeUrl('print-audit', $filters)) ?>" class="btn toolbar-ctl toolbar-ctl-outline" id="btnPrintAudit" target="_blank" rel="noopener">
+                                        <i class="bi bi-printer" aria-hidden="true"></i><span>Cetak Log Audit</span>
+                                    </a>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>

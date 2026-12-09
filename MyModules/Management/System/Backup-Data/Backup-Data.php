@@ -139,10 +139,6 @@ $stats = $view['stats'];
                                     <button type="button" class="btn btn-primary toolbar-ctl" data-bs-toggle="modal" data-bs-target="#backupModal">
                                         <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah Backup</span>
                                     </button>
-                                    <!-- Automatic Backup: butang sahaja buat masa ini (belum ada tindakan) -->
-                                    <button type="button" id="btnAutoBackup" class="btn toolbar-ctl toolbar-ctl-outline">
-                                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Automatic Backup</span>
-                                    </button>
                                 </form>
                             </div>
 
@@ -286,12 +282,28 @@ $stats = $view['stats'];
                 if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById('backupModal')).show();
             <?php endif; ?>
 
-            // Ask before deleting a backup
+            // Ask before deleting a backup (SweetAlert2, same look as confirm-dialogs.js)
             document.querySelectorAll('.js-backup-delete').forEach(function(form) {
                 form.addEventListener('submit', function(ev) {
-                    if (!window.confirm('Padam sandaran ' + form.dataset.code + '? Fail akan dipadam dan tidak boleh dipulihkan.')) {
-                        ev.preventDefault();
-                    }
+                    ev.preventDefault();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Padam Sandaran?',
+                        text: 'Sandaran ' + form.dataset.code + ' akan dipadam dan tidak boleh dipulihkan.',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya',
+                        cancelButtonText: 'Tidak',
+                        reverseButtons: true,
+                        focusCancel: true,
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'swal-isisa',
+                            confirmButton: 'swal-btn swal-btn-confirm swal-danger',
+                            cancelButton: 'swal-btn swal-btn-cancel'
+                        }
+                    }).then(function(result) {
+                        if (result.isConfirmed) form.submit(); // submit() does not fire this event again
+                    });
                 });
             });
 

@@ -112,6 +112,7 @@ if (!function_exists('employeeSave')) {
         $email    = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $phone    = trim((string) ($_POST['phone_number'] ?? ''));
         $ext      = trim((string) ($_POST['office_extension'] ?? ''));
+        $position = trim((string) preg_replace('/\s+/u', ' ', (string) ($_POST['position'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
 
         $d = [
@@ -122,6 +123,7 @@ if (!function_exists('employeeSave')) {
             'email'      => $email,
             'phone'      => $phone,
             'ext'        => $ext === '' ? null : $ext,
+            'position'   => $position === '' ? null : mb_substr($position, 0, 150),
             'department' => toInt($_POST['ref_department_id'] ?? 0),
             'section'    => toInt($_POST['ref_section_id'] ?? 0),
             'division'   => toInt($_POST['ref_division_id'] ?? 0),
@@ -140,6 +142,7 @@ if (!function_exists('employeeSave')) {
             'email'            => $email,
             'phone_number'     => $phone,
             'office_extension' => $ext,
+            'position'         => $d['position'],
             'ref_department_id' => $d['department'],
             'ref_section_id'    => $d['section'],
             'ref_division_id'   => $d['division'],
@@ -182,14 +185,18 @@ if (!function_exists('employeeSave')) {
             'division'   => ['Bahagian', 'division'], 'branch'  => ['Cawangan', 'branch'],
             'role'       => ['Peranan', 'role'],      'role_type' => ['Jenis Peranan', 'role_type'],
         ];
+        $optional = ['department', 'section', 'division', 'branch'];
         foreach ($labels as $key => [$label, $refName]) {
+            if ($d[$key] <= 0 && in_array($key, $optional, true)) {
+                continue;
+            }
             // An edit may keep a value that has since become inactive
             $unchanged = $current !== null && (int) ($current['ref_' . $refName . '_id'] ?? 0) === $d[$key];
             if ($d[$key] <= 0 || (!$unchanged && !EmployeeModel::refExists($refName, $d[$key]))) {
                 employeeFail($failed, $id, "Sila pilih {$label} yang sah.", $old);
             }
         }
-        if (!EmployeeModel::sectionInDepartment($d['section'], $d['department'])) {
+        if ($d['section'] > 0 && !EmployeeModel::sectionInDepartment($d['section'], $d['department'])) {
             employeeFail($failed, $id, 'Seksyen yang dipilih bukan di bawah Jabatan tersebut.', $old);
         }
         if (!EmployeeModel::isValidStatus($d['status'])) {
@@ -214,6 +221,11 @@ if (!function_exists('employeeSave')) {
             employeeFail($failed, $id, "Email {$email} sudah digunakan.", $old);
         }
 
+        // An optional dropdown that was left empty is saved as NULL (0 would break the foreign key)
+        foreach ($optional as $key) {
+            $d[$key] = $d[$key] > 0 ? $d[$key] : null;
+        }
+
         // DOB and age always come from the IC number, never from the form
         $d['dob'] = extractDobFromMyID($myID);
         $d['age'] = getAgeFromMyID($myID);
@@ -228,6 +240,7 @@ if (!function_exists('employeeSave')) {
             'email'             => $email,
             'phone_number'      => $phone,
             'office_extension'  => $d['ext'],
+            'position'          => $d['position'],
             'ref_department_id' => $d['department'],
             'ref_section_id'    => $d['section'],
             'ref_division_id'   => $d['division'],

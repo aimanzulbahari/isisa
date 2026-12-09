@@ -188,7 +188,7 @@ declare(strict_types=1);
         }
 
         .sign td {
-            width: 50%;
+            width: 33.33%;
             padding: 0 18px 0 0;
         }
 
@@ -416,6 +416,13 @@ declare(strict_types=1);
             <tr>
                 <td>
                     <strong>Disediakan Oleh:</strong>
+                    <div class="line"></div>
+                    <div class="field">Nama : <?= e($program['preparer_name']) ?></div>
+                    <div class="field">Jawatan : <?= e($program['preparer_position']) ?></div>
+                    <div class="field">Tarikh : <?= e($program['preparer_date']) ?></div>
+                </td>
+                <td>
+                    <strong>Disemak Oleh:</strong>
                     <div class="line"></div>
                     <div class="field">Nama : </div>
                     <div class="field">Jawatan : </div>

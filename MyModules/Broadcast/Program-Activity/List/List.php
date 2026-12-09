@@ -137,13 +137,14 @@ $pg    = $view['page'];
                     <div class="col-12 order-1 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
-                                <div>
+                                <!-- min-width: tajuk tidak terhimpit oleh bar alat (bar alat yang akan turun baris jika sempit) -->
+                                <div class="flex-grow-0" style="min-width: min(330px, 100%);">
                                     <h3 class="h6 fw-semibold mb-1">Senarai Program Dan Aktiviti</h3>
                                     <p class="text-muted small mb-0">Senarai rekod program dan aktiviti yang terkini</p>
                                 </div>
 
                                 <!-- Bar Alat: Carian, Tapis & Set Semula (GET: dikendalikan di pelayan) -->
-                                <form method="get" action="<?= e(routeUrl('broadcast-program')) ?>" class="table-toolbar" role="search">
+                                <form method="get" action="<?= e(routeUrl('broadcast-program')) ?>" class="table-toolbar flex-grow-1 flex-shrink-1 flex-sm-wrap justify-content-xxl-end" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="programSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari no. rujukan atau nama..." aria-label="Carian rekod">
@@ -154,15 +155,21 @@ $pg    = $view['page'];
                                             <option value="<?= e($opt['ref_status_id']) ?>" <?= (int) $opt['ref_status_id'] === $view['status'] ? 'selected' : '' ?>><?= e($opt['ref_status_description']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <select id="programFilterCategory" name="category" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut kategori">
+                                        <option value="">Semua Kategori</option>
+                                        <?php foreach ($view['categoryOptions'] as $opt): ?>
+                                            <option value="<?= e($opt['ref_program_type_id']) ?>" <?= (int) $opt['ref_program_type_id'] === $view['category'] ? 'selected' : '' ?>><?= e($opt['ref_program_type_description']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
                                     <!-- Cetak Pelaporan: PDF semua program, ikut carian / tapisan yang sedang aktif -->
-                                    <a href="<?= e(routeUrl('print-program-all', array_filter(['q' => $view['q'], 'status' => $view['status']]))) ?>" class="btn toolbar-ctl toolbar-ctl-outline" id="btnPrintReport" target="_blank" rel="noopener">
+                                    <a href="<?= e(routeUrl('print-program-all', array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category']]))) ?>" class="btn toolbar-ctl toolbar-ctl-outline" id="btnPrintReport" target="_blank" rel="noopener">
                                         <i class="bi bi-printer" aria-hidden="true"></i><span>Cetak Pelaporan</span>
                                     </a>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>
                                     <!-- Butang Set Semula: hanya dipaparkan apabila carian / tapisan sedang aktif -->
-                                    <?php if ($view['q'] !== '' || $view['status'] > 0): ?>
+                                    <?php if ($view['q'] !== '' || $view['status'] > 0 || $view['category'] > 0): ?>
                                         <a href="<?= e(routeUrl('broadcast-program')) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
                                             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Set Semula</span>
                                         </a>
@@ -181,7 +188,7 @@ $pg    = $view['page'];
                                             <th scope="col">Tarikh Program</th>
                                             <th scope="col">Masa Mula Dan Masa Tamat</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 140px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 180px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -207,11 +214,13 @@ $pg    = $view['page'];
                                                     </span>
                                                 </td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Sunting: logik belum dibuat -->
+                                                    <!-- Lihat: View-Program.php, Kemaskini: Edit.php (kekalkan carian / halaman). Logik Kemaskini belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat rekod" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting rekod" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('broadcast-program-view', ['id' => $row['id']] + array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category'], 'page' => $pg['current'] > 1 ? $pg['current'] : 0]))) ?>" class="btn-action" aria-label="Lihat rekod" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('broadcast-program-edit', ['id' => $row['id']] + array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category'], 'page' => $pg['current'] > 1 ? $pg['current'] : 0]))) ?>" class="btn-action" aria-label="Kemaskini rekod" title="Kemaskini"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                                                         <a href="<?= e(routeUrl('print-program', ['id' => $row['id']])) ?>" class="btn-action" aria-label="Cetak PDF" title="PDF" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></a>
+                                                        <!-- Sejarah (history log): History-Log.php -->
+                                                        <a href="<?= e(routeUrl('broadcast-program-history', ['id' => $row['id']] + array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category'], 'page' => $pg['current'] > 1 ? $pg['current'] : 0]))) ?>" class="btn-action" aria-label="Sejarah rekod" title="Sejarah"><i class="bi bi-clock-history" aria-hidden="true"></i></a>
                                                     </div>
                                                 </td>
                                             </tr>

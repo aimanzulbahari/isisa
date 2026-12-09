@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+// Start the system (config, session, CSRF, helpers, middleware)
+require_once dirname(__DIR__, 4) . '/core/config/bootstrap.php';
+
+// Library loaders for the third-party fonts, CSS and JS in /public
+require_once PUBLIC_PATH . '/library/font-library.php';
+require_once PUBLIC_PATH . '/library/css-library.php';
+require_once PUBLIC_PATH . '/library/js-library.php';
+
+// Page logic (see ViewProgramController.php)
+require_once __DIR__ . '/ViewProgramController.php';
+$view = handleViewProgram();
+$program = $view['program'];
+
+// A value of the program, ready to print inside a field
+$val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Lihat Program</title>
+
+    <!-- Favicon (see src/components/favicon.php) -->
+    <?php require SRC_PATH . '/components/favicon.php'; ?>
+    <!-- Font: Inter (local file, see public/library/font-library.php) -->
+    <?= fontLibrary('dashboard') ?>
+    <!-- Libraries: Bootstrap, Bootstrap Icons, Select2, SweetAlert2, Toastr (see public/library/css-library.php) -->
+    <?= cssLibrary('dashboard') ?>
+    <!-- Page styles: must come AFTER the libraries so they can override them -->
+    <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+</head>
+
+<body>
+
+    <div class="app-wrapper">
+        <!-- ======================================================================== SIDEBAR ======================================================================== -->
+        <!-- Sidebar Desktop + Mobile (sidebar.php already includes src/layout/sidebar-mobile.php) -->
+        <?php require SRC_PATH . '/layout/sidebar.php'; ?>
+
+        <!-- ======================================================================== MAIN ======================================================================== -->
+        <div class="main-container">
+            <!-- ====================================================================== HEADER ====================================================================== -->
+            <?php require SRC_PATH . '/layout/header.php'; ?>
+
+            <!-- ====================================================================== MAIN CONTENT ====================================================================== -->
+            <main class="content-area">
+                <!-- BREADCRUMBS -->
+                <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+
+                <!-- Tajuk program: nama, status, no. rujukan, tarikh dan masa -->
+                <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 animate-in delay-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h5 fw-semibold mb-0"><?= $val('program_name') ?></h3>
+                        <span class="badge-status badge-status-<?= e($view['badge']) ?>">
+                            <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['status']) ?>
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-0"><?= $val('program_reference_no') ?></p>
+                </div>
+
+                <div class="row g-3 g-lg-4 animate-in delay-2">
+                    <!-- Lajur kiri: maklumat program -->
+                    <div class="col-12 col-lg-8">
+                        <div class="isisa-card p-3 p-md-4 h-100">
+                            <h3 class="h6 fw-semibold mb-3">Maklumat Program</h3>
+                            <dl class="row mb-0">
+                                <dt class="col-sm-4 text-muted fw-medium small">Kategori</dt>
+                                <dd class="col-sm-8"><?= displayValue($program['category_name']) ?></dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Bahagian / Unit</dt>
+                                <dd class="col-sm-8"><?= displayValue($program['program_division_responsibility']) ?></dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Pegawai Penyelaras</dt>
+                                <dd class="col-sm-8"><?= displayValue($program['program_officer_coordinator']) ?></dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Pegawai Pelaksana</dt>
+                                <dd class="col-sm-8"><?= displayValue($program['program_officer_executor']) ?></dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Sinopsis</dt>
+                                <dd class="col-sm-8" style="white-space: pre-line;"><?= displayValue($view['synopsis']) ?></dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Objektif</dt>
+                                <dd class="col-sm-8">
+                                    <?php if ($view['objectives'] === []): ?>
+                                        <span class="text-muted">Tiada</span>
+                                    <?php else: ?>
+                                        <ol class="ps-3 mb-0">
+                                            <?php foreach ($view['objectives'] as $text): ?>
+                                                <li style="white-space: pre-line;"><?= e($text) ?></li>
+                                            <?php endforeach; ?>
+                                        </ol>
+                                    <?php endif; ?>
+                                </dd>
+                                <dt class="col-sm-4 text-muted fw-medium small">Pengisian / Aktiviti</dt>
+                                <dd class="col-sm-8">
+                                    <?php if ($view['activities'] === []): ?>
+                                        <span class="text-muted">Tiada</span>
+                                    <?php else: ?>
+                                        <ol class="ps-3 mb-0">
+                                            <?php foreach ($view['activities'] as $text): ?>
+                                                <li style="white-space: pre-line;"><?= e($text) ?></li>
+                                            <?php endforeach; ?>
+                                        </ol>
+                                    <?php endif; ?>
+                                </dd>
+                            </dl>
+
+                            <div class="mt-4 pt-3 border-top">
+                                <h4 class="h6 fw-semibold mb-3">Agensi Kerjasama</h4>
+                            <?php if ($view['agencies'] === []): ?>
+                                <span class="text-muted">Tiada</span>
+                            <?php else: ?>
+                                <div class="table-responsive">
+                                    <table class="table table-isisa align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Agensi</th>
+                                                <th scope="col">Rakan Strategik</th>
+                                                <th scope="col">Peranan</th>
+                                                <th scope="col">Penglibatan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($view['agencies'] as $row): ?>
+                                                <tr>
+                                                    <td><?= displayValue($row['program_agency_name']) ?></td>
+                                                    <td><?= displayValue($row['program_strategic_partner']) ?></td>
+                                                    <td style="white-space: pre-line;"><?= displayValue($row['program_role_description']) ?></td>
+                                                    <td style="white-space: pre-line;"><?= displayValue($row['program_involvement']) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lajur kanan: pengurusan, lokasi dan sasaran -->
+                    <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
+                        <div class="isisa-card p-3 p-md-4">
+                            <h3 class="h6 fw-semibold mb-3">Pengurusan</h3>
+                            <div class="text-muted small mb-1">Anggaran Perbelanjaan</div>
+                            <div class="fs-5 fw-semibold tabular-nums mb-3"><?= $program['expenses'] !== null ? 'RM ' . e(number_format((float) $program['expenses'], 2)) : '-' ?></div>
+                            <div class="text-muted small mb-1">Sumber Peruntukan</div>
+                            <div><?= displayValue($program['allocation']) ?></div>
+                        </div>
+
+                        <div class="isisa-card p-3 p-md-4">
+                            <h3 class="h6 fw-semibold mb-3">Lokasi</h3>
+                            <div style="white-space: pre-line;"><i class="bi bi-geo-alt text-muted me-2" aria-hidden="true"></i><?= displayValue($program['program_location']) ?></div>
+                        </div>
+
+                        <div class="isisa-card p-3 p-md-4">
+                            <h3 class="h6 fw-semibold mb-3">Sasaran</h3>
+                            <?php
+                            $groupName = '-';
+                            foreach ($view['targetGroups'] as $opt) {
+                                if ((int) $opt['ref_target_group_id'] === (int) $program['target_group_id']) {
+                                    $groupName = (string) $opt['ref_target_group_description'];
+                                }
+                            }
+                            if ((string) $program['target_group_other'] !== '') {
+                                $groupName .= ' (' . $program['target_group_other'] . ')';
+                            }
+                            ?>
+                            <div class="text-muted small mb-1">Kumpulan Sasaran</div>
+                            <div class="mb-3"><?= e($groupName) ?></div>
+                            <div class="text-muted small mb-1">Jumlah Peserta</div>
+                            <div class="fs-5 fw-semibold tabular-nums mb-3"><?= e((string) ($program['participants'] ?? '-')) ?></div>
+                            <div class="text-muted small mb-1">Tarikh</div>
+                            <div class="mb-3"><i class="bi bi-calendar-event text-muted me-2" aria-hidden="true"></i><?= e(date('d M Y', strtotime((string) $program['program_date']))) ?></div>
+                            <div class="text-muted small mb-1">Masa</div>
+                            <div><i class="bi bi-clock text-muted me-2" aria-hidden="true"></i><?= $val('program_time_start') ?> &ndash; <?= $val('program_time_end') ?></div>
+                        </div>
+                    </div>
+
+                    <!-- Pengesahan: Disediakan / Disemak / Disahkan Oleh (UI sahaja, ruang kosong) -->
+                    <div class="col-12">
+                        <div class="isisa-card p-3 p-md-4">
+                            <div class="row g-3 g-md-4">
+                                <?php
+                                // Disediakan Oleh: pengguna yang mencipta program. Disemak / Disahkan: belum ada data, kekal kosong.
+                                $signBlocks = [
+                                    'Disediakan Oleh:' => [
+                                        'Nama'    => (string) ($program['preparer_name'] ?? ''),
+                                        'Jawatan' => (string) ($program['preparer_position'] ?? ''),
+                                        'Tarikh'  => formatDate((string) ($program['created_at'] ?? '')),
+                                    ],
+                                    'Disemak Oleh:'   => ['Nama' => '', 'Jawatan' => '', 'Tarikh' => ''],
+                                    'Disahkan Oleh:'  => ['Nama' => '', 'Jawatan' => '', 'Tarikh' => ''],
+                                ];
+                                ?>
+                                <?php foreach ($signBlocks as $signTitle => $signFields): ?>
+                                    <div class="col-12 col-md-4">
+                                        <div class="fw-semibold mb-3"><?= e($signTitle) ?></div>
+                                        <?php foreach ($signFields as $signLabel => $signValue): ?>
+                                            <div class="d-flex align-items-end gap-2 mb-3">
+                                                <span class="text-muted small flex-shrink-0" style="width: 64px;"><?= e($signLabel) ?></span>
+                                                <span class="text-muted small">:</span>
+                                                <span class="flex-grow-1 border-bottom small" style="min-height: 1.4rem;"><?= e($signValue) ?></span>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Butang: Kembali dan kelulusan (UI sahaja, logik belum dibuat) -->
+                    <div class="col-12">
+                        <div class="isisa-card p-3 p-md-4 d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2">
+                            <a href="<?= e(routeUrl('broadcast-program', $view['listQuery'])) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali Ke Senarai Program</span></a>
+                            <?php if (hasRole('SUPERADMIN', 'ADMIN')): // Hantar Kepada Penyemak: ADMIN dan SUPERADMIN ?>
+                                <button type="button" class="btn toolbar-ctl btn-soft"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
+                            <?php endif; ?>
+                            <?php if (hasRole('SUPERADMIN', 'REVIEWER')): // Hantar Kepada Pelulus: Penyemak (REVIEWER) dan SUPERADMIN ?>
+                                <button type="button" class="btn toolbar-ctl btn-soft"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
+                            <?php endif; ?>
+                            <?php if (hasRole('SUPERADMIN', 'APPROVER')): // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN ?>
+                                <button type="button" class="btn toolbar-ctl btn-danger-solid"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
+                                <button type="button" class="btn btn-primary toolbar-ctl"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- ====================================================================== FOOTER ====================================================================== -->
+            <?php require SRC_PATH . '/layout/footer.php'; ?>
+
+        </div>
+    </div>
+
+    <!-- Butang Kembali ke Atas (see src/components/back-to-top.php) -->
+    <?php require SRC_PATH . '/components/back-to-top.php'; ?>
+
+    <!-- Libraries: jQuery, Bootstrap bundle, Axios, Chart.js, Select2, SweetAlert2, Toastr (see public/library/js-library.php) -->
+    <?= jsLibrary('dashboard') ?>
+    <!-- Page scripts: type="module" because main.js imports its modules. Must come AFTER the libraries. -->
+    <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
+
+</body>
+
+</html>

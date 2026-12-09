@@ -150,14 +150,34 @@ return [
         'file'  => 'MyModules/Dashboard/Program-Activity/Program-Activity.php',
         'guard' => 'auth',
     ],
-    '/Broadcast/Program-Activity' => [
+    '/Broadcast/Program-Activity/List' => [
         'name'  => 'broadcast-program',
         'file'  => 'MyModules/Broadcast/Program-Activity/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Broadcast/Program-Activity/View-Program' => [
+        'name'  => 'broadcast-program-view',
+        'file'  => 'MyModules/Broadcast/Program-Activity/View-Program/View-Program.php',
+        'guard' => 'auth',
+    ],
+    '/Broadcast/Program-Activity/Edit' => [
+        'name'  => 'broadcast-program-edit',
+        'file'  => 'MyModules/Broadcast/Program-Activity/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Broadcast/Program-Activity/History-Log' => [
+        'name'  => 'broadcast-program-history',
+        'file'  => 'MyModules/Broadcast/Program-Activity/History-Log/History-Log.php',
         'guard' => 'auth',
     ],
     '/Broadcast/Program-Activity/New' => [
         'name'  => 'broadcast-program-new',
         'file'  => 'MyModules/Broadcast/Program-Activity/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Broadcast/Program-Activity/Public-Holiday' => [
+        'name'  => 'broadcast-program-holiday',
+        'file'  => 'MyModules/Broadcast/Program-Activity/Public-Holiday/Public-Holiday.php',
         'guard' => 'auth',
     ],
     // PDF reports of the programs (see MyModules/Print/PrintController.php, which checks who may see what)
@@ -168,6 +188,15 @@ return [
         'handler' => static function (): void {
             require_once ROOT_PATH . '/MyModules/Print/PrintController.php';
             printProgram();
+        },
+    ],
+    '/Print/Audit' => [
+        'name'    => 'print-audit',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Print/PrintController.php';
+            printAudit();
         },
     ],
     '/Print/Program-All' => [
@@ -182,7 +211,7 @@ return [
 
     // --- Pengurusan Sisa > Sisa Makanan (files in MyModules/Waste-Management/Food-Waste) ---
     // Route names start with waste-food (the sidebar uses this to open the group).
-    '/Waste-Management/Food-Waste/Premise' => [
+    '/Waste-Management/Food-Waste/Premise/List' => [
         'name'  => 'waste-food-premise',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/List/List.php',
         'guard' => 'auth',
@@ -202,7 +231,7 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/Edit/Edit.php',
         'guard' => 'auth',
     ],
-    '/Waste-Management/Food-Waste/Collection' => [
+    '/Waste-Management/Food-Waste/Collection/List' => [
         'name'  => 'waste-food-collection',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/List/List.php',
         'guard' => 'auth',
@@ -358,6 +387,17 @@ return [
     '/Management/Users/Users' => [
         'name'  => 'users-users',
         'file'  => 'MyModules/Management/Users/Users/Users.php',
+        'guard' => 'auth',
+    ],
+    // --- Pengurusan Data: Program Dan Aktiviti ---
+    '/Management/Data-Management/Program-Category' => [
+        'name'  => 'data-program-category',
+        'file'  => 'MyModules/Management/Data-Management/Program-Activity-Data/Program-Category/Program-Category.php',
+        'guard' => 'auth',
+    ],
+    '/Management/Data-Management/Target-Group' => [
+        'name'  => 'data-target-group',
+        'file'  => 'MyModules/Management/Data-Management/Program-Activity-Data/Target-Group/Target-Group.php',
         'guard' => 'auth',
     ],
     '/Management/Users/Employee' => [

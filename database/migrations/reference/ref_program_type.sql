@@ -32,35 +32,22 @@ INSERT INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES (
-        'EDUCATION',
-        'Pendidikan',
-        1,
-        1
-    ),
-    (
-        'AWARENESS',
-        'Kesedaran',
-        1,
-        1
-    ),
-    ('PROMOTION', 'Promosi', 1, 1),
-    (
-        'RECYCLING',
-        'Kitar Semula',
-        1,
-        1
-    ),
-    (
-        'CLEANLINESS',
-        'Kebersihan',
-        1,
-        1
-    ),
-    (
-        'SUSTAINABILITY',
-        'Kelestarian',
-        1,
-        1
-    ),
-    ('OTHERS', 'Lain-Lain', 1, 1);
+VALUES
+    ('OPS_OTS', 'OPS OTS', 1, 1), -- ID: 1
+    ('OPS_TASKFORCE', 'OPS TASKFORCE', 1, 1), -- ID: 2
+    ('OPS_PEMBERSIHAN', 'OPS PEMBERSIHAN', 1, 1), -- ID: 3
+    ('SPC_RORO', 'SPC RORO', 1, 1), -- ID: 4
+    ('HCM', 'HCM', 1, 1), -- ID: 5
+    ('KOMPOS', 'KOMPOS', 1, 1), -- ID: 6
+    ('TANDAS', 'TANDAS', 1, 1), -- ID: 7
+    ('GERAI', 'GERAI', 1, 1), -- ID: 8
+    ('PASAR', 'PASAR', 1, 1), -- ID: 9
+    ('REX', 'REX', 1, 1), -- ID: 10
+    ('KIKOM', 'KIKOM', 1, 1), -- ID: 11
+    ('SELESA', 'SELESA', 1, 1), -- ID: 12
+    ('KARNIVAL', 'KARNIVAL', 1, 1), -- ID: 13
+    ('HTPKS', 'HTPKS', 1, 1), -- ID: 14
+    ('KBPSG', 'KBPSG', 1, 1), -- ID: 15
+    ('PAKSI', 'PAKSI', 1, 1), -- ID: 16
+    ('EAR', 'EAR', 1, 1), -- ID: 17
+    ('OTHERS', 'LAIN-LAIN', 1, 1); -- ID: 18

@@ -19,12 +19,12 @@ $pg    = $view['page'];
 $old   = $view['old'];
 $statusActive = (int) config('app.status')['ACTIVE'];
 
-/** <option> list for a reference dropdown (Seksyen also carries its department ID). */
+/** <option> list for a reference dropdown (Seksyen also carries its department ID and unit name). */
 $opts = static function (array $rows, string $key, string $label, bool $withDept = false): string {
     $html = '<option value="">-- Pilih --</option>';
     foreach ($rows as $r) {
         $html .= '<option value="' . e($r[$key]) . '"'
-            . ($withDept ? ' data-department="' . e($r['ref_department_id']) . '"' : '') . '>'
+            . ($withDept ? ' data-department="' . e($r['ref_department_id']) . '" data-unit="' . e($r['ref_unit_name']) . '"' : '') . '>'
             . e($r[$label]) . '</option>';
     }
     return $html;
@@ -170,10 +170,12 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                     <thead>
                                         <tr>
                                             <th scope="col" style="width: 60px;">No.</th>
-                                            <th scope="col">Kakitangan</th>
-                                            <th scope="col">No. KP</th>
+                                            <th scope="col">Nama Penuh</th>
+                                            <th scope="col">Emel / No. Telefon</th>
+                                            <th scope="col">Jawatan</th>
                                             <th scope="col">Jabatan</th>
                                             <th scope="col">Peranan</th>
+                                            <th scope="col">Jenis Peranan</th>
                                             <th scope="col">Status</th>
                                             <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
                                         </tr>
@@ -181,7 +183,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                     <tbody class="tabular-nums">
                                         <?php if ($view['rows'] === []): ?>
                                             <tr>
-                                                <td colspan="7" class="text-center text-muted py-4">Tiada rekod kakitangan ditemui.</td>
+                                                <td colspan="9" class="text-center text-muted py-4">Tiada rekod kakitangan ditemui.</td>
                                             </tr>
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
@@ -189,11 +191,16 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                                 <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
                                                 <td>
                                                     <div class="fw-semibold"><?= e($row['fullname']) ?></div>
-                                                    <div class="small text-muted"><?= e($row['email']) ?></div>
+                                                    <div class="small text-muted"><?= e(formatMyID((string) $row['myID'])) ?></div>
                                                 </td>
-                                                <td><?= e(formatMyID((string) $row['myID'])) ?></td>
+                                                <td>
+                                                    <div><?= e($row['email']) ?></div>
+                                                    <div class="small text-muted"><?= e($row['phone_number']) ?></div>
+                                                </td>
+                                                <td><?= e(($row['position'] ?? '') !== '' ? $row['position'] : '-') ?></td>
                                                 <td><?= e($row['ref_department_description'] ?? '-') ?></td>
                                                 <td><?= e($row['ref_role_description'] ?? '-') ?></td>
+                                                <td><?= e($row['ref_role_type_description'] ?? '-') ?></td>
                                                 <td><?= statusBadge((int) $row['ref_status_id'], $row['ref_status_description']) ?></td>
                                                 <td class="text-center">
                                                     <div class="d-inline-flex gap-1">
@@ -205,6 +212,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                                             data-email="<?= e($row['email']) ?>"
                                                             data-phone="<?= e($row['phone_number']) ?>"
                                                             data-ext="<?= e($row['office_extension']) ?>"
+                                                            data-position="<?= e($row['position']) ?>"
                                                             data-department="<?= e($row['ref_department_id']) ?>"
                                                             data-section="<?= e($row['ref_section_id']) ?>"
                                                             data-division="<?= e($row['ref_division_id']) ?>"
@@ -258,7 +266,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
     </div>
     <!-- Modal Tambah / Sunting Kakitangan (POST ke pelayan; mod ditetapkan oleh action + id) -->
     <div class="modal fade" id="employeeModal" tabindex="-1" aria-labelledby="employeeModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-dialog modal-dialog-centered modal-xxl">
             <form class="modal-content needs-validation" id="employeeForm" method="post" action="<?= e(routeUrl('users-employee')) ?>" novalidate style="border-radius: var(--isisa-radius-lg); border: 1px solid var(--isisa-border);">
                 <?= csrfField() ?>
                 <input type="hidden" name="action" id="empAction" value="create">
@@ -316,34 +324,43 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                     <div class="row g-3 mb-2">
                         <div class="col-md-6">
                             <label for="fieldDepartment" class="form-label fw-medium small">Jabatan</label>
-                            <select class="form-select" id="fieldDepartment" name="ref_department_id" required>
+                            <select class="form-select" id="fieldDepartment" name="ref_department_id">
                                 <?= $opts($view['departments'], 'ref_department_id', 'ref_department_description') ?>
                             </select>
-                            <div class="invalid-feedback">Sila pilih jabatan.</div>
                         </div>
                         <div class="col-md-6">
                             <label for="fieldSection" class="form-label fw-medium small">Seksyen</label>
-                            <select class="form-select" id="fieldSection" name="ref_section_id" required>
+                            <select class="form-select" id="fieldSection" name="ref_section_id">
                                 <?= $opts($view['sections'], 'ref_section_id', 'ref_section_name', true) ?>
                             </select>
-                            <div class="invalid-feedback">Sila pilih seksyen.</div>
+                        </div>
+                    </div>
+
+                    <!-- Unit: diisi automatik mengikut Seksyen dipilih (paparan sahaja, tidak dihantar) -->
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-6">
+                            <label for="fieldUnit" class="form-label fw-medium small">Unit</label>
+                            <input type="text" class="form-control" id="fieldUnit" placeholder="Diisi automatik mengikut Seksyen" readonly tabindex="-1">
+                        </div>
+                        <!-- Jawatan Dan Gred: UI sahaja, logik simpan belum dibuat -->
+                        <div class="col-md-6">
+                            <label for="fieldPosition" class="form-label fw-medium small">Jawatan Dan Gred</label>
+                            <input type="text" class="form-control" id="fieldPosition" name="position" placeholder="cth: Pegawai Tadbir N41" maxlength="150">
                         </div>
                     </div>
 
                     <div class="row g-3 mb-2">
                         <div class="col-md-6">
                             <label for="fieldDivision" class="form-label fw-medium small">Bahagian</label>
-                            <select class="form-select" id="fieldDivision" name="ref_division_id" required>
+                            <select class="form-select" id="fieldDivision" name="ref_division_id">
                                 <?= $opts($view['divisions'], 'ref_division_id', 'ref_division_description') ?>
                             </select>
-                            <div class="invalid-feedback">Sila pilih bahagian.</div>
                         </div>
                         <div class="col-md-6">
                             <label for="fieldBranch" class="form-label fw-medium small">Cawangan</label>
-                            <select class="form-select" id="fieldBranch" name="ref_branch_id" required>
+                            <select class="form-select" id="fieldBranch" name="ref_branch_id">
                                 <?= $opts($view['branches'], 'ref_branch_id', 'ref_branch_description') ?>
                             </select>
-                            <div class="invalid-feedback">Sila pilih cawangan.</div>
                         </div>
                     </div>
 
@@ -420,6 +437,13 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                     if (o.value === '' || (dept !== '' && o.dataset.department === dept)) { sectionSelect.appendChild(o); }
                 });
                 sectionSelect.value = keep || '';
+                updateUnit();
+            }
+
+            // Unit milik Seksyen yang dipilih
+            function updateUnit() {
+                var o = sectionSelect.options[sectionSelect.selectedIndex];
+                byId('fieldUnit').value = (o && o.dataset.unit) || '';
             }
 
             // Tarikh lahir & umur (paparan sahaja; pelayan mengira semula daripada No. KP)
@@ -446,6 +470,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                 byId('fieldEmail').value = d.email || '';
                 byId('fieldPhone').value = d.phone || '';
                 byId('fieldExt').value = d.ext || '';
+                byId('fieldPosition').value = d.position || '';
                 byId('fieldDepartment').value = d.department || '';
                 filterSections(d.section);
                 byId('fieldDivision').value = d.division || '';
@@ -462,6 +487,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
             }
 
             byId('fieldDepartment').addEventListener('change', function () { filterSections(''); });
+            sectionSelect.addEventListener('change', updateUnit);
             byId('fieldMyID').addEventListener('input', updateDob);
             byId('demoTogglePwd').addEventListener('click', function () {
                 var f = byId('inPassword'), show = f.type === 'password';
@@ -491,10 +517,11 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                 email: <?= json_encode((string) $old['email']) ?>,
                 phone: <?= json_encode((string) $old['phone_number']) ?>,
                 ext: <?= json_encode((string) $old['office_extension']) ?>,
-                department: <?= json_encode((string) $old['ref_department_id']) ?>,
-                section: <?= json_encode((string) $old['ref_section_id']) ?>,
-                division: <?= json_encode((string) $old['ref_division_id']) ?>,
-                branch: <?= json_encode((string) $old['ref_branch_id']) ?>,
+                position: <?= json_encode((string) $old['position']) ?>,
+                department: <?= json_encode((string) ($old['ref_department_id'] ?: '')) ?>,
+                section: <?= json_encode((string) ($old['ref_section_id'] ?: '')) ?>,
+                division: <?= json_encode((string) ($old['ref_division_id'] ?: '')) ?>,
+                branch: <?= json_encode((string) ($old['ref_branch_id'] ?: '')) ?>,
                 role: <?= json_encode((string) $old['ref_role_id']) ?>,
                 roletype: <?= json_encode((string) $old['ref_role_type_id']) ?>,
                 status: <?= json_encode((string) $old['status']) ?>

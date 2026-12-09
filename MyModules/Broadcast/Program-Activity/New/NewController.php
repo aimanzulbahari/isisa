@@ -205,7 +205,8 @@ if (!function_exists('programCheck')) {
         if ($tooLong($data['sumber_peruntukan'], 255)) {
             return ['Pengurusan', 'Sumber Peruntukan terlalu panjang (maksimum 255 aksara).'];
         }
-        if ($data['status_kelulusan'] !== 0 && !isset($choices['approvalStatuses'][$data['status_kelulusan']])) {
+        // A new program can only be "Dalam Proses" (the other radios are disabled on the form)
+        if ($data['status_kelulusan'] !== 0 && $data['status_kelulusan'] !== (int) config('app.status')['IN_PROGRESS']) {
             return ['Pengurusan', 'Status Kelulusan tidak sah.'];
         }
         return null;

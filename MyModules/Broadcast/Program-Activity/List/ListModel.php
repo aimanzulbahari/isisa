@@ -40,7 +40,7 @@ final class ProgramListModel
      *
      * @return array{0:string,1:array<string,mixed>} [sql, params]
      */
-    private static function where(string $q, int $statusId, ?int $userId): array
+    private static function where(string $q, int $statusId, ?int $userId, int $categoryId): array
     {
         $sql    = ' WHERE 1 = 1';
         $params = [];
@@ -60,13 +60,17 @@ final class ProgramListModel
             $sql .= ' AND st.ref_status_id = :status';
             $params['status'] = $statusId;
         }
+        if ($categoryId > 0) {
+            $sql .= ' AND p.program_category = :category';
+            $params['category'] = $categoryId;
+        }
         return [$sql, $params];
     }
 
     /** Number of programs that match the search / filter (for pagination). */
-    public static function count(string $q, int $statusId, ?int $userId): int
+    public static function count(string $q, int $statusId, ?int $userId, int $categoryId = 0): int
     {
-        [$where, $params] = self::where($q, $statusId, $userId);
+        [$where, $params] = self::where($q, $statusId, $userId, $categoryId);
 
         $stmt = db()->prepare('SELECT COUNT(*)' . self::from() . $where);
         $stmt->execute($params);
@@ -79,9 +83,9 @@ final class ProgramListModel
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, int $statusId, ?int $userId, int $limit, int $offset): array
+    public static function search(string $q, int $statusId, ?int $userId, int $limit, int $offset, int $categoryId = 0): array
     {
-        [$where, $params] = self::where($q, $statusId, $userId);
+        [$where, $params] = self::where($q, $statusId, $userId, $categoryId);
 
         $stmt = db()->prepare(
             'SELECT p.program_basic_info_id, p.program_reference_no, p.program_name, p.program_date,
@@ -97,7 +101,7 @@ final class ProgramListModel
               LEFT JOIN program_target_group tg ON tg.program_basic_info_id = p.program_basic_info_id
               LEFT JOIN ref_target_group g      ON g.ref_target_group_id = tg.program_target_group'
             . $where .
-            ' ORDER BY p.program_basic_info_id DESC
+            ' ORDER BY p.program_basic_info_id ASC
              LIMIT :limit OFFSET :offset'
         );
         foreach ($params as $name => $value) {
@@ -141,6 +145,19 @@ final class ProgramListModel
             'approved'     => (int) ($row['approved'] ?? 0),
             'expenses'     => (float) ($row['expenses'] ?? 0),
         ];
+    }
+
+    /**
+     * Categories for the filter dropdown. Inactive ones are included: old programs may still use them.
+     *
+     * @return array<int,array{ref_program_type_id:int,ref_program_type_description:string}>
+     */
+    public static function categoryOptions(): array
+    {
+        return db()->query(
+            'SELECT ref_program_type_id, ref_program_type_description FROM ref_program_type
+             ORDER BY ref_program_type_id'
+        )->fetchAll();
     }
 
     /**

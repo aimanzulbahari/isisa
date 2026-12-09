@@ -26,7 +26,9 @@
 -- ==========================================================================
 
 CREATE DATABASE IF NOT EXISTS `isisa_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 USE `isisa_db`;
+
 SET NAMES utf8mb4;
 
 -- --------------------------------------------------------------------------
@@ -58,13 +60,28 @@ VALUES ('ACTIVE', 'Active'), -- ID: 1
     ('FAILED', 'Failed'), -- ID: 4
     ('LOCKED', 'Locked'), -- ID: 5
     ('TICKET_OPEN', 'Dibuka'), -- ID: 6
-    ('TICKET_IN_PROGRESS', 'Dalam Tindakan'), -- ID: 7
-    ('TICKET_ON_HOLD', 'Ditangguhkan'), -- ID: 8
-    ('TICKET_TRANSFERRED', 'Dipindahkan'), -- ID: 9
+    (
+        'TICKET_IN_PROGRESS',
+        'Dalam Tindakan'
+    ), -- ID: 7
+    (
+        'TICKET_ON_HOLD',
+        'Ditangguhkan'
+    ), -- ID: 8
+    (
+        'TICKET_TRANSFERRED',
+        'Dipindahkan'
+    ), -- ID: 9
     ('TICKET_CLOSED', 'Ditutup'), -- ID: 10
     ('IN_PROGRESS', 'Dalam Proses'), -- ID: 11
     ('APPROVED', 'Diluluskan'), -- ID: 12
-    ('NOT_APPROVED', 'Tidak Diluluskan'); -- ID: 13
+    (
+        'NOT_APPROVED',
+        'Tidak Diluluskan'
+    ), -- ID: 13
+    ('CANCELLED', 'Dibatalkan'), -- ID: 14
+    ('POSTPONED', 'Ditangguhkan'), -- ID: 15
+    ('COMPLETED', 'Selesai'); -- ID: 16
 
 -- --------------------------------------------------------------------------
 -- 2. ref_role   (migrations/ref_role.sql)
@@ -81,6 +98,7 @@ CREATE TABLE IF NOT EXISTS `ref_role` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 
 PRIMARY KEY (`ref_role_id`),
   UNIQUE INDEX `idx_ref_role_code` (`ref_role_code`),
@@ -103,8 +121,12 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('SUPERADMIN', 'Superadmin', 1, 1),
+VALUES (
+        'SUPERADMIN',
+        'Superadmin',
+        1,
+        1
+    ),
     ('ADMIN', 'Pentadbir', 1, 1),
     ('USERS', 'Pengguna', 1, 1),
     ('GUEST', 'Tetamu', 1, 1),
@@ -126,6 +148,7 @@ CREATE TABLE IF NOT EXISTS `ref_role_type` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_role_type_id`),
   UNIQUE INDEX `idx_ref_role_type_code` (`ref_role_type_code`),
   INDEX `idx_ref_role_type_description` (`ref_role_type_description`),
@@ -147,14 +170,38 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('DIRECTOR', 'Pengarah', 1, 1),
-    ('DEPUTY_DIRECTOR', 'Timbalan Pengarah', 1, 1),
-    ('ASSISTANT_DIRECTOR', 'Penolong Pengarah', 1, 1),
+VALUES ('DIRECTOR', 'Pengarah', 1, 1),
+    (
+        'DEPUTY_DIRECTOR',
+        'Timbalan Pengarah',
+        1,
+        1
+    ),
+    (
+        'ASSISTANT_DIRECTOR',
+        'Penolong Pengarah',
+        1,
+        1
+    ),
     ('OFFICER', 'Pegawai', 1, 1),
-    ('ASSISTANT_OFFICER', 'Penolong Pegawai', 1, 1),
-    ('ADMINISTRATIVE_ASSISTANT', 'Penolong Tadbir', 1, 1),
-    ('CONTRACTOR', 'Kontraktor', 1, 1);
+    (
+        'ASSISTANT_OFFICER',
+        'Penolong Pegawai',
+        1,
+        1
+    ),
+    (
+        'ADMINISTRATIVE_ASSISTANT',
+        'Penolong Tadbir',
+        1,
+        1
+    ),
+    (
+        'CONTRACTOR',
+        'Kontraktor',
+        1,
+        1
+    );
 
 -- --------------------------------------------------------------------------
 -- 2. ref_department   (migrations/ref_department.sql)
@@ -171,6 +218,7 @@ CREATE TABLE IF NOT EXISTS `ref_department` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_department_id`),
   UNIQUE INDEX `idx_ref_department_code` (`ref_department_code`),
   INDEX `idx_ref_department_description` (`ref_department_description`),
@@ -322,6 +370,7 @@ CREATE TABLE IF NOT EXISTS `ref_branch` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_branch_id`),
   UNIQUE INDEX `idx_ref_branch_code` (`ref_branch_code`),
   INDEX `idx_ref_branch_description` (`ref_branch_description`),
@@ -377,6 +426,7 @@ CREATE TABLE IF NOT EXISTS `ref_division` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_division_id`),
   UNIQUE INDEX `idx_ref_division_code` (`ref_division_code`),
   INDEX `idx_ref_division_description` (`ref_division_description`),
@@ -438,6 +488,7 @@ CREATE TABLE IF NOT EXISTS `ref_states` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_state_id`),
   UNIQUE INDEX `idx_ref_state_code` (`ref_state_code`),
   INDEX `idx_ref_state_description` (`ref_state_description`),
@@ -511,6 +562,7 @@ CREATE TABLE IF NOT EXISTS `ref_file_type` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_file_type_id`),
   UNIQUE INDEX `idx_ref_file_type_code` (`ref_file_type_code`),
   INDEX `idx_ref_file_type_description` (`ref_file_type_description`),
@@ -578,6 +630,7 @@ CREATE TABLE IF NOT EXISTS `ref_severity` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_severity_id`),
   UNIQUE INDEX `idx_ref_severity_code` (`ref_severity_code`),
   INDEX `idx_ref_severity_description` (`ref_severity_description`),
@@ -599,8 +652,7 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('LOW', 'Rendah', 1, 1),
+VALUES ('LOW', 'Rendah', 1, 1),
     ('MEDIUM', 'Sederhana', 1, 1),
     ('HIGH', 'Tinggi', 1, 1),
     ('CRITICAL', 'Kritikal', 1, 1);
@@ -620,6 +672,7 @@ CREATE TABLE IF NOT EXISTS `ref_announcement_type` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_announcement_type_id`),
   UNIQUE INDEX `idx_ref_announcement_type_code` (`ref_announcement_type_code`),
   INDEX `idx_ref_announcement_type_description` (`ref_announcement_type_description`),
@@ -641,8 +694,7 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('GENERAL', 'Umum', 1, 1);
+VALUES ('GENERAL', 'Umum', 1, 1);
 
 -- --------------------------------------------------------------------------
 -- 2. ref_helpdesk_type   (migrations/ref_helpdesk_type.sql)
@@ -659,6 +711,7 @@ CREATE TABLE IF NOT EXISTS `ref_helpdesk_type` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_helpdesk_type_id`),
   UNIQUE INDEX `idx_ref_helpdesk_type_code` (`ref_helpdesk_type_code`),
   INDEX `idx_ref_helpdesk_type_description` (`ref_helpdesk_type_description`),
@@ -680,8 +733,7 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('SYSTEM', 'Sistem', 1, 1);
+VALUES ('SYSTEM', 'Sistem', 1, 1);
 
 -- --------------------------------------------------------------------------
 -- 2. ref_program_type   (migrations/reference/ref_program_type.sql)
@@ -698,6 +750,7 @@ CREATE TABLE IF NOT EXISTS `ref_program_type` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_program_type_id`),
   UNIQUE INDEX `idx_ref_program_type_code` (`ref_program_type_code`),
   INDEX `idx_ref_program_type_description` (`ref_program_type_description`),
@@ -720,13 +773,24 @@ INSERT IGNORE INTO
         `ref_status_id`
     )
 VALUES
-    ('EDUCATION', 'Pendidikan', 1, 1),
-    ('AWARENESS', 'Kesedaran', 1, 1),
-    ('PROMOTION', 'Promosi', 1, 1),
-    ('RECYCLING', 'Kitar Semula', 1, 1),
-    ('CLEANLINESS', 'Kebersihan', 1, 1),
-    ('SUSTAINABILITY', 'Kelestarian', 1, 1),
-    ('OTHERS', 'Lain-Lain', 1, 1);
+    ('OPS_OTS', 'OPS OTS', 1, 1), -- ID: 1
+    ('OPS_TASKFORCE', 'OPS TASKFORCE', 1, 1), -- ID: 2
+    ('OPS_PEMBERSIHAN', 'OPS PEMBERSIHAN', 1, 1), -- ID: 3
+    ('SPC_RORO', 'SPC RORO', 1, 1), -- ID: 4
+    ('HCM', 'HCM', 1, 1), -- ID: 5
+    ('KOMPOS', 'KOMPOS', 1, 1), -- ID: 6
+    ('TANDAS', 'TANDAS', 1, 1), -- ID: 7
+    ('GERAI', 'GERAI', 1, 1), -- ID: 8
+    ('PASAR', 'PASAR', 1, 1), -- ID: 9
+    ('REX', 'REX', 1, 1), -- ID: 10
+    ('KIKOM', 'KIKOM', 1, 1), -- ID: 11
+    ('SELESA', 'SELESA', 1, 1), -- ID: 12
+    ('KARNIVAL', 'KARNIVAL', 1, 1), -- ID: 13
+    ('HTPKS', 'HTPKS', 1, 1), -- ID: 14
+    ('KBPSG', 'KBPSG', 1, 1), -- ID: 15
+    ('PAKSI', 'PAKSI', 1, 1), -- ID: 16
+    ('EAR', 'EAR', 1, 1), -- ID: 17
+    ('OTHERS', 'LAIN-LAIN', 1, 1); -- ID: 18
 
 -- --------------------------------------------------------------------------
 -- 2. ref_target_group   (migrations/reference/ref_target_group.sql)
@@ -743,6 +807,7 @@ CREATE TABLE IF NOT EXISTS `ref_target_group` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`ref_target_group_id`),
   UNIQUE INDEX `idx_ref_target_group_code` (`ref_target_group_code`),
   INDEX `idx_ref_target_group_description` (`ref_target_group_description`),
@@ -764,10 +829,14 @@ INSERT IGNORE INTO
         `created_by`,
         `ref_status_id`
     )
-VALUES
-    ('COMMUNITY', 'Komuniti', 1, 1),
+VALUES ('COMMUNITY', 'Komuniti', 1, 1),
     ('STUDENT', 'Pelajar', 1, 1),
-    ('GOVERNMENT_AGENCY', 'Agensi Kerajaan', 1, 1),
+    (
+        'GOVERNMENT_AGENCY',
+        'Agensi Kerajaan',
+        1,
+        1
+    ),
     ('PRIVATE', 'Swasta', 1, 1),
     ('NGO', 'NGO', 1, 1),
     ('OTHERS', 'Lain-Lain', 1, 1);
@@ -790,6 +859,7 @@ CREATE TABLE IF NOT EXISTS `ref_section` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Keys
+
 
 PRIMARY KEY (`ref_section_id`),
   UNIQUE INDEX `idx_ref_section_code` (`ref_section_code`),
@@ -833,6 +903,7 @@ CREATE TABLE IF NOT EXISTS `system_info` (
   `updated_by` INT UNSIGNED NULL DEFAULT NULL,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`system_info_id`),
   INDEX `idx_system_info_department` (`system_department`),
   INDEX `idx_system_info_created_by` (`created_by`),
@@ -885,6 +956,7 @@ INDEX `idx_users_status` (`ref_status_id`),
 INDEX `idx_users_created_by` (`created_by`),
 
 -- Foreign Keys
+
 CONSTRAINT `fk_users_role` 
     FOREIGN KEY (`ref_role_id`) 
     REFERENCES `ref_role` (`ref_role_id`) 
@@ -930,15 +1002,27 @@ CONSTRAINT `fk_users_role`
 
 -- If the `users` table already existed WITHOUT `office_extension` (the CREATE above skips an
 -- existing table), add the column now. Does nothing when the column is already there.
-SET @col_office_ext := (
-    SELECT COUNT(*) FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'office_extension'
-);
-SET @col_office_ext_sql := IF(@col_office_ext = 0,
-    'ALTER TABLE `users` ADD COLUMN `office_extension` VARCHAR(20) NULL DEFAULT NULL COMMENT ''Sambungan telefon pejabat'' AFTER `phone_number`',
-    'SELECT ''users.office_extension already exists'' AS info');
+SET
+    @col_office_ext := (
+        SELECT COUNT(*)
+        FROM information_schema.COLUMNS
+        WHERE
+            TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'users'
+            AND COLUMN_NAME = 'office_extension'
+    );
+
+SET
+    @col_office_ext_sql := IF(
+        @col_office_ext = 0,
+        'ALTER TABLE `users` ADD COLUMN `office_extension` VARCHAR(20) NULL DEFAULT NULL COMMENT ''Sambungan telefon pejabat'' AFTER `phone_number`',
+        'SELECT ''users.office_extension already exists'' AS info'
+    );
+
 PREPARE col_office_ext_stmt FROM @col_office_ext_sql;
+
 EXECUTE col_office_ext_stmt;
+
 DEALLOCATE PREPARE col_office_ext_stmt;
 
 -- --------------------------------------------------------------------------
@@ -958,6 +1042,7 @@ CREATE TABLE IF NOT EXISTS `login_logs` (
   `logout_at` TIMESTAMP NULL DEFAULT NULL,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`login_log_id`),
   INDEX `idx_login_logs_user_id` (`user_id`),
   INDEX `idx_login_logs_username` (`username_attempted`),
@@ -997,14 +1082,17 @@ CREATE TABLE IF NOT EXISTS `audits` (
 
 -- Primary Key & Indexing
 PRIMARY KEY (`audit_id`),
-  INDEX `idx_audits_user_id` (`user_id`),
-  INDEX `idx_audits_auditable` (`auditable_type`, `auditable_id`),
-  INDEX `idx_audits_event` (`event`),
-  INDEX `idx_audits_created_at` (`created_at`),
+INDEX `idx_audits_user_id` (`user_id`),
+INDEX `idx_audits_auditable` (
+    `auditable_type`,
+    `auditable_id`
+),
+INDEX `idx_audits_event` (`event`),
+INDEX `idx_audits_created_at` (`created_at`),
 
 -- Foreign Key: the user who did the action (needs the `users` table to exist first).
 -- ON DELETE SET NULL keeps the audit history if that user is deleted later.
-  CONSTRAINT `fk_audits_user`
+CONSTRAINT `fk_audits_user`
     FOREIGN KEY (`user_id`)
     REFERENCES `users` (`users_id`)
     ON UPDATE CASCADE
@@ -1013,15 +1101,27 @@ PRIMARY KEY (`audit_id`),
 
 -- If the `audits` table already existed WITHOUT this foreign key (the line above skips an
 -- existing table), add it now. Does nothing when the foreign key is already there.
-SET @fk_audits_user := (
-    SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
-    WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'audits' AND CONSTRAINT_NAME = 'fk_audits_user'
-);
-SET @fk_audits_sql := IF(@fk_audits_user = 0,
-    'ALTER TABLE `audits` ADD CONSTRAINT `fk_audits_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL',
-    'SELECT ''fk_audits_user already exists'' AS info');
+SET
+    @fk_audits_user := (
+        SELECT COUNT(*)
+        FROM information_schema.TABLE_CONSTRAINTS
+        WHERE
+            CONSTRAINT_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'audits'
+            AND CONSTRAINT_NAME = 'fk_audits_user'
+    );
+
+SET
+    @fk_audits_sql := IF(
+        @fk_audits_user = 0,
+        'ALTER TABLE `audits` ADD CONSTRAINT `fk_audits_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL',
+        'SELECT ''fk_audits_user already exists'' AS info'
+    );
+
 PREPARE fk_audits_stmt FROM @fk_audits_sql;
+
 EXECUTE fk_audits_stmt;
+
 DEALLOCATE PREPARE fk_audits_stmt;
 
 -- --------------------------------------------------------------------------
@@ -1078,6 +1178,7 @@ CREATE TABLE IF NOT EXISTS `helpdesk` (
   `status_id` INT UNSIGNED NOT NULL DEFAULT 6 COMMENT 'ref_status: TICKET_OPEN, TICKET_IN_PROGRESS, ...',
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`helpdesk_id`),
   UNIQUE INDEX `idx_helpdesk_reference_no` (`helpdesk_reference_no`),
   INDEX `idx_helpdesk_type` (`helpdesk_type_id`),
@@ -1137,40 +1238,24 @@ CREATE TABLE IF NOT EXISTS `announcement` (
 
 -- Primary Key & Indexing
 PRIMARY KEY (`announcement_id`),
-  INDEX `idx_announcement_title` (`announcement_title`),
-  INDEX `idx_announcement_type` (`announcement_type_id`),
-  INDEX `idx_announcement_status` (`announcement_status_id`),
-  INDEX `idx_announcement_dates` (`announcement_start_date`, `announcement_end_date`),
-  INDEX `idx_announcement_created_by` (`created_by`),
-  INDEX `idx_announcement_updated_by` (`updated_by`),
+INDEX `idx_announcement_title` (`announcement_title`),
+INDEX `idx_announcement_type` (`announcement_type_id`),
+INDEX `idx_announcement_status` (`announcement_status_id`),
+INDEX `idx_announcement_dates` (
+    `announcement_start_date`,
+    `announcement_end_date`
+),
+INDEX `idx_announcement_created_by` (`created_by`),
+INDEX `idx_announcement_updated_by` (`updated_by`),
 
 -- Foreign Keys
-  CONSTRAINT `fk_announcement_type`
-    FOREIGN KEY (`announcement_type_id`)
-    REFERENCES `ref_announcement_type` (`ref_announcement_type_id`)
-    ON UPDATE CASCADE
-    ON DELETE RESTRICT,
-
-  CONSTRAINT `fk_announcement_status`
-    FOREIGN KEY (`announcement_status_id`)
-    REFERENCES `ref_status` (`ref_status_id`)
-    ON UPDATE CASCADE
-    ON DELETE RESTRICT,
-
-  CONSTRAINT `fk_announcement_created_by`
-    FOREIGN KEY (`created_by`)
-    REFERENCES `users` (`users_id`)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL,
-
-  CONSTRAINT `fk_announcement_updated_by`
-    FOREIGN KEY (`updated_by`)
-    REFERENCES `users` (`users_id`)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL,
+CONSTRAINT `fk_announcement_type` FOREIGN KEY (`announcement_type_id`) REFERENCES `ref_announcement_type` (`ref_announcement_type_id`) ON UPDATE CASCADE ON DELETE RESTRICT,
+CONSTRAINT `fk_announcement_status` FOREIGN KEY (`announcement_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE ON DELETE RESTRICT,
+CONSTRAINT `fk_announcement_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
+CONSTRAINT `fk_announcement_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
 
 -- The end date can not be before the start date
-  CONSTRAINT `chk_announcement_dates`
+CONSTRAINT `chk_announcement_dates`
     CHECK (`announcement_end_date` IS NULL OR `announcement_end_date` >= `announcement_start_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1210,39 +1295,23 @@ CREATE TABLE IF NOT EXISTS `maintenance` (
 
 -- Primary Key & Indexing
 PRIMARY KEY (`maintenance_id`),
-  INDEX `idx_maintenance_status` (`maintenance_status_id`),
-  INDEX `idx_maintenance_dates` (`maintenance_start_date`, `maintenance_end_date`),
-  INDEX `idx_maintenance_officer` (`maintenance_officer_id`),
-  INDEX `idx_maintenance_created_by` (`created_by`),
-  INDEX `idx_maintenance_updated_by` (`updated_by`),
+INDEX `idx_maintenance_status` (`maintenance_status_id`),
+INDEX `idx_maintenance_dates` (
+    `maintenance_start_date`,
+    `maintenance_end_date`
+),
+INDEX `idx_maintenance_officer` (`maintenance_officer_id`),
+INDEX `idx_maintenance_created_by` (`created_by`),
+INDEX `idx_maintenance_updated_by` (`updated_by`),
 
 -- Foreign Keys
-  CONSTRAINT `fk_maintenance_status`
-    FOREIGN KEY (`maintenance_status_id`)
-    REFERENCES `ref_status` (`ref_status_id`)
-    ON UPDATE CASCADE
-    ON DELETE RESTRICT,
-
-  CONSTRAINT `fk_maintenance_officer`
-    FOREIGN KEY (`maintenance_officer_id`)
-    REFERENCES `users` (`users_id`)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL,
-
-  CONSTRAINT `fk_maintenance_created_by`
-    FOREIGN KEY (`created_by`)
-    REFERENCES `users` (`users_id`)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL,
-
-  CONSTRAINT `fk_maintenance_updated_by`
-    FOREIGN KEY (`updated_by`)
-    REFERENCES `users` (`users_id`)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL,
+CONSTRAINT `fk_maintenance_status` FOREIGN KEY (`maintenance_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE ON DELETE RESTRICT,
+CONSTRAINT `fk_maintenance_officer` FOREIGN KEY (`maintenance_officer_id`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
+CONSTRAINT `fk_maintenance_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
+CONSTRAINT `fk_maintenance_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
 
 -- Tarikh tamat tidak boleh sebelum tarikh mula
-  CONSTRAINT `chk_maintenance_dates`
+CONSTRAINT `chk_maintenance_dates`
     CHECK (`maintenance_end_date` IS NULL OR `maintenance_start_date` IS NULL OR `maintenance_end_date` >= `maintenance_start_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1264,15 +1333,15 @@ CREATE TABLE IF NOT EXISTS `data_backup` (
 
 -- Primary Key & Indexing
 PRIMARY KEY (`data_backup_id`),
-  UNIQUE INDEX `idx_data_backup_code` (`data_backup_code`),
-  INDEX `idx_data_backup_name` (`data_backup_name`),
-  INDEX `idx_data_backup_status` (`status_id`),
-  INDEX `idx_data_backup_created_by` (`created_by`),
-  INDEX `idx_data_backup_updated_by` (`updated_by`),
-  INDEX `idx_data_backup_created_at` (`created_at`),
+UNIQUE INDEX `idx_data_backup_code` (`data_backup_code`),
+INDEX `idx_data_backup_name` (`data_backup_name`),
+INDEX `idx_data_backup_status` (`status_id`),
+INDEX `idx_data_backup_created_by` (`created_by`),
+INDEX `idx_data_backup_updated_by` (`updated_by`),
+INDEX `idx_data_backup_created_at` (`created_at`),
 
 -- Foreign Keys
-  CONSTRAINT `fk_data_backup_status`
+CONSTRAINT `fk_data_backup_status`
     FOREIGN KEY (`status_id`)
     REFERENCES `ref_status` (`ref_status_id`)
     ON UPDATE CASCADE
@@ -1305,22 +1374,41 @@ PRIMARY KEY (`data_backup_id`),
 --   users_id = 1 on purpose: the starter rows of the ref_* tables use created_by = 1.
 --   The role and the status are looked up by CODE, so this still works if the IDs change.
 -- --------------------------------------------------------------------------
-INSERT IGNORE INTO `users` (
-    `users_id`, `myID`, `fullname`, `dob`, `age`,
-    `ref_role_id`, `email`, `password`, `created_by`, `ref_status_id`
-)
+INSERT IGNORE INTO
+    `users` (
+        `users_id`,
+        `myID`,
+        `fullname`,
+        `dob`,
+        `age`,
+        `ref_role_id`,
+        `email`,
+        `password`,
+        `created_by`,
+        `ref_status_id`
+    )
 VALUES (
-    1,
-    '010605100717',
-    'Superadmin ISISA',
-    '2001-01-01',
-    TIMESTAMPDIFF(YEAR, '2001-01-01', CURDATE()),
-    (SELECT `ref_role_id` FROM `ref_role` WHERE `ref_role_code` = 'SUPERADMIN'),
-    'superadmin@isisa.local',
-    '$2y$10$D9Yb1dJ05naDgW65UbM2JutYI75N0pCxYQxtFBCzmszHPUEutHBI.',  -- password hash only (the password itself is never stored)
-    1,
-    (SELECT `ref_status_id` FROM `ref_status` WHERE `ref_status_code` = 'ACTIVE')
-);
+        1,
+        '010605100717',
+        'Superadmin ISISA',
+        '2001-01-01',
+        TIMESTAMPDIFF(YEAR, '2001-01-01', CURDATE()),
+        (
+            SELECT `ref_role_id`
+            FROM `ref_role`
+            WHERE
+                `ref_role_code` = 'SUPERADMIN'
+        ),
+        'superadmin@isisa.local',
+        '$2y$10$D9Yb1dJ05naDgW65UbM2JutYI75N0pCxYQxtFBCzmszHPUEutHBI.', -- password hash only (the password itself is never stored)
+        1,
+        (
+            SELECT `ref_status_id`
+            FROM `ref_status`
+            WHERE
+                `ref_status_code` = 'ACTIVE'
+        )
+    );
 
 -- --------------------------------------------------------------------------
 -- 7. Starter maintenance row (after the starter user, because created_by = 1)
@@ -1358,6 +1446,7 @@ CREATE TABLE IF NOT EXISTS `program_basic_info` (
   `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
 
 -- Primary Key, Indexing & Foreign Key
+
 PRIMARY KEY (`program_basic_info_id`),
   UNIQUE INDEX `idx_program_basic_info_reference_no` (`program_reference_no`),
   INDEX `idx_program_basic_info_name` (`program_name`),
@@ -1416,6 +1505,7 @@ INDEX `idx_program_target_group_created_by` (`created_by`),
 INDEX `idx_program_target_group_updated_by` (`updated_by`),
 
 -- Apabila program dipadam, rekod sasarannya dipadam sekali
+
 CONSTRAINT `fk_program_target_group_program`
     FOREIGN KEY (`program_basic_info_id`)
     REFERENCES `program_basic_info` (`program_basic_info_id`)
@@ -1459,14 +1549,16 @@ CREATE TABLE IF NOT EXISTS `program_partnership_agency` (
   `updated_by` INT UNSIGNED NULL DEFAULT NULL,
 
 -- Primary Key, Indexing & Foreign Key
-PRIMARY KEY (`program_partnership_agency_id`),
-  INDEX `idx_program_partnership_agency_program` (`program_basic_info_id`),
-  INDEX `idx_program_partnership_agency_name` (`program_agency_name`),
-  INDEX `idx_program_partnership_agency_created_by` (`created_by`),
-  INDEX `idx_program_partnership_agency_updated_by` (`updated_by`),
+PRIMARY KEY (
+    `program_partnership_agency_id`
+),
+INDEX `idx_program_partnership_agency_program` (`program_basic_info_id`),
+INDEX `idx_program_partnership_agency_name` (`program_agency_name`),
+INDEX `idx_program_partnership_agency_created_by` (`created_by`),
+INDEX `idx_program_partnership_agency_updated_by` (`updated_by`),
 
-  -- Apabila program dipadam, rekod agensinya dipadam sekali
-  CONSTRAINT `fk_program_partnership_agency_program`
+-- Apabila program dipadam, rekod agensinya dipadam sekali
+CONSTRAINT `fk_program_partnership_agency_program`
     FOREIGN KEY (`program_basic_info_id`)
     REFERENCES `program_basic_info` (`program_basic_info_id`)
     ON UPDATE CASCADE
@@ -1506,6 +1598,7 @@ INDEX `idx_program_objective_created_by` (`created_by`),
 INDEX `idx_program_objective_updated_by` (`updated_by`),
 
 -- Apabila program dipadam, objektifnya dipadam sekali
+
 CONSTRAINT `fk_program_objective_program`
     FOREIGN KEY (`program_basic_info_id`)
     REFERENCES `program_basic_info` (`program_basic_info_id`)
@@ -1542,12 +1635,12 @@ CREATE TABLE IF NOT EXISTS `program_summary_planning` (
 
 -- Primary Key, Indexing & Foreign Key
 PRIMARY KEY (`program_summary_planning_id`),
-  INDEX `idx_program_summary_planning_program` (`program_basic_info_id`),
-  INDEX `idx_program_summary_planning_created_by` (`created_by`),
-  INDEX `idx_program_summary_planning_updated_by` (`updated_by`),
+INDEX `idx_program_summary_planning_program` (`program_basic_info_id`),
+INDEX `idx_program_summary_planning_created_by` (`created_by`),
+INDEX `idx_program_summary_planning_updated_by` (`updated_by`),
 
-  -- Apabila program dipadam, ringkasannya dipadam sekali
-  CONSTRAINT `fk_program_summary_planning_program`
+-- Apabila program dipadam, ringkasannya dipadam sekali
+CONSTRAINT `fk_program_summary_planning_program`
     FOREIGN KEY (`program_basic_info_id`)
     REFERENCES `program_basic_info` (`program_basic_info_id`)
     ON UPDATE CASCADE
@@ -1584,13 +1677,13 @@ CREATE TABLE IF NOT EXISTS `program_management_info` (
 
 -- Primary Key, Indexing & Foreign Key
 PRIMARY KEY (`program_management_info_id`),
-  INDEX `idx_program_management_info_program` (`program_basic_info_id`),
-  INDEX `idx_program_management_info_status` (`ref_status_id`),
-  INDEX `idx_program_management_info_created_by` (`created_by`),
-  INDEX `idx_program_management_info_updated_by` (`updated_by`),
+INDEX `idx_program_management_info_program` (`program_basic_info_id`),
+INDEX `idx_program_management_info_status` (`ref_status_id`),
+INDEX `idx_program_management_info_created_by` (`created_by`),
+INDEX `idx_program_management_info_updated_by` (`updated_by`),
 
-  -- Apabila program dipadam, maklumat pengurusannya dipadam sekali
-  CONSTRAINT `fk_program_management_info_program`
+-- Apabila program dipadam, maklumat pengurusannya dipadam sekali
+CONSTRAINT `fk_program_management_info_program`
     FOREIGN KEY (`program_basic_info_id`)
     REFERENCES `program_basic_info` (`program_basic_info_id`)
     ON UPDATE CASCADE
@@ -1613,4 +1706,41 @@ PRIMARY KEY (`program_management_info_id`),
     REFERENCES `users` (`users_id`)
     ON UPDATE CASCADE
     ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Cuti Umum (public holidays)
+-- Needs: ref_status and users (create them first).
+CREATE TABLE IF NOT EXISTS `public_holiday` (
+  `public_holiday_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_holiday_name` VARCHAR(255) NOT NULL,
+  `public_holiday_start_date` DATE NOT NULL COMMENT 'Tarikh cuti mula',
+  `public_holiday_end_date` DATE NOT NULL COMMENT 'Tarikh cuti tamat (sama dengan tarikh mula jika sehari)',
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+
+-- Primary Key & Indexing
+PRIMARY KEY (`public_holiday_id`),
+-- Two holidays may share a date, but the same holiday can not be saved twice
+UNIQUE INDEX `uq_public_holiday_date_name` (
+    `public_holiday_start_date`,
+    `public_holiday_name`
+),
+INDEX `idx_public_holiday_dates` (
+    `public_holiday_start_date`,
+    `public_holiday_end_date`
+),
+INDEX `idx_public_holiday_status` (`ref_status_id`),
+INDEX `idx_public_holiday_created_by` (`created_by`),
+INDEX `idx_public_holiday_updated_by` (`updated_by`),
+
+-- Foreign Keys
+CONSTRAINT `fk_public_holiday_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE ON DELETE RESTRICT,
+CONSTRAINT `fk_public_holiday_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
+CONSTRAINT `fk_public_holiday_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON UPDATE CASCADE ON DELETE SET NULL,
+
+-- The end date can not be before the start date
+CONSTRAINT `chk_public_holiday_dates` CHECK (`public_holiday_end_date` >= `public_holiday_start_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

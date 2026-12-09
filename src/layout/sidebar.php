@@ -19,6 +19,10 @@ $dashboardOpen = str_starts_with((string) $activeRoute, 'dashboard-');
 // Open the "Program Dan Aktiviti" group when one of its pages is open (route names start with "broadcast-program").
 $programOpen = str_starts_with((string) $activeRoute, 'broadcast-program');
 
+// Open the "Program Dan Aktiviti" group of Pengurusan Data (route names start with "data-").
+$dataProgramOpen = in_array($activeRoute, ['data-program-category', 'data-target-group'], true);
+$dataZoneOpen    = in_array($activeRoute, ['data-zone', 'data-section'], true); // halaman Senarai Zon / Senarai Seksyen menyusul
+
 // Open the "Sisa Makanan" group when one of its pages is open (route names start with "waste-food-").
 $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 
@@ -245,6 +249,66 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (
             </div>
         <?php endif; ?>
 
+        <?php if (canSeeAnyMenu('data-management')): ?>
+            <div class="sidebar-section-title">PENGURUSAN DATA</div>
+        <?php endif; ?>
+        <?php if (canSeeMenu('data-management')): ?>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Industri</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Kitar Semula</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Binaan</span>
+            </a>
+            <a href="#" class="nav-item-link">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Sisa Makanan</span>
+            </a>
+
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#dataZoneSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $dataZoneOpen ? 'true' : 'false' ?>"
+                aria-controls="dataZoneSubmenuDesktop">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Zon Dan Seksyen</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
+            </a>
+
+            <div class="collapse<?= $dataZoneOpen ? ' show' : '' ?>" id="dataZoneSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="#" class="submenu-link">Senarai Zon</a></li>
+                    <li><a href="#" class="submenu-link">Senarai Seksyen</a></li>
+                </ul>
+            </div>
+
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#dataProgramSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $dataProgramOpen ? 'true' : 'false' ?>"
+                aria-controls="dataProgramSubmenuDesktop">
+                <i class="bi bi-database-gear nav-icon" aria-hidden="true"></i>
+                <span>Program Dan Aktiviti</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
+            </a>
+
+            <div class="collapse<?= $dataProgramOpen ? ' show' : '' ?>" id="dataProgramSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('data-program-category')) ?>" class="submenu-link<?= $activeRoute === 'data-program-category' ? ' active' : '' ?>" <?= $activeRoute === 'data-program-category' ? ' aria-current="page"' : '' ?>>Kategori Program</a></li>
+                    <li><a href="<?= e(routeUrl('data-target-group')) ?>" class="submenu-link<?= $activeRoute === 'data-target-group' ? ' active' : '' ?>" <?= $activeRoute === 'data-target-group' ? ' aria-current="page"' : '' ?>>Kumpulan Sasaran</a></li>
+                </ul>
+            </div>
+        <?php endif; ?>
+
         <?php if (canSeeAnyMenu('helpdesk')): ?>
             <div class="sidebar-section-title">KHIDMAT BANTUAN</div>
         <?php endif; ?>
@@ -295,6 +359,7 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (
                 <ul class="submenu-list">
                     <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
                     <li><a href="<?= e(routeUrl('broadcast-program')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>Senarai Program</a></li>
+                    <li><a href="<?= e(routeUrl('broadcast-program-holiday')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-holiday' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-holiday' ? ' aria-current="page"' : '' ?>>Tetapan Cuti Umum</a></li>
                 </ul>
             </div>
         <?php endif; ?>
@@ -324,16 +389,6 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (
             <a href="<?= e(routeUrl('system-maintenance')) ?>" class="nav-item-link<?= $activeRoute === 'system-maintenance' ? ' active' : '' ?>" <?= $activeRoute === 'system-maintenance' ? ' aria-current="page"' : '' ?>>
                 <i class="bi bi-gear nav-icon" aria-hidden="true"></i>
                 <span>Penyelengaraan</span>
-            </a>
-        <?php endif; ?>
-
-        <?php if (canSeeAnyMenu('reporting')): ?>
-            <div class="sidebar-section-title">PELAPORAN</div>
-        <?php endif; ?>
-        <?php if (canSeeMenu('reporting')): ?>
-            <a href="#" class="nav-item-link" aria-current="page">
-                <i class="bi bi-graph-up nav-icon" aria-hidden="true"></i>
-                <span>Pelaporan</span>
             </a>
         <?php endif; ?>
     </nav>

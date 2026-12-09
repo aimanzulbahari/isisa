@@ -1,0 +1,1135 @@
+-- ISISA database backup
+-- Database : isisa_db
+-- Created  : 2026-12-08 12:34:26
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';
+
+-- ----------------------------
+-- Table: announcement
+-- ----------------------------
+DROP TABLE IF EXISTS `announcement`;
+CREATE TABLE `announcement` (
+  `announcement_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `announcement_title` varchar(255) NOT NULL,
+  `announcement_type_id` int(10) unsigned NOT NULL,
+  `announcement_description` text DEFAULT NULL,
+  `announcement_start_date` datetime NOT NULL COMMENT 'Pengumuman mula dipaparkan',
+  `announcement_end_date` datetime DEFAULT NULL COMMENT 'Pengumuman tamat dipaparkan (NULL = tiada tarikh tamat)',
+  `announcement_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`announcement_id`),
+  KEY `idx_announcement_title` (`announcement_title`),
+  KEY `idx_announcement_type` (`announcement_type_id`),
+  KEY `idx_announcement_status` (`announcement_status_id`),
+  KEY `idx_announcement_dates` (`announcement_start_date`,`announcement_end_date`),
+  KEY `idx_announcement_created_by` (`created_by`),
+  KEY `idx_announcement_updated_by` (`updated_by`),
+  CONSTRAINT `fk_announcement_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_announcement_status` FOREIGN KEY (`announcement_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_announcement_type` FOREIGN KEY (`announcement_type_id`) REFERENCES `ref_announcement_type` (`ref_announcement_type_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_announcement_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_announcement_dates` CHECK (`announcement_end_date` is null or `announcement_end_date` >= `announcement_start_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ----------------------------
+-- Table: audits
+-- ----------------------------
+DROP TABLE IF EXISTS `audits`;
+CREATE TABLE `audits` (
+  `audit_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned DEFAULT NULL,
+  `event` varchar(50) NOT NULL COMMENT 'Contoh: CREATED, UPDATED, DELETED, RESTORED',
+  `auditable_type` varchar(150) NOT NULL COMMENT 'Nama jadual atau model yang terlibat',
+  `auditable_id` bigint(20) unsigned NOT NULL COMMENT 'ID rekod yang diubah',
+  `old_values` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Nilai data sebelum perubahan' CHECK (json_valid(`old_values`)),
+  `new_values` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Nilai data selepas perubahan' CHECK (json_valid(`new_values`)),
+  `url` text DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`audit_id`),
+  KEY `idx_audits_user_id` (`user_id`),
+  KEY `idx_audits_auditable` (`auditable_type`,`auditable_id`),
+  KEY `idx_audits_event` (`event`),
+  KEY `idx_audits_created_at` (`created_at`),
+  CONSTRAINT `fk_audits_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=132 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `audits` (`audit_id`, `user_id`, `event`, `auditable_type`, `auditable_id`, `old_values`, `new_values`, `url`, `ip_address`, `user_agent`, `created_at`, `updated_at`) VALUES
+('1', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-20 18:20:20', '2026-11-20 18:20:20'),
+('2', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-20 18:21:11', '2026-11-20 18:21:11'),
+('3', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-20 18:22:07', '2026-11-20 18:22:07'),
+('4', '1', 'CREATED', 'data_backup', '1', NULL, '{\"data_backup_code\":\"BKP-20261120-183420\",\"data_backup_name\":\"FRIDAY_BACKUP\",\"file_path\":\"BKP-20261120-183420.sql\",\"file_size\":42121,\"status_id\":3}', 'http://localhost/isisa/Management/System/Backup-Data', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-20 18:34:20', '2026-11-20 18:34:20'),
+('5', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-21 14:28:40', '2026-11-21 14:28:40'),
+('6', NULL, 'LOGIN_FAILED', 'users', '1', NULL, '{\"myID\":\"010605100717\",\"reason\":\"Wrong password\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 08:28:09', '2026-11-23 08:28:09'),
+('7', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 08:28:16', '2026-11-23 08:28:16'),
+('8', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 08:32:31', '2026-11-23 08:32:31'),
+('9', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 13:24:42', '2026-11-23 13:24:42'),
+('10', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 14:12:23', '2026-11-23 14:12:23'),
+('11', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 15:03:12', '2026-11-23 15:03:12'),
+('12', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', '2026-11-23 15:03:22', '2026-11-23 15:03:22'),
+('13', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 08:59:45', '2026-11-25 08:59:45'),
+('14', '1', 'CREATED', 'ref_section', '1', NULL, '{\"ref_department_id\":15,\"ref_section_code\":\"SPP\",\"ref_section_name\":\"SEKSYEN PENTADBIRAN DAN PEROLEHAN\",\"ref_section_description\":\"N\\/A\",\"ref_status_id\":1}', 'http://localhost/isisa/Management/Wisma/Section', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:32:38', '2026-11-25 10:32:38'),
+('15', '1', 'CREATED', 'ref_section', '2', NULL, '{\"ref_department_id\":15,\"ref_section_code\":\"SPPS\",\"ref_section_name\":\"SEKSYEN PEMBANGUNAN DAN PENYELENGGARAAN SISTEM\",\"ref_section_description\":\"N\\/A\",\"ref_status_id\":1}', 'http://localhost/isisa/Management/Wisma/Section', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:32:56', '2026-11-25 10:32:56'),
+('16', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:33:13', '2026-11-25 10:33:13'),
+('17', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:42:12', '2026-11-25 10:42:12'),
+('18', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:43:44', '2026-11-25 10:43:44'),
+('19', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-11-25 10:44:46', '2026-11-25 10:44:46'),
+('20', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-01 18:26:37', '2026-12-01 18:26:37'),
+('21', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-01 18:30:44', '2026-12-01 18:30:44'),
+('22', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 09:58:37', '2026-12-02 09:58:37'),
+('23', '1', 'UPDATED', 'ref_section', '2', '{\"ref_unit_name\":null}', '{\"ref_unit_name\":\"test\"}', 'http://localhost/isisa/Management/Wisma/Section', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 11:15:16', '2026-12-02 11:15:16'),
+('24', '1', 'CREATED', 'data_backup', '2', NULL, '{\"data_backup_code\":\"BKP-20261202-111758\",\"data_backup_name\":\"WEDNESDAY_BACKUP\",\"file_path\":\"BKP-20261202-111758.sql\",\"file_size\":55762,\"status_id\":3}', 'http://localhost/isisa/Management/System/Backup-Data', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 11:17:58', '2026-12-02 11:17:58'),
+('25', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 12:25:41', '2026-12-02 12:25:41'),
+('26', '1', 'UPDATED', 'ref_division', '4', '{\"ref_division_code\":\"BI\"}', '{\"ref_division_code\":\"INTEGRITI\"}', 'http://localhost/isisa/Management/Wisma/Division', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 12:26:15', '2026-12-02 12:26:15'),
+('27', '1', 'CREATED', 'ref_branch', '8', NULL, '{\"ref_branch_code\":\"HQ\",\"ref_branch_description\":\"Ibu Pejabat Majlis Bandaraya Shah Alam\",\"ref_status_id\":1}', 'http://localhost/isisa/Management/Wisma/Branch', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 12:26:35', '2026-12-02 12:26:35'),
+('28', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 12:31:32', '2026-12-02 12:31:32'),
+('29', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 14:23:54', '2026-12-02 14:23:54'),
+('36', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 16:47:10', '2026-12-02 16:47:10'),
+('37', '1', 'CREATE_FAILED', 'program_basic_info', '0', NULL, '{\"reason\":\"Masa Tamat mestilah selepas Masa Mula.\",\"nama_program\":\"program testing\"}', 'http://localhost/isisa/Broadcast/Program-Activity/New', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:35:32', '2026-12-02 17:35:32'),
+('38', '1', 'CREATED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\",\"nama_program\":\"program testing\",\"kategori_program\":1,\"tarikh_program\":\"2026-12-02\",\"masa_mula\":\"09:00\",\"masa_tamat\":\"13:00\",\"lokasi_program\":\"mbsa\",\"bahagian_unit\":\"unit promosi\",\"pegawai_penyelaras\":\"test\",\"pegawai_pelaksana\":\"test\",\"kumpulan_sasaran\":1,\"kumpulan_sasaran_lain\":\"\",\"jumlah_peserta\":\"150\",\"agensi\":[{\"nama_agensi\":\"majlis rakyat malaysia\",\"rakan_strategik\":\"asics\",\"peranan\":\"taida\",\"penglibatan\":\"tiada\"}],\"objektif\":[{\"objektif_program\":\"test\"},{\"objektif_program\":\"test\"},{\"objektif_program\":\"test\"}],\"sinopsis_program\":\"test sinopsis\",\"aktiviti\":[{\"pengisian_aktiviti\":\"dada\"},{\"pengisian_aktiviti\":\"dada\"},{\"pengisian_aktiviti\":\"da\"}],\"anggaran_perbelanjaan\":\"150000\",\"sumber_peruntukan\":\"mbpj\",\"status_kelulusan\":11}', 'http://localhost/isisa/Broadcast/Program-Activity/New', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:35:46', '2026-12-02 17:35:46'),
+('43', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":1}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:47:25', '2026-12-02 17:47:25'),
+('44', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:47:34', '2026-12-02 17:47:34'),
+('47', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":1}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:51:27', '2026-12-02 17:51:27'),
+('48', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:51:29', '2026-12-02 17:51:29'),
+('49', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:51:35', '2026-12-02 17:51:35'),
+('50', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":1}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:51:37', '2026-12-02 17:51:37'),
+('51', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":1}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:51:55', '2026-12-02 17:51:55'),
+('52', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:52:05', '2026-12-02 17:52:05'),
+('53', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:53:51', '2026-12-02 17:53:51'),
+('54', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:54:12', '2026-12-02 17:54:12'),
+('55', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:54:42', '2026-12-02 17:54:42'),
+('56', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:54:45', '2026-12-02 17:54:45'),
+('59', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:56:29', '2026-12-02 17:56:29'),
+('60', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":1}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 17:56:34', '2026-12-02 17:56:34'),
+('61', '1', 'CREATED', 'program_basic_info', '52', NULL, '{\"program_reference_no\":\"JKAKS\\/PROMOSI\\/2026\\/0002\",\"nama_program\":\"test\",\"kategori_program\":3,\"tarikh_program\":\"2026-12-05\",\"masa_mula\":\"08:00\",\"masa_tamat\":\"15:00\",\"lokasi_program\":\"teadada\",\"bahagian_unit\":\"unit promosi\",\"pegawai_penyelaras\":\"dada\",\"pegawai_pelaksana\":\"dada\",\"kumpulan_sasaran\":4,\"kumpulan_sasaran_lain\":\"\",\"jumlah_peserta\":\"560\",\"agensi\":[{\"nama_agensi\":\"dada\",\"rakan_strategik\":\"da\",\"peranan\":\"ada\",\"penglibatan\":\"ada\"}],\"objektif\":[{\"objektif_program\":\"dadada\"}],\"sinopsis_program\":\"dada\",\"aktiviti\":[{\"pengisian_aktiviti\":\"dada\"}],\"anggaran_perbelanjaan\":\"4500\",\"sumber_peruntukan\":\"344\",\"status_kelulusan\":11}', 'http://localhost/isisa/Broadcast/Program-Activity/New', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 18:14:02', '2026-12-02 18:14:02'),
+('62', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":2}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 18:14:07', '2026-12-02 18:14:07'),
+('63', '1', 'PRINTED', 'program_basic_info', '52', NULL, '{\"program_reference_no\":\"JKAKS\\/PROMOSI\\/2026\\/0002\"}', 'http://localhost/isisa/Print/Program?id=52', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 18:14:18', '2026-12-02 18:14:18'),
+('64', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":2}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 18:14:26', '2026-12-02 18:14:26'),
+('65', '1', 'PRINTED', 'program_basic_info', '52', NULL, '{\"program_reference_no\":\"JKAKS\\/PROMOSI\\/2026\\/0002\"}', 'http://localhost/isisa/Print/Program?id=52', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-02 18:14:37', '2026-12-02 18:14:37'),
+('66', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-03 09:15:13', '2026-12-03 09:15:13'),
+('67', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":54}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-03 09:42:56', '2026-12-03 09:42:56'),
+('68', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-03 09:49:21', '2026-12-03 09:49:21'),
+('69', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-03 15:38:43', '2026-12-03 15:38:43'),
+('70', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-03 16:16:43', '2026-12-03 16:16:43'),
+('71', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 10:26:02', '2026-12-07 10:26:02'),
+('72', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 10:30:21', '2026-12-07 10:30:21'),
+('73', '1', 'PRINTED_AUDIT', 'audits', '0', NULL, '{\"filters\":[],\"total\":58,\"printed\":58}', 'http://localhost/isisa/Print/Audit', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 10:43:41', '2026-12-07 10:43:41'),
+('79', '1', 'PRINTED_AUDIT', 'audits', '0', NULL, '{\"filters\":{\"type\":\"data_backup\"},\"total\":2,\"printed\":2}', 'http://localhost/isisa/Print/Audit?type=data_backup', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 10:44:28', '2026-12-07 10:44:28'),
+('80', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 11:13:56', '2026-12-07 11:13:56'),
+('81', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 11:24:09', '2026-12-07 11:24:09'),
+('82', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 11:27:28', '2026-12-07 11:27:28'),
+('83', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 13:32:31', '2026-12-07 13:32:31'),
+('84', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 13:33:10', '2026-12-07 13:33:10'),
+('85', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":54}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 13:34:02', '2026-12-07 13:34:02'),
+('86', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 13:39:23', '2026-12-07 13:39:23'),
+('87', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 13:43:45', '2026-12-07 13:43:45'),
+('88', NULL, 'LOGIN_FAILED', 'users', '1', NULL, '{\"myID\":\"010605100717\",\"reason\":\"Wrong password\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 14:18:27', '2026-12-07 14:18:27'),
+('89', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 14:18:33', '2026-12-07 14:18:33'),
+('90', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:05:31', '2026-12-07 15:05:31'),
+('91', '1', 'LOGOUT', 'users', '1', NULL, NULL, 'http://localhost/isisa/Logout', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:06:11', '2026-12-07 15:06:11'),
+('92', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:07:07', '2026-12-07 15:07:07'),
+('93', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:07:16', '2026-12-07 15:07:16'),
+('94', '1', 'PRINTED', 'program_basic_info', '104', NULL, '{\"program_reference_no\":\"JKAKS\\/LAIN-LAIN\\/2025\\/0052\"}', 'http://localhost/isisa/Print/Program?id=104', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:08:40', '2026-12-07 15:08:40'),
+('95', '1', 'DELETED', 'data_backup', '1', '{\"data_backup_code\":\"BKP-20261120-183420\",\"data_backup_name\":\"FRIDAY_BACKUP\",\"file_path\":\"BKP-20261120-183420.sql\",\"file_size\":42121,\"status_id\":3}', NULL, 'http://localhost/isisa/Management/System/Backup-Data', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:09:57', '2026-12-07 15:09:57'),
+('96', '1', 'DELETED', 'data_backup', '2', '{\"data_backup_code\":\"BKP-20261202-111758\",\"data_backup_name\":\"WEDNESDAY_BACKUP\",\"file_path\":\"BKP-20261202-111758.sql\",\"file_size\":55762,\"status_id\":3}', NULL, 'http://localhost/isisa/Management/System/Backup-Data', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:11:48', '2026-12-07 15:11:48'),
+('97', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":54}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:20:46', '2026-12-07 15:20:46'),
+('98', '1', 'CREATED', 'program_basic_info', '107', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0003\",\"nama_program\":\"testing program countdown\",\"kategori_program\":1,\"tarikh_program\":\"2026-12-11\",\"masa_mula\":\"10:00\",\"masa_tamat\":\"17:00\",\"lokasi_program\":\"testing\",\"bahagian_unit\":\"testing\",\"pegawai_penyelaras\":\"testgin\",\"pegawai_pelaksana\":\"tegin\",\"kumpulan_sasaran\":1,\"kumpulan_sasaran_lain\":\"\",\"jumlah_peserta\":\"250\",\"agensi\":[{\"nama_agensi\":\"test\",\"rakan_strategik\":\"tes\",\"peranan\":\"t\",\"penglibatan\":\"te\"}],\"objektif\":[{\"objektif_program\":\"test\"}],\"sinopsis_program\":\"test sinopsis\",\"aktiviti\":[{\"pengisian_aktiviti\":\"dad\"}],\"anggaran_perbelanjaan\":\"34000\",\"sumber_peruntukan\":\"res\",\"status_kelulusan\":11}', 'http://localhost/isisa/Broadcast/Program-Activity/New', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 15:27:40', '2026-12-07 15:27:40'),
+('99', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":55}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 16:16:14', '2026-12-07 16:16:14'),
+('100', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"total\":55}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 16:34:49', '2026-12-07 16:34:49'),
+('102', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"category\":1,\"total\":2}', 'http://localhost/isisa/Print/Program-All?category=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 16:51:56', '2026-12-07 16:51:56'),
+('103', '1', 'PRINTED_ALL', 'program_basic_info', '0', NULL, '{\"q\":\"\",\"status\":0,\"category\":0,\"total\":55}', 'http://localhost/isisa/Print/Program-All', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 16:52:47', '2026-12-07 16:52:47'),
+('109', '1', 'PRINTED_AUDIT', 'audits', '0', NULL, '{\"filters\":[],\"total\":83,\"printed\":83}', 'http://localhost/isisa/Print/Audit', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:03:04', '2026-12-07 17:03:04'),
+('110', '1', 'PRINTED_AUDIT', 'audits', '0', NULL, '{\"filters\":{\"type\":\"audits\"},\"total\":3,\"printed\":3}', 'http://localhost/isisa/Print/Audit?type=audits', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:03:11', '2026-12-07 17:03:11'),
+('111', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:03:20', '2026-12-07 17:03:20'),
+('112', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:05:13', '2026-12-07 17:05:13'),
+('113', '1', 'PRINTED', 'program_basic_info', '52', NULL, '{\"program_reference_no\":\"JKAKS\\/PROMOSI\\/2026\\/0002\"}', 'http://localhost/isisa/Print/Program?id=52', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:05:21', '2026-12-07 17:05:21'),
+('115', '1', 'PRINTED', 'program_basic_info', '52', NULL, '{\"program_reference_no\":\"JKAKS\\/PROMOSI\\/2026\\/0002\"}', 'http://localhost/isisa/Print/Program?id=52', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:06:48', '2026-12-07 17:06:48'),
+('116', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-07 17:11:11', '2026-12-07 17:11:11'),
+('117', NULL, 'LOGIN_FAILED', 'users', '1', NULL, '{\"myID\":\"010605100717\",\"reason\":\"Wrong password\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 08:57:15', '2026-12-08 08:57:15'),
+('118', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 08:57:19', '2026-12-08 08:57:19'),
+('124', '1', 'CREATED', 'public_holiday', '32', NULL, '{\"public_holiday_name\":\"Hari Krismas\",\"public_holiday_start_date\":\"2026-12-25\",\"public_holiday_end_date\":\"2026-12-25\",\"ref_status_id\":1}', 'http://localhost/isisa/Broadcast/Program-Activity/Public-Holiday', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 09:46:13', '2026-12-08 09:46:13'),
+('125', '1', 'UPDATED', 'public_holiday', '32', '{\"ref_status_id\":1}', '{\"ref_status_id\":2}', 'http://localhost/isisa/Broadcast/Program-Activity/Public-Holiday', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 09:49:29', '2026-12-08 09:49:29'),
+('126', '1', 'UPDATED', 'public_holiday', '32', '{\"ref_status_id\":2}', '{\"ref_status_id\":1}', 'http://localhost/isisa/Broadcast/Program-Activity/Public-Holiday', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 09:49:33', '2026-12-08 09:49:33'),
+('127', '1', 'CREATED', 'data_backup', '3', NULL, '{\"data_backup_code\":\"BKP-20261208-094949\",\"data_backup_name\":\"TUESDAY_BACKUP\",\"file_path\":\"BKP-20261208-094949.sql\",\"file_size\":115282,\"status_id\":3}', 'http://localhost/isisa/Management/System/Backup-Data', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 09:49:49', '2026-12-08 09:49:49'),
+('128', '1', 'PRINTED', 'program_basic_info', '1', NULL, '{\"program_reference_no\":\"JKAKS\\/PENDIDIKAN\\/2026\\/0001\"}', 'http://localhost/isisa/Print/Program?id=1', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 10:06:33', '2026-12-08 10:06:33'),
+('129', '1', 'LOGIN', 'users', '1', NULL, '{\"myID\":\"010605100717\"}', 'http://localhost/isisa/Login', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 11:38:15', '2026-12-08 11:38:15'),
+('130', '1', 'UPDATED', 'public_holiday', '32', '{\"public_holiday_name\":\"Hari Krismas\"}', '{\"public_holiday_name\":\"Sambutan Hari Krismas\"}', 'http://localhost/isisa/Broadcast/Program-Activity/Public-Holiday', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 11:42:30', '2026-12-08 11:42:30'),
+('131', '1', 'UPDATED', 'ref_role_type', '6', '{\"ref_role_type_description\":\"Penolong Tadbir\"}', '{\"ref_role_type_description\":\"Pembantu Tadbir\"}', 'http://localhost/isisa/Management/Role/Role-Type', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', '2026-12-08 11:53:49', '2026-12-08 11:53:49');
+
+-- ----------------------------
+-- Table: data_backup
+-- ----------------------------
+DROP TABLE IF EXISTS `data_backup`;
+CREATE TABLE `data_backup` (
+  `data_backup_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `data_backup_code` varchar(50) NOT NULL COMMENT 'Kod unik sandaran',
+  `data_backup_name` varchar(255) NOT NULL COMMENT 'Nama sandaran',
+  `file_path` varchar(255) NOT NULL COMMENT 'Laluan fail sandaran',
+  `file_size` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'Saiz fail dalam bait',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`data_backup_id`),
+  UNIQUE KEY `idx_data_backup_code` (`data_backup_code`),
+  KEY `idx_data_backup_name` (`data_backup_name`),
+  KEY `idx_data_backup_status` (`status_id`),
+  KEY `idx_data_backup_created_by` (`created_by`),
+  KEY `idx_data_backup_updated_by` (`updated_by`),
+  KEY `idx_data_backup_created_at` (`created_at`),
+  CONSTRAINT `fk_data_backup_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_data_backup_status` FOREIGN KEY (`status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_data_backup_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `data_backup` (`data_backup_id`, `data_backup_code`, `data_backup_name`, `file_path`, `file_size`, `created_at`, `updated_at`, `created_by`, `updated_by`, `status_id`) VALUES
+('3', 'BKP-20261208-094949', 'TUESDAY_BACKUP', 'BKP-20261208-094949.sql', '115282', '2026-12-08 09:49:49', '2026-12-08 09:49:49', '1', '1', '3');
+
+-- ----------------------------
+-- Table: helpdesk
+-- ----------------------------
+DROP TABLE IF EXISTS `helpdesk`;
+CREATE TABLE `helpdesk` (
+  `helpdesk_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `helpdesk_reference_no` varchar(50) NOT NULL COMMENT 'Contoh: ISISA/HD/2026/1/00001',
+  `helpdesk_type_id` int(10) unsigned NOT NULL,
+  `helpdesk_severity_id` int(10) unsigned NOT NULL,
+  `helpdesk_title` varchar(255) NOT NULL,
+  `helpdesk_description` text NOT NULL,
+  `helpdesk_attachment` varchar(255) DEFAULT NULL COMMENT 'Laluan fail lampiran',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `status_id` int(10) unsigned NOT NULL DEFAULT 6 COMMENT 'ref_status: TICKET_OPEN, TICKET_IN_PROGRESS, ...',
+  PRIMARY KEY (`helpdesk_id`),
+  UNIQUE KEY `idx_helpdesk_reference_no` (`helpdesk_reference_no`),
+  KEY `idx_helpdesk_type` (`helpdesk_type_id`),
+  KEY `idx_helpdesk_severity` (`helpdesk_severity_id`),
+  KEY `idx_helpdesk_title` (`helpdesk_title`),
+  KEY `idx_helpdesk_status` (`status_id`),
+  KEY `idx_helpdesk_created_by` (`created_by`),
+  KEY `idx_helpdesk_updated_by` (`updated_by`),
+  KEY `idx_helpdesk_created_at` (`created_at`),
+  CONSTRAINT `fk_helpdesk_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_helpdesk_severity` FOREIGN KEY (`helpdesk_severity_id`) REFERENCES `ref_severity` (`ref_severity_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_helpdesk_status` FOREIGN KEY (`status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_helpdesk_type` FOREIGN KEY (`helpdesk_type_id`) REFERENCES `ref_helpdesk_type` (`ref_helpdesk_type_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_helpdesk_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ----------------------------
+-- Table: login_logs
+-- ----------------------------
+DROP TABLE IF EXISTS `login_logs`;
+CREATE TABLE `login_logs` (
+  `login_log_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned DEFAULT NULL,
+  `username_attempted` varchar(150) NOT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL,
+  `failure_reason` varchar(255) DEFAULT NULL,
+  `ip_address` varchar(45) NOT NULL,
+  `user_agent` text DEFAULT NULL,
+  `device_type` varchar(50) DEFAULT NULL,
+  `session_id` varchar(255) DEFAULT NULL,
+  `login_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `logout_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`login_log_id`),
+  KEY `idx_login_logs_user_id` (`user_id`),
+  KEY `idx_login_logs_username` (`username_attempted`),
+  KEY `idx_login_logs_status` (`ref_status_id`),
+  KEY `idx_login_logs_ip` (`ip_address`),
+  KEY `idx_login_logs_login_at` (`login_at`),
+  CONSTRAINT `fk_login_logs_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_login_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `login_logs` (`login_log_id`, `user_id`, `username_attempted`, `ref_status_id`, `failure_reason`, `ip_address`, `user_agent`, `device_type`, `session_id`, `login_at`, `logout_at`) VALUES
+('1', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'd6cl6ur7cp4afp2cfb7s83l5ka', '2026-11-20 18:20:20', '2026-11-20 18:21:11'),
+('2', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'jpgu8b06vvuvsmjsl3m82sbqm0', '2026-11-20 18:22:07', NULL),
+('3', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'mogr5f1d72c97vhco6h02jkk3c', '2026-11-21 14:28:40', NULL),
+('4', '1', '010605100717', '4', 'Wrong password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'ien3ergthkevm6jpi5d4cu54ha', '2026-11-23 08:28:09', NULL),
+('5', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'smpg34ah79ttviqjo801k73r5g', '2026-11-23 08:28:16', '2026-11-23 08:32:31'),
+('6', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'vfl244r9snlaeevleq9jcknudb', '2026-11-23 13:24:42', '2026-11-23 14:12:23'),
+('7', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', 'Desktop', 'os3elhvg0mfhdbqb531mq822jb', '2026-11-23 15:03:12', '2026-11-23 15:03:22'),
+('8', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '5b5pd9tipoiutankln9ok1gm8q', '2026-11-25 08:59:45', '2026-11-25 10:33:13'),
+('9', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'hchlfrp5mmurpnsnnuro2550h8', '2026-11-25 10:42:12', '2026-11-25 10:43:44'),
+('10', NULL, '900101145674', '4', 'IC number not found', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '9mmaefaq37dkl8tm8jqab4n77e', '2026-11-25 10:44:38', NULL),
+('11', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'i48kjtg259f4jektg518mj4ks3', '2026-11-25 10:44:46', NULL),
+('12', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '0luq10dfvfhns0m83ml284iv3a', '2026-12-01 18:26:37', '2026-12-01 18:30:44'),
+('13', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'mdcds4e97h5f1hnrhe8fv0k0v2', '2026-12-02 09:58:37', NULL),
+('14', NULL, '010605010071', '4', 'IC number not found', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '282qh10m8fp10btunr4hbjorjv', '2026-12-02 12:24:48', NULL),
+('15', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'aug13aaf0oqnjf0j61n4uaa5b7', '2026-12-02 12:25:41', '2026-12-02 12:31:32'),
+('16', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '67lrbb95redkfqo048drdk7pm8', '2026-12-02 14:23:54', NULL),
+('18', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'gq8dc42lm0gietlknv355p281l', '2026-12-02 16:47:10', NULL),
+('19', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'iq1bi9sjmmkpu5ba043puct4iu', '2026-12-03 09:15:13', NULL),
+('20', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'v1tdvr6jetjmu78sntbd22gj3p', '2026-12-03 15:38:43', NULL),
+('21', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'hvor5j2jo073u4gur2okvd5f5q', '2026-12-07 10:26:02', '2026-12-07 11:13:56'),
+('22', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'baugrve5p179tc3u2ipoej0tvm', '2026-12-07 11:24:09', NULL),
+('23', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'r4clvn46kdns863mraicch5ae7', '2026-12-07 13:32:31', '2026-12-07 13:43:45'),
+('24', '1', '010605100717', '4', 'Wrong password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '1qnipg24hqq97fgk760r7j5g2q', '2026-12-07 14:18:27', NULL),
+('25', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '5cdr1svqkpbk4avont9fqk7e25', '2026-12-07 14:18:33', NULL),
+('26', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'nv61qqjmud2usodbu42g040ku7', '2026-12-07 15:05:31', '2026-12-07 15:06:11'),
+('27', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', '9g9qna4met3v34rtqfhughs2pf', '2026-12-07 15:07:07', NULL),
+('28', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'u0v8ej648rpaonj2uksta8uhuf', '2026-12-07 17:11:11', NULL),
+('29', '1', '010605100717', '4', 'Wrong password', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'u0v8ej648rpaonj2uksta8uhuf', '2026-12-08 08:57:15', NULL),
+('30', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'tcv337bv1cikm612c6751lfbvi', '2026-12-08 08:57:19', NULL),
+('31', '1', '010605100717', '3', NULL, '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Desktop', 'em0u50o4skvd72fnpg4kranu4d', '2026-12-08 11:38:15', NULL);
+
+-- ----------------------------
+-- Table: maintenance
+-- ----------------------------
+DROP TABLE IF EXISTS `maintenance`;
+CREATE TABLE `maintenance` (
+  `maintenance_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `maintenance_start_date` datetime DEFAULT NULL COMMENT 'Tarikh & masa penyelenggaraan mula',
+  `maintenance_end_date` datetime DEFAULT NULL COMMENT 'Tarikh & masa penyelenggaraan tamat',
+  `maintenance_officer_id` int(10) unsigned DEFAULT NULL COMMENT 'Pegawai yang bertanggungjawab (users)',
+  `maintenance_message` varchar(500) DEFAULT NULL COMMENT 'Mesej dipaparkan kepada pengguna semasa penyelenggaraan',
+  `allow_superadmin` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Superadmin (ref_role_id 1) boleh akses',
+  `allow_admin` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Admin / Pentadbir (ref_role_id 2) boleh akses',
+  `allow_users` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Users / Pengguna (ref_role_id 3) boleh akses',
+  `allow_guest` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Guest / Tetamu (ref_role_id 4) boleh akses',
+  `allow_reviewer` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Reviewer / Penyemak (ref_role_id 5) boleh akses',
+  `allow_approver` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Approver / Pelulus (ref_role_id 6) boleh akses',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `maintenance_status_id` int(10) unsigned NOT NULL DEFAULT 2 COMMENT '1 = Penyelenggaraan Aktif, 2 = Penyelenggaraan Tidak Aktif (bertukar automatik kepada 2 apabila tarikh tamat berlalu)',
+  PRIMARY KEY (`maintenance_id`),
+  KEY `idx_maintenance_status` (`maintenance_status_id`),
+  KEY `idx_maintenance_dates` (`maintenance_start_date`,`maintenance_end_date`),
+  KEY `idx_maintenance_officer` (`maintenance_officer_id`),
+  KEY `idx_maintenance_created_by` (`created_by`),
+  KEY `idx_maintenance_updated_by` (`updated_by`),
+  CONSTRAINT `fk_maintenance_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_officer` FOREIGN KEY (`maintenance_officer_id`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_status` FOREIGN KEY (`maintenance_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_maintenance_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_maintenance_dates` CHECK (`maintenance_end_date` is null or `maintenance_start_date` is null or `maintenance_end_date` >= `maintenance_start_date`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `maintenance` (`maintenance_id`, `maintenance_start_date`, `maintenance_end_date`, `maintenance_officer_id`, `maintenance_message`, `allow_superadmin`, `allow_admin`, `allow_users`, `allow_guest`, `allow_reviewer`, `allow_approver`, `created_at`, `updated_at`, `created_by`, `updated_by`, `maintenance_status_id`) VALUES
+('1', NULL, NULL, NULL, NULL, '1', '0', '0', '0', '0', '0', '2026-11-20 18:14:53', '2026-11-20 18:14:53', '1', NULL, '2');
+
+-- ----------------------------
+-- Table: program_basic_info
+-- ----------------------------
+DROP TABLE IF EXISTS `program_basic_info`;
+CREATE TABLE `program_basic_info` (
+  `program_basic_info_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_reference_no` varchar(50) NOT NULL COMMENT 'No. rujukan program (dijana oleh sistem)',
+  `program_name` varchar(255) NOT NULL COMMENT 'Nama program / aktiviti',
+  `program_category` int(10) unsigned NOT NULL COMMENT 'ref_program_type',
+  `program_date` date NOT NULL,
+  `program_time_start` time NOT NULL,
+  `program_time_end` time NOT NULL,
+  `program_location` varchar(255) NOT NULL,
+  `program_division_responsibility` varchar(255) DEFAULT NULL COMMENT 'Bahagian / unit bertanggungjawab',
+  `program_officer_coordinator` varchar(150) DEFAULT NULL COMMENT 'Pegawai penyelaras',
+  `program_officer_executor` varchar(150) DEFAULT NULL COMMENT 'Pegawai pelaksana',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`program_basic_info_id`),
+  UNIQUE KEY `idx_program_basic_info_reference_no` (`program_reference_no`),
+  KEY `idx_program_basic_info_name` (`program_name`),
+  KEY `idx_program_basic_info_category` (`program_category`),
+  KEY `idx_program_basic_info_date` (`program_date`),
+  KEY `idx_program_basic_info_status` (`ref_status_id`),
+  KEY `idx_program_basic_info_created_by` (`created_by`),
+  KEY `idx_program_basic_info_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_basic_info_category` FOREIGN KEY (`program_category`) REFERENCES `ref_program_type` (`ref_program_type_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_basic_info_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_basic_info_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_basic_info_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=108 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_basic_info` (`program_basic_info_id`, `program_reference_no`, `program_name`, `program_category`, `program_date`, `program_time_start`, `program_time_end`, `program_location`, `program_division_responsibility`, `program_officer_coordinator`, `program_officer_executor`, `created_at`, `updated_at`, `created_by`, `updated_by`, `ref_status_id`) VALUES
+('1', 'JKAKS/PENDIDIKAN/2026/0001', 'program testing', '1', '2026-12-02', '09:00:00', '13:00:00', 'mbsa', 'unit promosi', 'test', 'test', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1', '1'),
+('52', 'JKAKS/PROMOSI/2026/0002', 'test', '3', '2026-12-05', '08:00:00', '15:00:00', 'teadada', 'unit promosi', 'dada', 'dada', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1', '1'),
+('53', 'JKAKS/LAIN-LAIN/2025/0001', 'Recycle Exchange', '7', '2025-01-11', '09:00:00', '17:00:00', 'Perkarangan Masjid Al Bakri, Kampung Bukit Naga, Seksyen 32', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('54', 'JKAKS/LAIN-LAIN/2025/0002', 'Recycle Exchange', '7', '2025-01-18', '09:00:00', '17:00:00', 'Pusat Kitar Semula Kabin, Surau Kariah Jalan Universiti, Seksyen 30', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('55', 'JKAKS/LAIN-LAIN/2025/0003', 'Recycle Exchange', '7', '2025-02-15', '09:00:00', '17:00:00', 'Dewan Teratai, Seksyen 19', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('56', 'JKAKS/LAIN-LAIN/2025/0004', 'Recycle Exchange', '7', '2025-02-27', '09:00:00', '17:00:00', 'Loading Bay, Wisma MBSA', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('57', 'JKAKS/LAIN-LAIN/2025/0005', 'Recycle Exchange', '7', '2025-05-08', '09:00:00', '17:00:00', 'Pusat Kitar Semula Seksyen U2', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('58', 'JKAKS/LAIN-LAIN/2025/0006', 'Recycle Exchange', '7', '2025-05-28', '09:00:00', '17:00:00', 'Loading Bay, Wisma MBSA', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('59', 'JKAKS/LAIN-LAIN/2025/0007', 'Recycle Exchange', '7', '2025-07-12', '09:00:00', '17:00:00', 'Pusat Kitar Semula Seksyen U13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('60', 'JKAKS/LAIN-LAIN/2025/0008', 'Recycle Exchange', '7', '2025-07-19', '09:00:00', '17:00:00', 'Pusat Kitar Semula Komuniti Seksyen 7', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('61', 'JKAKS/LAIN-LAIN/2025/0009', 'Recycle Exchange', '7', '2025-08-23', '09:00:00', '17:00:00', 'Pusat Ekonomi Kitaran Surau Al-Husna, Seksyen 20', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('62', 'JKAKS/LAIN-LAIN/2025/0010', 'Recycle Exchange', '7', '2025-09-27', '09:00:00', '17:00:00', 'Baitus Salam (WCD), Seksyen 30', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('63', 'JKAKS/LAIN-LAIN/2025/0011', 'Recycle Exchange', '7', '2025-10-11', '09:00:00', '17:00:00', 'Pusat Kitar Semula Seksyen U5', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('64', 'JKAKS/LAIN-LAIN/2025/0012', 'Recycle Exchange', '7', '2025-10-25', '09:00:00', '17:00:00', 'Elmina Lakeside Mall, Seksyen U16', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('65', 'JKAKS/LAIN-LAIN/2025/0013', 'Recycle Exchange', '7', '2025-11-22', '09:00:00', '17:00:00', 'Dewan Bunga Kemboja, Seksyen U11', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('66', 'JKAKS/LAIN-LAIN/2025/0014', 'Program Mini Karnival Kitar Semula Sisa Elektrik-Elektronik (E-Waste) & Pertukaran Memorandum Persefahaman (MoU) Program Kitar Semula Kerjasama MBSA – Nestle – KPT Recycle 2025', '7', '2025-02-15', '09:00:00', '17:00:00', 'Dewan Teratai, Seksyen 19', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('67', 'JKAKS/LAIN-LAIN/2025/0015', 'Bengkel Penyediaan Garis Panduan Pelupusan Sisa Pembinaan / Perobohan untuk Majlis Bandaraya Shah Alam (FGD)', '7', '2025-02-24', '09:00:00', '17:00:00', 'Hotel Grand Paragon, Johor Bahru', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('68', 'JKAKS/LAIN-LAIN/2025/0016', 'Focus Group Discussion Program Sekolah Lestari Shah Alam (SELESA)', '7', '2025-02-28', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('69', 'JKAKS/LAIN-LAIN/2025/0017', 'Program MySave Food @ Bazar Ramadan MBSA', '7', '2025-03-04', '09:00:00', '17:00:00', 'i- Tapak Bazaar Stadium Seksyen 13, ii- Tapak Bazaar Seksyen 17, iii- Tapak Bazaar Seksyen 19, iv- Tapak Bazaar Seksyen 28, v- Tapak Bazaar Seksyen U16', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('70', 'JKAKS/LAIN-LAIN/2025/0018', 'Majlis Pemakluman Bangunan Kompleks PKNS Sebagai Komuniti Bebas Plastik Sekali Guna 2025', '7', '2025-04-23', '09:00:00', '17:00:00', 'Kompleks PKNS', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('71', 'JKAKS/LAIN-LAIN/2025/0019', 'Hari Terbuka Pusat Kitar Semula Shah Alam', '7', '2025-05-08', '09:00:00', '17:00:00', 'Pusat Kitar Semula Seksyen U2', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('72', 'JKAKS/LAIN-LAIN/2025/0020', 'Taklimat Kitar Semula Komuniti (KIKOM)', '7', '2025-05-24', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('73', 'JKAKS/LAIN-LAIN/2025/0021', 'Taklimat Pertandingan Sekolah Lestari Shah Alam (SELESA)', '7', '2025-05-26', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('74', 'JKAKS/LAIN-LAIN/2025/0022', 'Taklimat Pengurangan Sisa dan Pameran EAR Bus', '7', '2025-06-10', '09:00:00', '17:00:00', 'KPJ PharmaServ Alliance', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('75', 'JKAKS/LAIN-LAIN/2025/0023', 'Hari Terbuka Pusat Kitar Semula Shah Alam', '7', '2025-07-12', '09:00:00', '17:00:00', 'Pusat Kitar Semula Seksyen U13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('76', 'JKAKS/LAIN-LAIN/2025/0024', 'Focus Group Discussion Pengurusan Sisa Makanan bagi Sekolah Menengah Berasrama di Shah Alam', '7', '2025-07-16', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('77', 'JKAKS/LAIN-LAIN/2025/0025', 'Taklimat Amalan Hijau dan Pameran EAR', '7', '2025-07-29', '09:00:00', '17:00:00', 'SJKT Ladang Midlands', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('78', 'JKAKS/LAIN-LAIN/2025/0026', 'Kursus Pengurusan Sisa Terjadual (E-Waste)', '7', '2025-07-31', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('79', 'JKAKS/LAIN-LAIN/2025/0027', 'Treasure Hunt dan Pameran EAR Program Booknic Kota Kemuning', '7', '2025-08-02', '09:00:00', '17:00:00', 'Gelanggang Bola Keranjang, Taman Tasik Kota Kemuning, Seksyen 31', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('80', 'JKAKS/LAIN-LAIN/2025/0028', 'Taklimat dan Pameran Pengurusan Sisa dan Amalan Hijau', '7', '2025-08-09', '09:00:00', '17:00:00', 'SMJKC Chung Hua, Seksyen 36', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('81', 'JKAKS/LAIN-LAIN/2025/0029', 'Retreat Duta Sifar Sisa Shah Alam 2025', '7', '2025-08-09', '09:00:00', '17:00:00', 'Eco Venture Park', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('82', 'JKAKS/LAIN-LAIN/2025/0030', 'Taklimat Pengurusan Sisa dan Pameran EAR Program Let’s Plogging', '7', '2025-08-16', '09:00:00', '17:00:00', 'Greenview Islamic International School, Seksyen U8', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('83', 'JKAKS/LAIN-LAIN/2025/0031', 'Kursus dan Latihan Kebersihan Tandas & Pameran EAR', '7', '2025-08-20', '09:00:00', '17:00:00', 'Dewan Bankuet, Wisma MBSA', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('84', 'JKAKS/LAIN-LAIN/2025/0032', 'Kursus Kompos & Majlis Lantikan Duta Sifar Sisa Politeknik Shah Alam dan Pameran EAR', '7', '2025-08-27', '09:00:00', '17:00:00', 'Politeknik Sultan Abdul Aziz Shah, Seksyen U1', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('85', 'JKAKS/LAIN-LAIN/2025/0033', 'Pameran EAR bagi Sambutan Hari Ozon Sedunia dan Majlis Pra-Pelancaran Sambutan Hari Alam Sekitar Negeri Selangor', '7', '2025-09-21', '09:00:00', '17:00:00', 'Taman Botani Shah Alam, Seksyen U11', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('86', 'JKAKS/LAIN-LAIN/2025/0034', 'Hari Cuci Malaysia Sempena Sambutan World Clean Up Day 2025', '7', '2025-09-27', '09:00:00', '17:00:00', 'Baitus Salam, Seksyen 30, Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('87', 'JKAKS/LAIN-LAIN/2025/0035', 'Perasmian Pusat Ekonomi Kitaran Seksyen U16', '7', '2025-10-01', '09:00:00', '17:00:00', 'Pusat Ekonomi Kitaran, Seksyen U16 Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('88', 'JKAKS/LAIN-LAIN/2025/0036', 'Shah Alam Urban Forum 2025 - Taklimat komuniti, taklimat circular ekonomi & taklimat rekayu, UPM', '7', '2025-10-14', '09:00:00', '17:00:00', 'MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('89', 'JKAKS/LAIN-LAIN/2025/0037', 'Karnival Alam Sekitar (KitarEnd Plastik)', '7', '2025-10-25', '09:00:00', '17:00:00', 'Elmina Lakeside, Seksyen U16', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('90', 'JKAKS/LAIN-LAIN/2025/0038', 'Program Garbage to Garden (G2G) komuniti 2025', '7', '2025-10-26', '09:00:00', '17:00:00', 'Kota Kemuning, Seksyen 31', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('91', 'JKAKS/LAIN-LAIN/2025/0039', 'Pameran EAR di Program Taklimat Kebersihan Kepada Pemilik Premis Makanan, Bengkel, Kedai Cuci Kereta Sekitar Setia Alam', '7', '2025-11-06', '09:00:00', '17:00:00', 'Dewan Sri Gading, Seksyen U13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('92', 'JKAKS/LAIN-LAIN/2025/0040', 'Pameran EAR Sempena Hari Kesihatan, Keselamatan, Sekuriti dan Alam Sekitar (Jemputan Worldwide Holdings Berhad)', '7', '2025-11-14', '09:00:00', '17:00:00', 'Mercu Worldwide, Persiaran Sukan, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('93', 'JKAKS/LAIN-LAIN/2025/0041', 'Karnival Mega Kitar Semula Shah Alam 2025', '7', '2025-11-22', '09:00:00', '17:00:00', 'Dewan Bunga Kemboja, Seksyen U1', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('94', 'JKAKS/LAIN-LAIN/2025/0042', 'Pameran EAR Sempena Hari Apresiasi Kesihatan Persekitaran 2025', '7', '2025-12-02', '09:00:00', '17:00:00', 'Dewan Bankuet 2, MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('95', 'JKAKS/LAIN-LAIN/2025/0043', 'Pameran EAR Sempena Majlis Anugerah Tandas Shah Alam & Sambutan Hari Tandas Peringkat Shah Alam', '7', '2025-12-09', '09:00:00', '17:00:00', 'Dewan Bankuet 2, MBSACC, Seksyen 13', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('96', 'JKAKS/LAIN-LAIN/2025/0044', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-01-12', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('97', 'JKAKS/LAIN-LAIN/2025/0045', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-02-09', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('98', 'JKAKS/LAIN-LAIN/2025/0046', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-05-11', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('99', 'JKAKS/LAIN-LAIN/2025/0047', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-06-15', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('100', 'JKAKS/LAIN-LAIN/2025/0048', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-07-13', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('101', 'JKAKS/LAIN-LAIN/2025/0049', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-08-10', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('102', 'JKAKS/LAIN-LAIN/2025/0050', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-09-14', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('103', 'JKAKS/LAIN-LAIN/2025/0051', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-11-09', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('104', 'JKAKS/LAIN-LAIN/2025/0052', 'Pameran EAR Bus Shah Alam Hari Tanpa Kenderaan 2025', '7', '2025-12-14', '09:00:00', '17:00:00', 'Dataran Kemerdekaan Shah Alam', NULL, NULL, NULL, '2026-12-03 09:40:06', '2026-12-03 09:42:01', '1', '1', '1'),
+('107', 'JKAKS/PENDIDIKAN/2026/0003', 'testing program countdown', '1', '2026-12-11', '10:00:00', '17:00:00', 'testing', 'testing', 'testgin', 'tegin', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1', '1');
+
+-- ----------------------------
+-- Table: program_management_info
+-- ----------------------------
+DROP TABLE IF EXISTS `program_management_info`;
+CREATE TABLE `program_management_info` (
+  `program_management_info_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` bigint(20) unsigned NOT NULL COMMENT 'program_basic_info',
+  `program_estimated_expenses` decimal(15,2) DEFAULT NULL COMMENT 'Anggaran perbelanjaan (RM)',
+  `program_source_of_allocation` varchar(255) DEFAULT NULL COMMENT 'Sumber peruntukan',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1 COMMENT 'ref_status',
+  PRIMARY KEY (`program_management_info_id`),
+  KEY `idx_program_management_info_program` (`program_basic_info_id`),
+  KEY `idx_program_management_info_status` (`ref_status_id`),
+  KEY `idx_program_management_info_created_by` (`created_by`),
+  KEY `idx_program_management_info_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_management_info_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_management_info_program` FOREIGN KEY (`program_basic_info_id`) REFERENCES `program_basic_info` (`program_basic_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_management_info_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_management_info_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_management_info` (`program_management_info_id`, `program_basic_info_id`, `program_estimated_expenses`, `program_source_of_allocation`, `created_at`, `updated_at`, `created_by`, `updated_by`, `ref_status_id`) VALUES
+('1', '1', '150000.00', 'mbpj', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1', '11'),
+('2', '52', '4500.00', '344', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1', '11'),
+('3', '107', '34000.00', 'res', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1', '11');
+
+-- ----------------------------
+-- Table: program_objective
+-- ----------------------------
+DROP TABLE IF EXISTS `program_objective`;
+CREATE TABLE `program_objective` (
+  `program_objective_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` bigint(20) unsigned NOT NULL COMMENT 'program_basic_info',
+  `program_objective_info` text NOT NULL COMMENT 'Objektif program',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`program_objective_id`),
+  KEY `idx_program_objective_program` (`program_basic_info_id`),
+  KEY `idx_program_objective_created_by` (`created_by`),
+  KEY `idx_program_objective_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_objective_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_objective_program` FOREIGN KEY (`program_basic_info_id`) REFERENCES `program_basic_info` (`program_basic_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_objective_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_objective` (`program_objective_id`, `program_basic_info_id`, `program_objective_info`, `created_at`, `updated_at`, `created_by`, `updated_by`) VALUES
+('1', '1', 'test', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('2', '1', 'test', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('3', '1', 'test', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('30', '52', 'dadada', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1'),
+('31', '107', 'test', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1');
+
+-- ----------------------------
+-- Table: program_partnership_agency
+-- ----------------------------
+DROP TABLE IF EXISTS `program_partnership_agency`;
+CREATE TABLE `program_partnership_agency` (
+  `program_partnership_agency_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` bigint(20) unsigned NOT NULL COMMENT 'program_basic_info',
+  `program_agency_name` varchar(255) NOT NULL COMMENT 'Nama agensi',
+  `program_strategic_partner` varchar(255) DEFAULT NULL COMMENT 'Rakan strategik',
+  `program_role_description` text DEFAULT NULL COMMENT 'Peranan',
+  `program_involvement` text DEFAULT NULL COMMENT 'Penglibatan',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`program_partnership_agency_id`),
+  KEY `idx_program_partnership_agency_program` (`program_basic_info_id`),
+  KEY `idx_program_partnership_agency_name` (`program_agency_name`),
+  KEY `idx_program_partnership_agency_created_by` (`created_by`),
+  KEY `idx_program_partnership_agency_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_partnership_agency_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_partnership_agency_program` FOREIGN KEY (`program_basic_info_id`) REFERENCES `program_basic_info` (`program_basic_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_partnership_agency_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_partnership_agency` (`program_partnership_agency_id`, `program_basic_info_id`, `program_agency_name`, `program_strategic_partner`, `program_role_description`, `program_involvement`, `created_at`, `updated_at`, `created_by`, `updated_by`) VALUES
+('1', '1', 'majlis rakyat malaysia', 'asics', 'taida', 'tiada', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('28', '52', 'dada', 'da', 'ada', 'ada', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1'),
+('29', '107', 'test', 'tes', 't', 'te', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1');
+
+-- ----------------------------
+-- Table: program_summary_planning
+-- ----------------------------
+DROP TABLE IF EXISTS `program_summary_planning`;
+CREATE TABLE `program_summary_planning` (
+  `program_summary_planning_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` bigint(20) unsigned NOT NULL COMMENT 'program_basic_info',
+  `program_synopsis` text DEFAULT NULL COMMENT 'Sinopsis / penerangan program',
+  `program_planning_activity` text DEFAULT NULL COMMENT 'Pengisian / aktiviti yang dirancang',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`program_summary_planning_id`),
+  KEY `idx_program_summary_planning_program` (`program_basic_info_id`),
+  KEY `idx_program_summary_planning_created_by` (`created_by`),
+  KEY `idx_program_summary_planning_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_summary_planning_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_summary_planning_program` FOREIGN KEY (`program_basic_info_id`) REFERENCES `program_basic_info` (`program_basic_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_summary_planning_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_summary_planning` (`program_summary_planning_id`, `program_basic_info_id`, `program_synopsis`, `program_planning_activity`, `created_at`, `updated_at`, `created_by`, `updated_by`) VALUES
+('1', '1', 'test sinopsis', 'dada', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('2', '1', 'test sinopsis', 'dada', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('3', '1', 'test sinopsis', 'da', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('30', '52', 'dada', 'dada', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1'),
+('31', '107', 'test sinopsis', 'dad', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1');
+
+-- ----------------------------
+-- Table: program_target_group
+-- ----------------------------
+DROP TABLE IF EXISTS `program_target_group`;
+CREATE TABLE `program_target_group` (
+  `program_target_group_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `program_basic_info_id` bigint(20) unsigned NOT NULL COMMENT 'program_basic_info',
+  `program_target_group` int(10) unsigned NOT NULL COMMENT 'ref_target_group',
+  `program_target_group_other` varchar(255) DEFAULT NULL COMMENT 'Teks jika pilih Lain-Lain',
+  `program_total_participant` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Jumlah peserta',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`program_target_group_id`),
+  KEY `idx_program_target_group_program` (`program_basic_info_id`),
+  KEY `idx_program_target_group_group` (`program_target_group`),
+  KEY `idx_program_target_group_created_by` (`created_by`),
+  KEY `idx_program_target_group_updated_by` (`updated_by`),
+  CONSTRAINT `fk_program_target_group_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_target_group_group` FOREIGN KEY (`program_target_group`) REFERENCES `ref_target_group` (`ref_target_group_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_target_group_program` FOREIGN KEY (`program_basic_info_id`) REFERENCES `program_basic_info` (`program_basic_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_program_target_group_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `program_target_group` (`program_target_group_id`, `program_basic_info_id`, `program_target_group`, `program_target_group_other`, `program_total_participant`, `created_at`, `updated_at`, `created_by`, `updated_by`) VALUES
+('1', '1', '1', NULL, '150', '2026-12-02 17:35:46', '2026-12-02 17:35:46', '1', '1'),
+('2', '52', '4', NULL, '560', '2026-12-02 18:14:02', '2026-12-02 18:14:02', '1', '1'),
+('3', '107', '1', NULL, '250', '2026-12-07 15:27:40', '2026-12-07 15:27:40', '1', '1');
+
+-- ----------------------------
+-- Table: public_holiday
+-- ----------------------------
+DROP TABLE IF EXISTS `public_holiday`;
+CREATE TABLE `public_holiday` (
+  `public_holiday_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `public_holiday_name` varchar(255) NOT NULL,
+  `public_holiday_start_date` date NOT NULL COMMENT 'Tarikh cuti mula',
+  `public_holiday_end_date` date NOT NULL COMMENT 'Tarikh cuti tamat (sama dengan tarikh mula jika sehari)',
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`public_holiday_id`),
+  UNIQUE KEY `uq_public_holiday_date_name` (`public_holiday_start_date`,`public_holiday_name`),
+  KEY `idx_public_holiday_dates` (`public_holiday_start_date`,`public_holiday_end_date`),
+  KEY `idx_public_holiday_status` (`ref_status_id`),
+  KEY `idx_public_holiday_created_by` (`created_by`),
+  KEY `idx_public_holiday_updated_by` (`updated_by`),
+  CONSTRAINT `fk_public_holiday_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_public_holiday_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_public_holiday_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_public_holiday_dates` CHECK (`public_holiday_end_date` >= `public_holiday_start_date`)
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `public_holiday` (`public_holiday_id`, `public_holiday_name`, `public_holiday_start_date`, `public_holiday_end_date`, `ref_status_id`, `created_at`, `updated_at`, `created_by`, `updated_by`) VALUES
+('32', 'Sambutan Hari Krismas', '2026-12-25', '2026-12-25', '1', '2026-12-08 09:46:13', '2026-12-08 11:42:30', '1', '1');
+
+-- ----------------------------
+-- Table: ref_announcement_type
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_announcement_type`;
+CREATE TABLE `ref_announcement_type` (
+  `ref_announcement_type_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_announcement_type_code` varchar(50) NOT NULL,
+  `ref_announcement_type_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_announcement_type_id`),
+  UNIQUE KEY `idx_ref_announcement_type_code` (`ref_announcement_type_code`),
+  KEY `idx_ref_announcement_type_description` (`ref_announcement_type_description`),
+  KEY `idx_ref_announcement_type_status` (`ref_status_id`),
+  KEY `idx_ref_announcement_type_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_announcement_type_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_announcement_type` (`ref_announcement_type_id`, `ref_announcement_type_code`, `ref_announcement_type_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'GENERAL', 'Umum', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_branch
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_branch`;
+CREATE TABLE `ref_branch` (
+  `ref_branch_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_branch_code` varchar(50) NOT NULL,
+  `ref_branch_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_branch_id`),
+  UNIQUE KEY `idx_ref_branch_code` (`ref_branch_code`),
+  KEY `idx_ref_branch_description` (`ref_branch_description`),
+  KEY `idx_ref_branch_status` (`ref_status_id`),
+  KEY `idx_ref_branch_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_branch_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_branch` (`ref_branch_id`, `ref_branch_code`, `ref_branch_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'PCSB', 'Pejabat Cawangan Sungai Buloh', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'PCKK', 'Pejabat Cawangan Kota Kemuning', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'PCSA', 'Pejabat Cawangan Setia Alam', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('8', 'HQ', 'Ibu Pejabat Majlis Bandaraya Shah Alam', '2026-12-02 12:26:35', '1', '2026-12-02 12:26:35', '1', '1');
+
+-- ----------------------------
+-- Table: ref_department
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_department`;
+CREATE TABLE `ref_department` (
+  `ref_department_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_department_code` varchar(50) NOT NULL,
+  `ref_department_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_department_id`),
+  UNIQUE KEY `idx_ref_department_code` (`ref_department_code`),
+  KEY `idx_ref_department_description` (`ref_department_description`),
+  KEY `idx_ref_department_status` (`ref_status_id`),
+  KEY `idx_ref_department_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_department_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=60 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_department` (`ref_department_id`, `ref_department_code`, `ref_department_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'PDB', 'Pejabat Datuk Bandar', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'PTDB', 'Pejabat Timbalan Datuk Bandar', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'JKP', 'Jabatan Khidmat Pengurusan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'JKW', 'Jabatan Kewangan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('5', 'JPPH', 'Jabatan Penilaian Dan Pengurusan Harta', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('6', 'JKT', 'Jabatan Kejuruteraan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('7', 'JPR', 'Jabatan Perancangan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('8', 'JLS', 'Jabatan Landskap', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('9', 'JPL', 'Jabatan Pelesenan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('10', 'JKPS', 'Jabatan Kesihatan Persekitaran', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('11', 'JBG', 'Jabatan Bangunan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('12', 'JPK', 'Jabatan Pembangunan Komuniti', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('13', 'JPKU', 'Jabatan Penguatkuasaan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('14', 'JKAKS', 'Jabatan Kebersihan Awam & Kelestarian Sisa', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('15', 'JDTM', 'Jabatan Digital & Teknologi Maklumat', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('16', 'JKPA', 'Jabatan Korporat & Perhubungan Awam', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('17', 'JPU', 'Jabatan Perundangan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('18', 'JKUB', 'Jabatan Kontrak & Ukur Bahan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('19', 'JPB', 'Jabatan Pengangkutan Bandar', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_division
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_division`;
+CREATE TABLE `ref_division` (
+  `ref_division_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_division_code` varchar(50) NOT NULL,
+  `ref_division_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_division_id`),
+  UNIQUE KEY `idx_ref_division_code` (`ref_division_code`),
+  KEY `idx_ref_division_description` (`ref_division_description`),
+  KEY `idx_ref_division_status` (`ref_status_id`),
+  KEY `idx_ref_division_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_division_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_division` (`ref_division_id`, `ref_division_code`, `ref_division_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'BAD', 'Bahagian Audit Dalam', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'COB', 'Bahagian Pesuruhjaya Bangunan (COB)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'OSC', 'Bahagian Pusat Setempat (OSC)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'INTEGRITI', 'Bahagian Integriti', '2026-11-20 18:11:45', '1', '2026-12-02 12:26:15', '1', '1'),
+('10', 'BI', 'Bahagian Integriti', '2026-12-02 17:33:02', '1', '2026-12-02 17:33:02', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_file_type
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_file_type`;
+CREATE TABLE `ref_file_type` (
+  `ref_file_type_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_file_type_code` varchar(50) NOT NULL,
+  `ref_file_type_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_file_type_id`),
+  UNIQUE KEY `idx_ref_file_type_code` (`ref_file_type_code`),
+  KEY `idx_ref_file_type_description` (`ref_file_type_description`),
+  KEY `idx_ref_file_type_status` (`ref_status_id`),
+  KEY `idx_ref_file_type_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_file_type_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_file_type` (`ref_file_type_id`, `ref_file_type_code`, `ref_file_type_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'PDF', 'Portable Document Format (.pdf)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'DOCX', 'Microsoft Word Document (.docx)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'XLSX', 'Microsoft Excel Spreadsheet (.xlsx)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'JPG', 'JPEG Image (.jpg)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('5', 'PNG', 'Portable Network Graphics (.png)', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_helpdesk_type
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_helpdesk_type`;
+CREATE TABLE `ref_helpdesk_type` (
+  `ref_helpdesk_type_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_helpdesk_type_code` varchar(50) NOT NULL,
+  `ref_helpdesk_type_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_helpdesk_type_id`),
+  UNIQUE KEY `idx_ref_helpdesk_type_code` (`ref_helpdesk_type_code`),
+  KEY `idx_ref_helpdesk_type_description` (`ref_helpdesk_type_description`),
+  KEY `idx_ref_helpdesk_type_status` (`ref_status_id`),
+  KEY `idx_ref_helpdesk_type_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_helpdesk_type_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_helpdesk_type` (`ref_helpdesk_type_id`, `ref_helpdesk_type_code`, `ref_helpdesk_type_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'SYSTEM', 'Sistem', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_no_counters
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_no_counters`;
+CREATE TABLE `ref_no_counters` (
+  `prefix` varchar(30) NOT NULL COMMENT 'Contoh: ISISA/HD',
+  `year` smallint(5) unsigned NOT NULL,
+  `last_no` int(10) unsigned NOT NULL DEFAULT 0,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`prefix`,`year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_no_counters` (`prefix`, `year`, `last_no`, `updated_at`) VALUES
+('ISISA/PROG', '2025', '52', '2026-12-03 09:40:06'),
+('ISISA/PROG', '2026', '3', '2026-12-07 15:27:40');
+
+-- ----------------------------
+-- Table: ref_program_type
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_program_type`;
+CREATE TABLE `ref_program_type` (
+  `ref_program_type_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_program_type_code` varchar(50) NOT NULL,
+  `ref_program_type_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_program_type_id`),
+  UNIQUE KEY `idx_ref_program_type_code` (`ref_program_type_code`),
+  KEY `idx_ref_program_type_description` (`ref_program_type_description`),
+  KEY `idx_ref_program_type_status` (`ref_status_id`),
+  KEY `idx_ref_program_type_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_program_type_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_program_type` (`ref_program_type_id`, `ref_program_type_code`, `ref_program_type_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'EDUCATION', 'Pendidikan', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('2', 'AWARENESS', 'Kesedaran', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('3', 'PROMOTION', 'Promosi', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('4', 'RECYCLING', 'Kitar Semula', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('5', 'CLEANLINESS', 'Kebersihan', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('6', 'SUSTAINABILITY', 'Kelestarian', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1'),
+('7', 'OTHERS', 'Lain-Lain', '2026-11-25 11:15:19', '1', '2026-11-25 11:15:19', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_role
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_role`;
+CREATE TABLE `ref_role` (
+  `ref_role_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_role_code` varchar(50) NOT NULL,
+  `ref_role_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_role_id`),
+  UNIQUE KEY `idx_ref_role_code` (`ref_role_code`),
+  KEY `idx_ref_role_description` (`ref_role_description`),
+  KEY `idx_ref_role_status` (`ref_status_id`),
+  KEY `idx_ref_role_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_role_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_role` (`ref_role_id`, `ref_role_code`, `ref_role_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'SUPERADMIN', 'Superadmin', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1'),
+('2', 'ADMIN', 'Pentadbir', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1'),
+('3', 'USERS', 'Pengguna', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1'),
+('4', 'GUEST', 'Tetamu', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1'),
+('5', 'REVIEWER', 'Penyemak', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1'),
+('6', 'APPROVER', 'Pelulus', '2026-11-20 18:11:44', '1', '2026-11-20 18:11:44', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_role_type
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_role_type`;
+CREATE TABLE `ref_role_type` (
+  `ref_role_type_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_role_type_code` varchar(50) NOT NULL,
+  `ref_role_type_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_role_type_id`),
+  UNIQUE KEY `idx_ref_role_type_code` (`ref_role_type_code`),
+  KEY `idx_ref_role_type_description` (`ref_role_type_description`),
+  KEY `idx_ref_role_type_status` (`ref_status_id`),
+  KEY `idx_ref_role_type_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_role_type_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_role_type` (`ref_role_type_id`, `ref_role_type_code`, `ref_role_type_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'DIRECTOR', 'Pengarah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'DEPUTY_DIRECTOR', 'Timbalan Pengarah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'ASSISTANT_DIRECTOR', 'Penolong Pengarah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'OFFICER', 'Pegawai', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('5', 'ASSISTANT_OFFICER', 'Penolong Pegawai', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('6', 'ADMINISTRATIVE_ASSISTANT', 'Pembantu Tadbir', '2026-11-20 18:11:45', '1', '2026-12-08 11:53:49', '1', '1'),
+('7', 'CONTRACTOR', 'Kontraktor', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_section
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_section`;
+CREATE TABLE `ref_section` (
+  `ref_section_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_department_id` int(10) unsigned NOT NULL,
+  `ref_section_code` varchar(50) NOT NULL,
+  `ref_section_name` varchar(255) NOT NULL COMMENT 'Nama seksyen',
+  `ref_unit_name` varchar(255) DEFAULT NULL COMMENT 'Nama unit (pilihan)',
+  `ref_section_description` varchar(300) DEFAULT NULL COMMENT 'Keterangan seksyen (textarea popup Tambah Seksyen)',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_section_id`),
+  UNIQUE KEY `idx_ref_section_code` (`ref_section_code`),
+  KEY `idx_ref_section_department` (`ref_department_id`),
+  KEY `idx_ref_section_status` (`ref_status_id`),
+  KEY `idx_ref_section_created_by` (`created_by`),
+  KEY `idx_ref_section_name` (`ref_section_name`),
+  KEY `idx_ref_section_unit` (`ref_unit_name`),
+  CONSTRAINT `fk_ref_section_department` FOREIGN KEY (`ref_department_id`) REFERENCES `ref_department` (`ref_department_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_ref_section_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_section` (`ref_section_id`, `ref_department_id`, `ref_section_code`, `ref_section_name`, `ref_unit_name`, `ref_section_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', '3', 'JKP-PT-01', 'SEKSYEN PENTADBIRAN', 'UNIT PENTADBIRAN AM DAN UNIT PENGURUSAN PEJABAT', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('2', '3', 'JKP-PT-02', 'SEKSYEN PENTADBIRAN', 'UNIT PEROLEHAN', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('3', '3', 'JKP-PT-03', 'SEKSYEN PENTADBIRAN', 'UNIT PENGURUSAN ASET ALIH, ASET TAK ALIH DAN STOR', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('4', '3', 'JKP-PT-04', 'SEKSYEN PENTADBIRAN', 'UNIT PENGURUSAN FASILITI WISMA MBSA DAN UNIT KESELAMATAN BANGUNAN DAN BENCANA', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('5', '3', 'JKP-PT-05', 'SEKSYEN PENTADBIRAN', 'UNIT KESELAMATAN DAN KESIHATAN PEKERJA', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('6', '3', 'JKP-KU-01', 'SEKSYEN KEURUSETIAAN', 'UNIT URUSETIA MESYUARAT', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('7', '3', 'JKP-KU-02', 'SEKSYEN KEURUSETIAAN', 'UNIT PENGURUSAN TIMBALAN SETIAUSAHA', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('8', '3', 'JKP-SM-01', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT PERJAWATAN DAN KENAIKAN PANGKAT', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('9', '3', 'JKP-SM-02', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT PERKHIDMATAN', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('10', '3', 'JKP-SM-03', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT HRMIS', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('11', '3', 'JKP-SM-04', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT KEMUDAHAN DAN KEBAJIKAN', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('12', '3', 'JKP-SM-05', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT PSIKOLOGI', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1'),
+('13', '3', 'JKP-SM-06', 'SEKSYEN SUMBER MANUSIA DAN PEMBANGUNAN KOMPETENSI', 'UNIT LATIHAN DAN KOMPETENSI', NULL, '2026-12-08 12:01:51', '1', '2026-12-08 12:01:51', '1', '1');
+
+-- ----------------------------
+-- Table: ref_severity
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_severity`;
+CREATE TABLE `ref_severity` (
+  `ref_severity_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_severity_code` varchar(50) NOT NULL,
+  `ref_severity_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_severity_id`),
+  UNIQUE KEY `idx_ref_severity_code` (`ref_severity_code`),
+  KEY `idx_ref_severity_description` (`ref_severity_description`),
+  KEY `idx_ref_severity_status` (`ref_status_id`),
+  KEY `idx_ref_severity_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_severity_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_severity` (`ref_severity_id`, `ref_severity_code`, `ref_severity_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'LOW', 'Rendah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'MEDIUM', 'Sederhana', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'HIGH', 'Tinggi', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'CRITICAL', 'Kritikal', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_states
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_states`;
+CREATE TABLE `ref_states` (
+  `ref_state_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_state_code` varchar(50) NOT NULL,
+  `ref_state_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_state_id`),
+  UNIQUE KEY `idx_ref_state_code` (`ref_state_code`),
+  KEY `idx_ref_state_description` (`ref_state_description`),
+  KEY `idx_ref_state_status` (`ref_status_id`),
+  KEY `idx_ref_state_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_state_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_states` (`ref_state_id`, `ref_state_code`, `ref_state_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'JHR', 'Johor', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('2', 'KDH', 'Kedah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('3', 'KTN', 'Kelantan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('4', 'MLK', 'Melaka', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('5', 'NSN', 'Negeri Sembilan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('6', 'PHG', 'Pahang', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('7', 'PRK', 'Perak', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('8', 'PLS', 'Perlis', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('9', 'PNG', 'Pulau Pinang', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('10', 'SGR', 'Selangor', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('11', 'TRG', 'Terengganu', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('12', 'KUL', 'Wilayah Persekutuan Kuala Lumpur', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('13', 'PJY', 'Wilayah Persekutuan Putrajaya', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('14', 'SBH', 'Sabah', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('15', 'SWK', 'Sarawak', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1'),
+('16', 'LBN', 'Wilayah Persekutuan Labuan', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+-- ----------------------------
+-- Table: ref_status
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_status`;
+CREATE TABLE `ref_status` (
+  `ref_status_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_status_code` varchar(50) NOT NULL,
+  `ref_status_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`ref_status_id`),
+  UNIQUE KEY `idx_ref_status_code` (`ref_status_code`),
+  KEY `idx_ref_status_description` (`ref_status_description`)
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_status` (`ref_status_id`, `ref_status_code`, `ref_status_description`, `created_at`, `updated_at`) VALUES
+('1', 'ACTIVE', 'Aktif', '2026-11-20 18:11:44', '2026-11-20 18:22:43'),
+('2', 'NOT_ACTIVE', 'Tidak Aktif', '2026-11-20 18:11:44', '2026-11-20 18:22:43'),
+('3', 'SUCCESS', 'Berjaya', '2026-11-20 18:11:44', '2026-11-20 18:22:43'),
+('4', 'FAILED', 'Gagal', '2026-11-20 18:11:44', '2026-11-20 18:22:43'),
+('5', 'LOCKED', 'Dikunci', '2026-11-20 18:11:44', '2026-11-20 18:22:43'),
+('6', 'TICKET_OPEN', 'Dibuka', '2026-11-20 18:11:44', '2026-11-20 18:11:44'),
+('7', 'TICKET_IN_PROGRESS', 'Dalam Tindakan', '2026-11-20 18:11:44', '2026-11-20 18:11:44'),
+('8', 'TICKET_ON_HOLD', 'Ditangguhkan', '2026-11-20 18:11:44', '2026-11-20 18:11:44'),
+('9', 'TICKET_TRANSFERRED', 'Dipindahkan', '2026-11-20 18:11:44', '2026-11-20 18:11:44'),
+('10', 'TICKET_CLOSED', 'Ditutup', '2026-11-20 18:11:44', '2026-11-20 18:11:44'),
+('11', 'IN_PROGRESS', 'Dalam Proses', '2026-12-02 16:55:55', '2026-12-02 16:55:55'),
+('12', 'APPROVED', 'Diluluskan', '2026-12-02 16:55:55', '2026-12-02 16:55:55'),
+('13', 'NOT_APPROVED', 'Tidak Diluluskan', '2026-12-02 16:55:55', '2026-12-02 16:55:55');
+
+-- ----------------------------
+-- Table: ref_target_group
+-- ----------------------------
+DROP TABLE IF EXISTS `ref_target_group`;
+CREATE TABLE `ref_target_group` (
+  `ref_target_group_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `ref_target_group_code` varchar(50) NOT NULL,
+  `ref_target_group_description` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`ref_target_group_id`),
+  UNIQUE KEY `idx_ref_target_group_code` (`ref_target_group_code`),
+  KEY `idx_ref_target_group_description` (`ref_target_group_description`),
+  KEY `idx_ref_target_group_status` (`ref_status_id`),
+  KEY `idx_ref_target_group_created_by` (`created_by`),
+  CONSTRAINT `fk_ref_target_group_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ref_target_group` (`ref_target_group_id`, `ref_target_group_code`, `ref_target_group_description`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', 'COMMUNITY', 'Komuniti', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1'),
+('2', 'STUDENT', 'Pelajar', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1'),
+('3', 'GOVERNMENT_AGENCY', 'Agensi Kerajaan', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1'),
+('4', 'PRIVATE', 'Swasta', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1'),
+('5', 'NGO', 'NGO', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1'),
+('6', 'OTHERS', 'Lain-Lain', '2026-11-25 11:15:26', '1', '2026-11-25 11:15:26', NULL, '1');
+
+-- ----------------------------
+-- Table: sessions
+-- ----------------------------
+DROP TABLE IF EXISTS `sessions`;
+CREATE TABLE `sessions` (
+  `session_id` varchar(255) NOT NULL,
+  `user_id` int(10) unsigned DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `payload` longtext NOT NULL,
+  `last_activity` int(10) unsigned NOT NULL,
+  `expires_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`session_id`),
+  KEY `idx_sessions_user_id` (`user_id`),
+  KEY `idx_sessions_last_activity` (`last_activity`),
+  KEY `idx_sessions_expires_at` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------
+-- Table: system_info
+-- ----------------------------
+DROP TABLE IF EXISTS `system_info`;
+CREATE TABLE `system_info` (
+  `system_info_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `system_name` varchar(150) NOT NULL,
+  `system_short_name` varchar(50) DEFAULT NULL,
+  `system_version` varchar(20) NOT NULL DEFAULT '1.0.0',
+  `organization_name` varchar(255) NOT NULL,
+  `system_department` int(10) unsigned DEFAULT NULL,
+  `support_email` varchar(150) DEFAULT NULL,
+  `support_phone` varchar(50) DEFAULT NULL,
+  `logo_path` varchar(255) DEFAULT NULL,
+  `agency_logo_path` varchar(255) DEFAULT NULL,
+  `copyright_text` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`system_info_id`),
+  KEY `idx_system_info_department` (`system_department`),
+  KEY `idx_system_info_created_by` (`created_by`),
+  CONSTRAINT `fk_system_info_department` FOREIGN KEY (`system_department`) REFERENCES `ref_department` (`ref_department_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ----------------------------
+-- Table: users
+-- ----------------------------
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
+  `users_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `myID` varchar(20) NOT NULL COMMENT 'IC Number (contoh: 900101105544)',
+  `fullname` varchar(255) NOT NULL,
+  `dob` date DEFAULT NULL COMMENT 'Tarikh lahir diekstrak daripada myID',
+  `age` tinyint(3) unsigned DEFAULT NULL COMMENT 'Umur dikira secara automatik',
+  `ref_role_id` int(10) unsigned NOT NULL,
+  `ref_role_type_id` int(10) unsigned DEFAULT NULL,
+  `ref_department_id` int(10) unsigned DEFAULT NULL,
+  `ref_branch_id` int(10) unsigned DEFAULT NULL,
+  `ref_division_id` int(10) unsigned DEFAULT NULL,
+  `ref_section_id` int(10) unsigned DEFAULT NULL,
+  `position` varchar(150) DEFAULT NULL COMMENT 'Jawatan pengguna (contoh: Pegawai Kesihatan Persekitaran)',
+  `phone_number` varchar(20) DEFAULT NULL,
+  `office_extension` varchar(20) DEFAULT NULL COMMENT 'Sambungan telefon pejabat',
+  `email` varchar(150) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(10) unsigned DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(10) unsigned DEFAULT NULL,
+  `ref_status_id` int(10) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`users_id`),
+  UNIQUE KEY `idx_users_myID` (`myID`),
+  UNIQUE KEY `idx_users_email` (`email`),
+  KEY `idx_users_fullname` (`fullname`),
+  KEY `idx_users_role` (`ref_role_id`),
+  KEY `idx_users_role_type` (`ref_role_type_id`),
+  KEY `idx_users_department` (`ref_department_id`),
+  KEY `idx_users_branch` (`ref_branch_id`),
+  KEY `idx_users_division` (`ref_division_id`),
+  KEY `idx_users_section` (`ref_section_id`),
+  KEY `idx_users_status` (`ref_status_id`),
+  KEY `idx_users_created_by` (`created_by`),
+  CONSTRAINT `fk_users_branch` FOREIGN KEY (`ref_branch_id`) REFERENCES `ref_branch` (`ref_branch_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_department` FOREIGN KEY (`ref_department_id`) REFERENCES `ref_department` (`ref_department_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_division` FOREIGN KEY (`ref_division_id`) REFERENCES `ref_division` (`ref_division_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_role` FOREIGN KEY (`ref_role_id`) REFERENCES `ref_role` (`ref_role_id`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_role_type` FOREIGN KEY (`ref_role_type_id`) REFERENCES `ref_role_type` (`ref_role_type_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_section` FOREIGN KEY (`ref_section_id`) REFERENCES `ref_section` (`ref_section_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_users_status` FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `users` (`users_id`, `myID`, `fullname`, `dob`, `age`, `ref_role_id`, `ref_role_type_id`, `ref_department_id`, `ref_branch_id`, `ref_division_id`, `ref_section_id`, `position`, `phone_number`, `office_extension`, `email`, `password`, `created_at`, `created_by`, `updated_at`, `updated_by`, `ref_status_id`) VALUES
+('1', '010605100717', 'Superadmin ISISA', '2001-01-01', '25', '1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'superadmin@isisa.local', '$2y$10$D9Yb1dJ05naDgW65UbM2JutYI75N0pCxYQxtFBCzmszHPUEutHBI.', '2026-11-20 18:11:45', '1', '2026-11-20 18:11:45', NULL, '1');
+
+SET FOREIGN_KEY_CHECKS = 1;

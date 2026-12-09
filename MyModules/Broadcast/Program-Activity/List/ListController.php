@@ -6,7 +6,7 @@ declare(strict_types=1);
  *
  * List.php calls handleProgramList() once. The function returns the programs of one page,
  * the numbers for the statistic cards, the pagination and the filter choices.
- * Search / filter / page come from the URL (?q=...&status=...&page=...), so everything is
+ * Search / filter / page come from the URL (?q=...&category=...&status=...&page=...), so everything is
  * done on the server.
  *
  * Who may see a program: a normal user sees only the programs he / she registered,
@@ -72,8 +72,10 @@ if (!function_exists('handleProgramList')) {
      *   stats: array{total:int,in_progress:int,not_approved:int,approved:int,expenses:float},
      *   page: array<string,mixed>,
      *   statusOptions: array<int,array<string,mixed>>,
+     *   categoryOptions: array<int,array<string,mixed>>,
      *   q: string,
-     *   status: int
+     *   status: int,
+     *   category: int
      * }
      */
     function handleProgramList(): array
@@ -89,16 +91,25 @@ if (!function_exists('handleProgramList')) {
             $status = 0;
         }
 
-        $page = paginate(ProgramListModel::count($q, $status, $scope), currentPage(), PROGRAM_LIST_PER_PAGE);
-        $rows = ProgramListModel::search($q, $status, $scope, $page['per_page'], $page['offset']);
+        // Only a category that exists is a valid filter
+        $categories = ProgramListModel::categoryOptions();
+        $category   = toInt($_GET['category'] ?? 0);
+        if (!in_array($category, array_map('intval', array_column($categories, 'ref_program_type_id')), true)) {
+            $category = 0;
+        }
+
+        $page = paginate(ProgramListModel::count($q, $status, $scope, $category), currentPage(), PROGRAM_LIST_PER_PAGE);
+        $rows = ProgramListModel::search($q, $status, $scope, $page['per_page'], $page['offset'], $category);
 
         return [
             'rows'          => array_map('programListRow', $rows),
             'stats'         => ProgramListModel::stats($scope),
             'page'          => $page,
             'statusOptions' => ProgramListModel::statusOptions(),
+            'categoryOptions' => $categories,
             'q'             => $q,
             'status'        => $status,
+            'category'      => $category,
         ];
     }
 }

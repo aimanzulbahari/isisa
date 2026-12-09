@@ -9,6 +9,16 @@ require_once dirname(__DIR__, 3) . '/core/config/bootstrap.php';
 require_once PUBLIC_PATH . '/library/font-library.php';
 require_once PUBLIC_PATH . '/library/css-library.php';
 require_once PUBLIC_PATH . '/library/js-library.php';
+
+// Page logic (see ProgramActivityController.php)
+require_once __DIR__ . '/ProgramActivityController.php';
+$view = handleProgramDashboard();
+$stats = $view['stats'];
+
+// Attribute of a chart canvas: the data as JSON, or "data-empty" (shows "Tiada data")
+$chartAttr = static fn (?array $chart): string => $chart === null
+    ? 'data-empty'
+    : 'data-chart="' . e((string) json_encode($chart, JSON_UNESCAPED_UNICODE)) . '"';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -58,7 +68,6 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                 </section>
 
                 <!-- Kad Statistik (Grid: 4 lajur desktop, 2 lajur tablet, 1 lajur mobile) -->
-                <!-- PHP: Gantikan nilai statistik contoh di bawah dengan data pangkalan data menggunakan htmlspecialchars() -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik Program">
                     <div class="col-12 col-sm-6 col-xl-3 animate-in delay-1">
                         <div class="isisa-card stat-card d-flex flex-column justify-content-between">
@@ -68,7 +77,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">0</div>
+                                <div class="stat-value tabular-nums mb-1"><?= e(number_format($stats['total'])) ?></div>
                                 <div class="stat-label">Jumlah Program</div>
                             </div>
                         </div>
@@ -81,7 +90,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">0</div>
+                                <div class="stat-value tabular-nums mb-1"><?= e(number_format($stats['upcoming'])) ?></div>
                                 <div class="stat-label">Program Akan Datang</div>
                             </div>
                         </div>
@@ -94,7 +103,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">0</div>
+                                <div class="stat-value tabular-nums mb-1"><?= e(number_format($stats['finished'])) ?></div>
                                 <div class="stat-label">Program Selesai</div>
                             </div>
                         </div>
@@ -107,26 +116,32 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                                 </div>
                             </div>
                             <div>
-                                <div class="stat-value tabular-nums mb-1">0</div>
+                                <div class="stat-value tabular-nums mb-1"><?= e(number_format($stats['participants'])) ?></div>
                                 <div class="stat-label">Jumlah Penyertaan</div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- Kalendar Program & Aktiviti (FullCalendar, UI sahaja: data contoh dalam program-calendar.js) -->
+                <!-- Kalendar Program & Aktiviti (FullCalendar, lihat program-calendar.js) -->
                 <section class="row g-3 g-lg-4" aria-label="Kalendar Program Dan Aktiviti">
                     <div class="col-12 col-xl-8 animate-in delay-2">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="mb-3">
-                                <h3 class="h6 fw-semibold mb-1">Kalendar Program</h3>
-                                <p class="text-muted small mb-0">Paparan bulan, minggu dan senarai bagi program serta aktiviti</p>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div>
+                                    <h3 class="h6 fw-semibold mb-1">Kalendar Program</h3>
+                                    <p class="text-muted small mb-0">Paparan bulan, minggu dan senarai bagi program serta aktiviti</p>
+                                </div>
+                                <!-- Petunjuk warna: sama dengan PROGRAM_COLOR dan HOLIDAY_COLOR dalam program-calendar.js -->
+                                <ul class="list-inline small mb-0" aria-label="Petunjuk warna kalendar">
+                                    <li class="list-inline-item"><i class="bi bi-circle-fill me-1" style="color: #386641; font-size: 10px;" aria-hidden="true"></i>Program</li>
+                                    <li class="list-inline-item"><i class="bi bi-circle-fill me-1" style="color: #c93b3b; font-size: 10px;" aria-hidden="true"></i>Cuti Umum</li>
+                                </ul>
                             </div>
 
-                            <!-- PHP: Gantikan data contoh dengan rekod program daripada pangkalan data -->
                             <!-- Pembungkus meregang sehingga ke bawah kad; kalendar mengisi ruang ini -->
                             <div class="program-calendar-wrap">
-                                <div id="programCalendar" class="program-calendar" aria-label="Kalendar Program Dan Aktiviti"></div>
+                                <div id="programCalendar" class="program-calendar" aria-label="Kalendar Program Dan Aktiviti" data-events="<?= e((string) json_encode($view['events'], JSON_UNESCAPED_UNICODE)) ?>"></div>
                             </div>
                         </div>
                     </div>
@@ -168,7 +183,7 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                             </nav>
                         </div>
 
-                        <!-- Kad Kiraan Detik: program seterusnya (diisi oleh program-calendar.js, UI sahaja) -->
+                        <!-- Kad Kiraan Detik: program seterusnya (diisi oleh program-calendar.js) -->
                         <div class="isisa-card p-3 p-md-4 countdown-card" id="programCountdown">
                             <div class="mb-3">
                                 <h3 class="h6 fw-semibold mb-1">Program Seterusnya</h3>
@@ -195,10 +210,10 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
                                 <h3 class="h6 fw-semibold mb-1">Kategori Program</h3>
-                                <p class="text-muted small mb-0">Lima kategori dengan permohonan terbanyak</p>
+                                <p class="text-muted small mb-0">Lima kategori dengan program terbanyak</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaHorizontalBar" data-empty aria-label="Carta Bar Mendatar Jenis Permohonan" role="img"></canvas>
+                                <canvas id="isisaHorizontalBar" <?= $chartAttr($view['charts']['category']) ?> aria-label="Carta Bar Mendatar Kategori Program" role="img"></canvas>
                             </div>
                         </div>
                     </div>
@@ -206,10 +221,10 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
                                 <h3 class="h6 fw-semibold mb-1">Kumpulan Sasaran</h3>
-                                <p class="text-muted small mb-0">Bilangan aduan awam bagi setiap zon (polar area)</p>
+                                <p class="text-muted small mb-0">Jumlah peserta mengikut kumpulan sasaran</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaPolarArea" data-empty aria-label="Carta Polar Area Aduan Mengikut Zon" role="img"></canvas>
+                                <canvas id="isisaPolarArea" <?= $chartAttr($view['charts']['target']) ?> aria-label="Carta Polar Area Peserta Mengikut Kumpulan Sasaran" role="img"></canvas>
                             </div>
                         </div>
                     </div>
@@ -217,10 +232,10 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
                                 <h3 class="h6 fw-semibold mb-1">Jumlah Peserta</h3>
-                                <p class="text-muted small mb-0">Perbandingan skor prestasi 2025 dan 2026 (radar)</p>
+                                <p class="text-muted small mb-0">Peserta mengikut bulan, <?= e((int) date('Y') - 1) ?> dan <?= e(date('Y')) ?></p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 300px;">
-                                <canvas id="isisaRadar" data-empty aria-label="Carta Radar Prestasi Perkhidmatan" role="img"></canvas>
+                                <canvas id="isisaRadar" <?= $chartAttr($view['charts']['participant']) ?> aria-label="Carta Radar Peserta Mengikut Bulan" role="img"></canvas>
                             </div>
                         </div>
                     </div>
@@ -228,21 +243,19 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
                                 <h3 class="h6 fw-semibold mb-1">Status Permohonan</h3>
-                                <p class="text-muted small mb-0">Pecahan mengikut status semasa</p>
+                                <p class="text-muted small mb-0">Pecahan program mengikut status kelulusan</p>
                             </div>
                             <div class="position-relative flex-grow-1" style="min-height: 270px;">
-                                <canvas id="isisaStatusPie" data-empty aria-label="Carta Pai Status Permohonan" role="img"></canvas>
+                                <canvas id="isisaStatusPie" <?= $chartAttr($view['charts']['status']) ?> aria-label="Carta Pai Status Kelulusan Program" role="img"></canvas>
                             </div>
                         </div>
                     </div>
                 </section>
             </main>
-
             <!-- ======================================================================
            BAHAGIAN 4: FOOTER (Boleh diasingkan kepada includes/footer.php)
            ====================================================================== -->
             <?php require SRC_PATH . '/layout/footer.php'; ?>
-
         </div>
     </div>
 
@@ -250,7 +263,8 @@ require_once PUBLIC_PATH . '/library/js-library.php';
     <div class="modal fade" id="eventInfoModal" tabindex="-1" aria-labelledby="eventInfoTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content" style="border-radius: var(--isisa-radius-lg); border: 1px solid var(--isisa-border);">
-                <div class="modal-header border-0 pb-0">
+                <!-- align-items-start: butang X kekal di penjuru atas walaupun tajuk panjang -->
+                <div class="modal-header border-0 pb-0 align-items-start">
                     <div>
                         <span class="event-info-badge" id="eventInfoCategory">Program</span>
                         <h2 class="modal-title h5 fw-bold mt-2" id="eventInfoTitle">Tajuk Program</h2>
@@ -270,10 +284,6 @@ require_once PUBLIC_PATH . '/library/js-library.php';
                         <div class="event-info-row">
                             <dt><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Lokasi</span></dt>
                             <dd id="eventInfoLocation">-</dd>
-                        </div>
-                        <div class="event-info-row">
-                            <dt><i class="bi bi-text-paragraph" aria-hidden="true"></i><span>Keterangan</span></dt>
-                            <dd id="eventInfoDesc">-</dd>
                         </div>
                     </dl>
                 </div>

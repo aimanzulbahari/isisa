@@ -1,4 +1,4 @@
-import { chartTooltip, bottomLegend, showEmptyChart } from './chart-defaults.js';
+import { chartTooltip, bottomLegend, showEmptyChart, chartData } from './chart-defaults.js';
 
 /**
  * Carta polar area
@@ -6,14 +6,14 @@ import { chartTooltip, bottomLegend, showEmptyChart } from './chart-defaults.js'
 export function initPolarArea() {
     const polarCanvas = document.getElementById('isisaPolarArea');
     if (polarCanvas && typeof Chart !== 'undefined' && !showEmptyChart(polarCanvas)) {
-        // PHP: Gantikan data dengan JSON dari backend
+        const real = chartData(polarCanvas);
         new Chart(polarCanvas.getContext('2d'), {
             type: 'polarArea',
             data: {
-                labels: ['Seksyen 7', 'Seksyen 9', 'Seksyen 13', 'Seksyen 15', 'Seksyen 24', 'Bukit Jelutong'],
+                labels: real?.labels ?? ['Seksyen 7', 'Seksyen 9', 'Seksyen 13', 'Seksyen 15', 'Seksyen 24', 'Bukit Jelutong'],
                 datasets: [{
-                    label: 'Aduan',
-                    data: [48, 62, 35, 54, 29, 41],
+                    label: real ? 'Peserta' : 'Aduan',
+                    data: real?.values ?? [48, 62, 35, 54, 29, 41],
                     backgroundColor: [
                         'rgba(56, 102, 65, 0.78)',
                         'rgba(79, 124, 70, 0.78)',

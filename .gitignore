@@ -8,7 +8,7 @@
 !.env.example
 
 # Storan jalan masa (kekalkan README.md sahaja)
-/storage/backups/*
+# /storage/backups/*
 /storage/logs/*
 /storage/temp/*
 /storage/uploads/*
