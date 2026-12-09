@@ -139,7 +139,8 @@ if (!function_exists('fwReviewBlock')) {
 
 if (!function_exists('fwEditBlock')) {
     /**
-     * Why this user cannot edit this record now.
+     * Why this user cannot edit this record now. Also used for Premis, Pengkomposan and Stok,
+     * which are not reviewed (who may correct those is still to be confirmed by JKAKS, F21).
      *
      * Accounts are not linked to a contractor or a compost centre yet (future table
      * user_assignment), so for now "the owner" is the person who recorded it. Later: anyone of
@@ -153,7 +154,7 @@ if (!function_exists('fwEditBlock')) {
         if (in_array($role, ['SUPERADMIN', 'ADMIN'], true)) {
             return null;
         }
-        if ($row['status'] === 'VERIFIED') {
+        if (($row['status'] ?? '') === 'VERIFIED') {
             return 'Rekod ini sudah disahkan. Hanya pentadbir boleh mengubahnya.';
         }
         if ($row['created_by'] === null || (int) $row['created_by'] !== $userId) {

@@ -63,17 +63,7 @@ if (!function_exists('fwEditChanges')) {
      */
     function fwEditChanges(array $row, array $changed): array
     {
-        $before = fwReviewDetails($row);
-        $after  = fwReviewDetails(FwReviewModel::withValues($row, $changed));
-
-        $out = [];
-        foreach ($before as $label => $from) {
-            if ($from !== $after[$label]) {
-                $out[] = ['label' => $label, 'from' => $from, 'to' => $after[$label]];
-            }
-        }
-
-        return $out;
+        return fwDetailChanges(fwReviewDetails($row), fwReviewDetails(FwReviewModel::withValues($row, $changed)));
     }
 }
 
@@ -86,7 +76,7 @@ if (!function_exists('fwEditCheck')) {
      */
     function fwEditCheck(array $row, array $changed, string $note): ?string
     {
-        if ($changed === [] && $row['status'] !== 'NEEDS_CORRECTION') {
+        if ($changed === [] && ($row['status'] ?? '') !== 'NEEDS_CORRECTION') {
             return 'Tiada perubahan untuk disimpan.';
         }
         if ($note === '') {
@@ -124,9 +114,7 @@ if (!function_exists('fwEditSave')) {
         $changed = $error === null ? fwEditChanged($row, $values) : [];
         $error ??= fwEditCheck($row, $changed, $note);
         if ($error !== null) {
-            setFlash('error', $error);
-            $_SESSION['fw_edit_old'] = ['id' => $id, 'data' => $data, 'note' => mb_substr($note, 0, FW_REVIEW_NOTE_MAX)];
-            redirect(routeUrl($editRoute, ['id' => $id]), 303);
+            fwEditRefuse(routeUrl($editRoute, ['id' => $id]), $error, $id, $data, $note);
         }
 
         FwReviewModel::saveEdit($row, $changed, fwEditChanges($row, $changed), $note, (int) currentUserId(), userDisplayName(), isAdmin() ? 'Pentadbir' : '');
@@ -135,6 +123,34 @@ if (!function_exists('fwEditSave')) {
             ? "{$id} diubah dan kekal Disahkan."
             : "{$id} dihantar semula untuk semakan penyelia zon.");
         redirect(routeUrl($viewRoute, ['id' => $id]), 303);
+    }
+}
+
+if (!function_exists('fwEditRefuse')) {
+    /** Saving was refused: keep what was typed and go back to the form at $url. */
+    function fwEditRefuse(string $url, string $message, string $id, array $data, string $note): never
+    {
+        setFlash('error', $message);
+        $_SESSION['fw_edit_old'] = ['id' => $id, 'data' => $data, 'note' => mb_substr($note, 0, FW_REVIEW_NOTE_MAX)];
+
+        redirect($url, 303);
+    }
+}
+
+if (!function_exists('fwEditOld')) {
+    /**
+     * What was typed before (only once, after a refused save of this same record).
+     *
+     * @return array{data:array<string,mixed>,note:string}
+     */
+    function fwEditOld(string $id): array
+    {
+        $old = $_SESSION['fw_edit_old'] ?? [];
+        unset($_SESSION['fw_edit_old']);
+
+        return is_array($old) && ($old['id'] ?? '') === $id
+            ? ['data' => $old['data'], 'note' => (string) $old['note']]
+            : ['data' => [], 'note' => ''];
     }
 }
 
@@ -149,11 +165,7 @@ if (!function_exists('fwEditView')) {
     {
         [$editRoute, $viewRoute] = FW_EDIT_ROUTES[$row['type']];
         $id = (string) $row['reference_no'];
-
-        // What was typed before (only after a refused save of this same record)
-        $old = $_SESSION['fw_edit_old'] ?? [];
-        unset($_SESSION['fw_edit_old']);
-        $old = is_array($old) && ($old['id'] ?? '') === $id ? $old : [];
+        $old = fwEditOld($id);
 
         $returned = null;
         $notices  = [];
@@ -173,12 +185,12 @@ if (!function_exists('fwEditView')) {
             'refNo'    => $id,
             'refHelp'  => 'ID tidak berubah.',
             'today'    => date('Y-m-d'),
-            'old'      => ($old['data'] ?? []) + $formData,
-            'note'     => (string) ($old['note'] ?? ''),
+            'old'      => $old['data'] + $formData,
+            'note'     => $old['note'],
             'noteHelp' => $row['status'] === 'NEEDS_CORRECTION'
                 ? 'Penyemak akan membaca nota ini. Jika nilai asal sudah betul, jelaskan sebabnya di sini.'
                 : 'Nota ini disimpan dalam Perjalanan Rekod.',
-            'verified' => $row['status'] === 'VERIFIED',
+            'resend'   => $row['status'] !== 'VERIFIED',   // reviewed again after saving
             'version'  => (string) $row['version'],
             'returned' => $returned,
             'notices'  => $notices,

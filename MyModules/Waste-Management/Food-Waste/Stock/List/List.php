@@ -219,10 +219,11 @@ foreach ($view['byCentre'] as $s) {
                                                 <td class="text-end text-nowrap"><?= e($row['weight']) ?></td>
                                                 <td class="text-end"><?= $row['value'] === '' ? '<span class="text-muted">-</span>' : e($row['value']) ?></td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Betulkan (F21: siapa boleh membetulkan belum diputuskan): logik belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat pergerakan stok <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting pergerakan stok <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('waste-food-stock-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat rekod stok <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row['can_edit']): ?>
+                                                            <a href="<?= e(routeUrl('waste-food-stock-edit', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Sunting rekod stok <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>

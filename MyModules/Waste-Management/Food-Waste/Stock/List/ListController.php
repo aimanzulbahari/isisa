@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
 
 const FW_STOCK_LIST_PER_PAGE = 10;
 
@@ -59,6 +60,7 @@ if (!function_exists('fwStockListRow')) {
             'type'      => $typeName,
             'badge'     => $badge,
             'flags'     => $flags,
+            'can_edit'  => fwCanEdit($row),
         ];
     }
 }

@@ -154,6 +154,7 @@
                     <li><a href="<?= e(routeUrl('waste-food-review')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-review' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-review' ? ' aria-current="' . ($activeRoute === 'waste-food-review' ? 'page' : 'true') . '"' : '' ?>>Semakan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-composting' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-composting' ? ' aria-current="' . ($activeRoute === 'waste-food-composting' ? 'page' : 'true') . '"' : '' ?>>Pengkomposan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-stock')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-stock' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-stock' ? ' aria-current="' . ($activeRoute === 'waste-food-stock' ? 'page' : 'true') . '"' : '' ?>>Stok &amp; Agihan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-food-report')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-report' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-report' ? ' aria-current="' . ($activeRoute === 'waste-food-report' ? 'page' : 'true') . '"' : '' ?>>Laporan</a></li>
                 </ul>
             </div>
         <?php endif; ?>

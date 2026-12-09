@@ -1,5 +1,5 @@
 <?php
-/** Top of both Sunting pages: what the reviewer asked for, and what happens after saving. Needs: $view from fwEditView(). */
+/** Top of every Sunting page: what the reviewer asked for, and what to know before editing. Needs: $view from fwEditView() or fwRecordEditView(). */
 ?>
 <?php if ($view['returned'] !== null): ?>
     <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note" aria-labelledby="returnedTitle">

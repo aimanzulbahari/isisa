@@ -80,14 +80,7 @@ $checkLooks = [
                                     <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['stage']) ?>
                                 </span>
                             </div>
-                            <dl class="row g-3 mb-0">
-                                <?php foreach ($view['details'] as $label => $value): ?>
-                                    <div class="<?= in_array($label, ['Premis', 'Catatan', 'Penjelasan Perbezaan'], true) ? 'col-12' : 'col-6 col-md-4' ?>">
-                                        <dt class="small text-muted fw-normal"><?= e($label) ?></dt>
-                                        <dd class="mb-0 fw-medium text-break tabular-nums"><?= nl2br(e($value)) ?></dd>
-                                    </div>
-                                <?php endforeach; ?>
-                            </dl>
+                            <?php require dirname(__DIR__, 2) . '/Record/Details.php'; ?>
                         </section>
 
                         <!-- Semakan Automatik (URS D4): membantu penyemak, tidak membuat keputusan -->
@@ -104,24 +97,7 @@ $checkLooks = [
                         </section>
 
                         <!-- Rekod Berkaitan: pusat, tarikh dan kontraktor yang sama -->
-                        <section class="isisa-card p-3 p-md-4" aria-labelledby="relatedTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="relatedTitle"><?= e($view['relatedTitle']) ?></h3>
-                            <p class="text-muted small mb-2">Kontraktor, pusat dan tarikh yang sama.</p>
-                            <?php if ($view['related'] === []): ?>
-                                <p class="small mb-0">Belum ada rekod.</p>
-                            <?php endif; ?>
-                            <ul class="list-unstyled mb-0">
-                                <?php foreach ($view['related'] as $r): ?>
-                                    <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-top">
-                                        <div class="small">
-                                            <a href="<?= e($r['url']) ?>" class="fw-semibold tabular-nums"><?= e($r['id']) ?></a>
-                                            <div class="text-muted"><?= e($r['name']) ?> · <span class="tabular-nums"><?= e($r['weight']) ?> kg</span></div>
-                                        </div>
-                                        <span class="badge-status badge-status-<?= e($r['badge']) ?>"><?= e($r['stage']) ?></span>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </section>
+                        <?php require dirname(__DIR__, 2) . '/Record/Related.php'; ?>
                     </div>
 
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
@@ -175,41 +151,7 @@ $checkLooks = [
                         </section>
 
                         <!-- Sejarah semakan, kemudian langkah yang belum dibuat -->
-                        <section class="isisa-card p-3 p-md-4" aria-labelledby="historyTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="historyTitle">Perjalanan Rekod</h3>
-                            <ol class="timeline">
-                                <?php foreach ($view['timeline'] as $t): ?>
-                                    <li class="timeline-item<?= $t['state'] === 'current' ? ' timeline-item-current' : '' ?>" <?= $t['state'] === 'current' ? 'aria-current="step"' : '' ?>>
-                                        <span class="timeline-dot timeline-dot-<?= e($t['dot']) ?>"><i class="bi <?= e($t['icon']) ?>" aria-hidden="true"></i></span>
-                                        <div class="timeline-content">
-                                            <h4 class="timeline-title"><?= e($t['title']) ?></h4>
-                                            <?php if ($t['at'] !== ''): ?>
-                                                <time class="timeline-time" datetime="<?= e($t['at']) ?>"><?= e($t['time']) ?></time>
-                                            <?php elseif ($t['time'] !== ''): ?>
-                                                <span class="timeline-time"><?= e($t['time']) ?></span>
-                                            <?php endif; ?>
-                                            <?php if ($t['who'] !== ''): ?>
-                                                <div class="small text-muted text-break"><?= e($t['who']) ?></div>
-                                            <?php endif; ?>
-                                            <?php if ($t['changes'] !== []): ?>
-                                                <ul class="list-unstyled small mt-1 mb-0">
-                                                    <?php foreach ($t['changes'] as $c): ?>
-                                                        <li class="text-break tabular-nums">
-                                                            <?= e($c['label']) ?>: <del class="text-muted"><?= e($c['from']) ?></del>
-                                                            <i class="bi bi-arrow-right" aria-hidden="true"></i><span class="visually-hidden">ditukar kepada</span>
-                                                            <ins class="fw-semibold text-decoration-none"><?= e($c['to']) ?></ins>
-                                                        </li>
-                                                    <?php endforeach; ?>
-                                                </ul>
-                                            <?php endif; ?>
-                                            <?php if ($t['note'] !== ''): ?>
-                                                <p class="small text-break mt-1 mb-0"><?= nl2br(e($t['note'])) ?></p>
-                                            <?php endif; ?>
-                                        </div>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ol>
-                        </section>
+                        <?php require dirname(__DIR__, 2) . '/Record/Timeline.php'; ?>
                     </div>
                 </div>
             </main>

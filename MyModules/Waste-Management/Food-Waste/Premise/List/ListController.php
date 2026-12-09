@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
 
 const FW_PREMISE_LIST_PER_PAGE = 10;
 
@@ -21,7 +22,7 @@ if (!function_exists('fwPremiseListRow')) {
     /**
      * Turn one premise into the text shown in the table.
      *
-     * @return array<string,string>
+     * @return array<string,mixed>
      */
     function fwPremiseListRow(array $row): array
     {
@@ -42,9 +43,10 @@ if (!function_exists('fwPremiseListRow')) {
             'centre'     => (string) $row['centre_name'],
             // No average until the premise has verified collections (C1.7)
             'avg'        => $row['avg_kg'] > 0 ? number_format((float) $row['avg_kg'], 1) . ' kg' : '–',
-            'applied'    => $row['applied_date'] ? 'Dimohon ' . date('d M Y', strtotime((string) $row['applied_date'])) : '',
+            'applied'    => $row['status'] === 'APPLIED' && $row['applied_date'] ? 'Dimohon ' . date('d M Y', strtotime((string) $row['applied_date'])) : '',
             'status'     => $statusName,
             'badge'      => $badge,
+            'can_edit'   => fwCanEdit($row),
         ];
     }
 }
@@ -54,7 +56,7 @@ if (!function_exists('handleFwPremiseList')) {
      * Run the "Senarai Premis" page logic.
      *
      * @return array{
-     *   rows: array<int,array<string,string>>,
+     *   rows: array<int,array<string,mixed>>,
      *   stats: array{total:int,active:int,applied:int,not_active:int},
      *   page: array<string,mixed>,
      *   typeOptions: array<string,string>,

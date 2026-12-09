@@ -28,8 +28,7 @@ if (!function_exists('fwReviewTimeline')) {
     /**
      * The history of a record, then the steps that are still to come.
      *
-     * @return array<int,array{state:string,dot:string,icon:string,title:string,at:string,time:string,who:string,note:string,changes:array<int,array{label:string,from:string,to:string}>}>
-     *         state: done, current (waiting here now) or next
+     * @return array<int,array<string,mixed>> for Record/Timeline.php
      */
     function fwReviewTimeline(array $row): array
     {
@@ -43,12 +42,11 @@ if (!function_exists('fwReviewTimeline')) {
         ];
         $out = [];
         foreach (FwReviewModel::history($row) as $h) {
-            [$dot, $icon, $title] = $looks[$h['action']];
+            $look = $looks[$h['action']];
             if ($h['action'] === 'EDIT' && $h['changes'] === []) {
-                $title = 'Dihantar semula tanpa perubahan';
+                $look[2] = 'Dihantar semula tanpa perubahan';
             }
-            $out[] = ['state' => 'done', 'dot' => $dot, 'icon' => $icon, 'title' => $title,
-                'at' => str_replace(' ', 'T', $h['at']), 'time' => fwReviewDateText($h['at']), 'who' => $h['who'], 'note' => $h['note'], 'changes' => $h['changes']];
+            $out[] = fwTimelineDone($look, $h);
         }
 
         $owner = $row['type'] === 'COLLECTION' ? 'kontraktor' : 'petugas pusat';
@@ -58,12 +56,8 @@ if (!function_exists('fwReviewTimeline')) {
             'NEEDS_CORRECTION' => ["Pembetulan oleh {$owner}", 'Semakan penyelia zon', 'Pengesahan Ketua Unit'],
             default            => [],
         };
-        foreach ($steps as $i => $title) {
-            $out[] = ['state' => $i === 0 ? 'current' : 'next', 'dot' => $i === 0 ? 'current' : 'pending', 'icon' => $i === 0 ? 'bi-hourglass-split' : 'bi-circle',
-                'title' => $title, 'at' => '', 'time' => $i === 0 ? 'Menunggu' : '', 'who' => '', 'note' => '', 'changes' => []];
-        }
 
-        return $out;
+        return array_merge($out, fwTimelineWaiting($steps));
     }
 }
 
@@ -197,13 +191,13 @@ if (!function_exists('handleFwReviewView')) {
                 return [
                     'id'     => (string) $r['reference_no'],
                     'url'    => routeUrl($r['type'] === 'COLLECTION' ? 'waste-food-collection-view' : 'waste-food-receipt-view', ['id' => $r['reference_no']]),
-                    'name'   => (string) ($r['premise_name'] ?? $r['centre_name']),
-                    'weight' => number_format((float) ($r['weight_kg'] ?? $r['received_kg']), 2),
+                    'text'   => ($r['premise_name'] ?? $r['centre_name']) . ' · ' . number_format((float) ($r['weight_kg'] ?? $r['received_kg']), 2) . ' kg',
                     'stage'  => $name,
                     'badge'  => $tone,
                 ];
             }, FwReviewModel::related($row)),
             'relatedTitle' => $row['type'] === 'COLLECTION' ? 'Penerimaan di Pusat' : 'Kutipan yang Dipadankan',
+            'relatedHelp'  => 'Kontraktor, pusat dan tarikh yang sama.',
             'timeline'  => fwReviewTimeline($row),
             'reviewer'  => $reviewer,
             'block'     => $block,

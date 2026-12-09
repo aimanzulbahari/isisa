@@ -1,5 +1,5 @@
 <?php
-/** Bottom of both Sunting forms: the required note and the buttons. Needs: $view from fwEditView(). */
+/** Bottom of every Sunting form: the required note and the buttons. Needs: $view from fwEditView() or fwRecordEditView(). */
 ?>
 <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
 
@@ -16,10 +16,10 @@
     <!-- Pautan, bukan type="reset": selepas simpan ditolak, reset hanya memulangkan nilai yang ditolak -->
     <a href="<?= e($view['postUrl']) ?>" class="btn toolbar-ctl toolbar-ctl-outline"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Set Semula</span></a>
     <button type="submit" class="btn btn-primary toolbar-ctl">
-        <?php if ($view['verified']): ?>
-            <i class="bi bi-check-lg" aria-hidden="true"></i><span>Simpan Perubahan</span>
-        <?php else: ?>
+        <?php if ($view['resend']): ?>
             <i class="bi bi-send" aria-hidden="true"></i><span>Simpan dan Hantar Semula</span>
+        <?php else: ?>
+            <i class="bi bi-check-lg" aria-hidden="true"></i><span>Simpan Perubahan</span>
         <?php endif; ?>
     </button>
 </div>

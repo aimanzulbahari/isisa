@@ -175,7 +175,13 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                                     <div class="small text-muted"><?= implode(', ', array_map(static fn(string $id): string => '<span class="text-nowrap">' . e($id) . '</span>', $row['receipts'])) ?></div>
                                                 </td>
                                                 <td class="text-end"><?= e($row['input']) ?></td>
-                                                <td class="text-end"><?= e($row['output']) ?></td>
+                                                <td class="text-end">
+                                                    <?php if ($row['output'] === '-' && $row['can_edit']): ?>
+                                                        <a class="text-nowrap" href="<?= e(routeUrl('waste-food-composting-view', ['id' => $row['ref_no']])) ?>#kompos-keluar" aria-label="Isi berat kompos keluar <?= e($row['ref_no']) ?>">Isi berat</a>
+                                                    <?php else: ?>
+                                                        <?= e($row['output']) ?>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td class="text-end<?= $row['yieldOff'] ? ' text-danger fw-semibold' : '' ?>"><?= e($row['yield']) ?></td>
                                                 <td>
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
@@ -186,10 +192,11 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                                     <?php endforeach; ?>
                                                 </td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Sunting (rekod kompos keluar, tukar status): logik belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat pengkomposan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting pengkomposan <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('waste-food-composting-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat pengkomposan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row['can_edit']): ?>
+                                                            <a href="<?= e(routeUrl('waste-food-composting-edit', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Sunting pengkomposan <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>

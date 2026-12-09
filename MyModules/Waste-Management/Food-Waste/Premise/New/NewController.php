@@ -55,11 +55,11 @@ if (!function_exists('fwPremiseRead')) {
 
 if (!function_exists('fwPremiseCheck')) {
     /**
-     * Check the typed values against the valid choices.
+     * Check the typed values against the valid choices. $except = the premise being edited.
      *
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwPremiseCheck(array $data, array $choices): ?string
+    function fwPremiseCheck(array $data, array $choices, string $except = ''): ?string
     {
         return match (true) {
             $data['nama_premis'] === ''                                     => 'Sila masukkan nama premis.',
@@ -69,10 +69,40 @@ if (!function_exists('fwPremiseCheck')) {
             !array_key_exists($data['kontraktor'], $choices['contractors']) => 'Sila pilih kontraktor kutipan.',
             !array_key_exists($data['pusat_kompos'], $choices['centres'])   => 'Sila pilih pusat kompos.',
             !array_key_exists($data['status'], $choices['statuses'])        => 'Sila pilih status premis.',
-            FwPremiseNewModel::nameExists($data['nama_premis'], $data['seksyen'])
+            FwPremiseNewModel::nameExists($data['nama_premis'], $data['seksyen'], $except)
                 => 'Premis dengan nama ini sudah didaftarkan di seksyen yang sama.',
             default => null,
         };
+    }
+}
+
+if (!function_exists('fwPremiseValues')) {
+    /** The typed values as they are stored. */
+    function fwPremiseValues(array $data): array
+    {
+        return [
+            'name'       => $data['nama_premis'],
+            'type'       => $data['jenis_premis'],
+            'type_other' => $data['jenis_premis'] === 'OTHERS' ? $data['jenis_lain'] : '',
+            'section'    => $data['seksyen'],
+            'contractor' => $data['kontraktor'],
+            'centre'     => $data['pusat_kompos'],
+            'status'     => $data['status'],
+        ];
+    }
+}
+
+if (!function_exists('fwPremiseChoices')) {
+    /** The choices of the form, each code => label. */
+    function fwPremiseChoices(): array
+    {
+        return [
+            'types'       => FwPremiseNewModel::typeOptions(),
+            'sections'    => FwPremiseNewModel::sectionOptions(),
+            'contractors' => FwPremiseNewModel::contractorOptions(),
+            'centres'     => FwPremiseNewModel::centreOptions(),
+            'statuses'    => FwPremiseNewModel::statusOptions(),
+        ];
     }
 }
 
@@ -97,14 +127,10 @@ if (!function_exists('fwPremiseSave')) {
             fwPremiseFail($error, $data);
         }
 
-        $refNo = FwPremiseNewModel::create([
-            'name'       => $data['nama_premis'],
-            'type'       => $data['jenis_premis'],
-            'type_other' => $data['jenis_premis'] === 'OTHERS' ? $data['jenis_lain'] : '',
-            'section'    => $data['seksyen'],
-            'contractor' => $data['kontraktor'],
-            'centre'     => $data['pusat_kompos'],
-            'status'     => $data['status'],
+        $refNo = FwPremiseNewModel::create(fwPremiseValues($data) + [
+            'created_by'      => currentUserId(),   // may edit this premise later
+            'created_by_name' => userDisplayName(),
+            'created_at'      => date('Y-m-d H:i'),
         ]);
 
         setFlash('success', "Premis berjaya didaftarkan. ID Premis: {$refNo}");
@@ -116,23 +142,13 @@ if (!function_exists('handleFwPremiseNew')) {
     /**
      * Run the "Daftar Premis" page logic.
      *
-     * @return array{
-     *   types: array<string,string>, sections: array<string,string>, contractors: array<string,string>,
-     *   centres: array<string,string>, statuses: array<string,string>,
-     *   refPreview: string, old: array<string,string>, flash: array<int,array{type:string,message:string}>
-     * }
+     * @return array<string,mixed>
      */
     function handleFwPremiseNew(): array
     {
         requireAuth();
 
-        $choices = [
-            'types'       => FwPremiseNewModel::typeOptions(),
-            'sections'    => FwPremiseNewModel::sectionOptions(),
-            'contractors' => FwPremiseNewModel::contractorOptions(),
-            'centres'     => FwPremiseNewModel::centreOptions(),
-            'statuses'    => FwPremiseNewModel::statusOptions(),
-        ];
+        $choices = fwPremiseChoices();
 
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -145,7 +161,9 @@ if (!function_exists('handleFwPremiseNew')) {
         unset($_SESSION['fw_premise_old']);
 
         return $choices + [
-            'refPreview' => FwPremiseNewModel::previewReferenceNo(),
+            'refNo'      => FwPremiseNewModel::previewReferenceNo(),
+            'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
+            'statusHelp' => 'Purata berat kutipan dikira secara automatik daripada kutipan yang disahkan.',
             'old'        => is_array($old) ? $old : [],
             'flash'      => pullFlash(),
         ];

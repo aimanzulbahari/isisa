@@ -72,8 +72,7 @@ final class FwCollectionSampleData
                 continue; // Sunday
             }
             $day = sprintf('2026-11-%02d', $d);
-            foreach (FwPremiseSampleData::rows() as $p) {
-                // Premises registered in this session have no average yet, so they are skipped too
+            foreach (FwPremiseSampleData::sampleOnly() as $p) {
                 if ($p['status'] !== 'ACTIVE' || $p['avg_kg'] <= 0) {
                     continue;
                 }

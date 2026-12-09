@@ -171,10 +171,11 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                                                     <?php endif; ?>
                                                 </td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Sunting: logik belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat premis <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting premis <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('waste-food-premise-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat premis <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row['can_edit']): ?>
+                                                            <a href="<?= e(routeUrl('waste-food-premise-edit', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Sunting premis <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>
