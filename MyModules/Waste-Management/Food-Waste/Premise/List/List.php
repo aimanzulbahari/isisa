@@ -90,14 +90,14 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                 <section class="row g-3 g-lg-4">
                     <div class="col-12 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="table-head mb-3">
+                            <div class="table-head flex-column align-items-stretch mb-3">
                                 <div>
                                     <h3 class="h6 fw-semibold mb-1">Senarai Premis</h3>
                                     <p class="text-muted small mb-0">Premis dalam program kutipan sisa makanan</p>
                                 </div>
 
                                 <!-- Bar Alat: Carian, Tapis & Set Semula (GET: dikendalikan di pelayan) -->
-                                <form method="get" action="<?= e(routeUrl('waste-food-premise')) ?>" class="table-toolbar" role="search">
+                                <form method="get" action="<?= e(routeUrl('waste-food-premise')) ?>" class="table-toolbar flex-wrap" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="premiseSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID atau nama premis..." aria-label="Carian premis">
@@ -171,10 +171,11 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                                                     <?php endif; ?>
                                                 </td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Sunting: logik belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat premis <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting premis <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('waste-food-premise-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat premis <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row['can_edit']): ?>
+                                                            <a href="<?= e(routeUrl('waste-food-premise-edit', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Sunting premis <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>

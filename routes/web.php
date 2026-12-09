@@ -192,6 +192,16 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/New/New.php',
         'guard' => 'auth',
     ],
+    '/Waste-Management/Food-Waste/Premise/View' => [
+        'name'  => 'waste-food-premise-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Premise/Edit' => [
+        'name'  => 'waste-food-premise-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Premise/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Collection' => [
         'name'  => 'waste-food-collection',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/List/List.php',
@@ -200,6 +210,17 @@ return [
     '/Waste-Management/Food-Waste/Collection/New' => [
         'name'  => 'waste-food-collection-new',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/New/New.php',
+        'guard' => 'auth',
+    ],
+    // The record page is shared: Review/View/View.php (see the note in its ViewController.php)
+    '/Waste-Management/Food-Waste/Collection/View' => [
+        'name'  => 'waste-food-collection-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Collection/Edit' => [
+        'name'  => 'waste-food-collection-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/Edit/Edit.php',
         'guard' => 'auth',
     ],
     '/Waste-Management/Food-Waste/Receipt' => [
@@ -212,6 +233,26 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/New/New.php',
         'guard' => 'auth',
     ],
+    '/Waste-Management/Food-Waste/Receipt/View' => [
+        'name'  => 'waste-food-receipt-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Receipt/Edit' => [
+        'name'  => 'waste-food-receipt-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Review' => [
+        'name'  => 'waste-food-review',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Review/View' => [
+        'name'  => 'waste-food-review-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Composting' => [
         'name'  => 'waste-food-composting',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/List/List.php',
@@ -220,6 +261,16 @@ return [
     '/Waste-Management/Food-Waste/Composting/New' => [
         'name'  => 'waste-food-composting-new',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Composting/View' => [
+        'name'  => 'waste-food-composting-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Composting/Edit' => [
+        'name'  => 'waste-food-composting-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/Edit/Edit.php',
         'guard' => 'auth',
     ],
     '/Waste-Management/Food-Waste/Stock' => [
@@ -231,6 +282,45 @@ return [
         'name'  => 'waste-food-stock-new',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/New/New.php',
         'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Stock/View' => [
+        'name'  => 'waste-food-stock-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Stock/Edit' => [
+        'name'  => 'waste-food-stock-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Report' => [
+        'name'  => 'waste-food-report',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Report/Monthly/Monthly.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Report/Flow' => [
+        'name'  => 'waste-food-report-flow',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Report/Flow/Flow.php',
+        'guard' => 'auth',
+    ],
+    // The files of both reports (see Report/Export/ExportController.php, which checks who may download Excel)
+    '/Waste-Management/Food-Waste/Report/Pdf' => [
+        'name'    => 'waste-food-report-pdf',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Food-Waste/Report/Export/ExportController.php';
+            fwReportPdf();
+        },
+    ],
+    '/Waste-Management/Food-Waste/Report/Excel' => [
+        'name'    => 'waste-food-report-excel',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Food-Waste/Report/Export/ExportController.php';
+            fwReportExcel();
+        },
     ],
 
     // --- Management (files in MyModules/Management) ---

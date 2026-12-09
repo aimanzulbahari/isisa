@@ -8,23 +8,31 @@ declare(strict_types=1);
  * are still a draft (D:\MySISA\db-sisa-makanan, needs team agreement). Until they exist,
  * the models read this sample data instead, so the pages can be built and tested now.
  *
- * Premises registered with the form are kept in the session only ($_SESSION), so they
- * disappear when the user logs out. Nothing is written to the database.
+ * Premises registered with the form, and changes to premises, are kept in the session only
+ * ($_SESSION), so they disappear when the user logs out. Nothing is written to the database.
  *
- * WHEN THE TABLES ARE READY: rewrite the methods of ListModel.php and NewModel.php as SQL
- * queries (same method names and return shapes), then delete this file.
+ * WHEN THE TABLES ARE READY: rewrite the methods of ListModel.php, NewModel.php and
+ * RecordModel.php as SQL queries (same method names and return shapes), then delete this file.
  *
  * Sample values come from the module mockup: the three named markets are real
  * (Pasar Seksyen 6, Pasar Seksyen 16, Pasar Bandar Baru Sungai Buloh); every other name,
  * contractor and number is made up.
  */
+
+require_once dirname(__DIR__) . '/Record/RecordSampleData.php';
+
 final class FwPremiseSampleData
 {
     private const SESSION_KEY = 'fw_premise_sample';
 
-    /** Premise types (URS C1.3, future table ref_fw_premise_type). code => label */
+    /**
+     * Premise types (URS C1.3, future table ref_fw_premise_type). code => label
+     * COUNCIL_STALL is not in the URS: the JKAKS monthly report counts council stalls with the
+     * markets, not with the restaurants (see Report/ReportModel.php).
+     */
     public const TYPES = [
         'MARKET'        => 'Pasar',
+        'COUNCIL_STALL' => 'Gerai majlis',
         'FOOD_PREMISE'  => 'Premis makanan',
         'INSTITUTION'   => 'Institusi',
         'COMMUNITY'     => 'Komuniti',
@@ -79,14 +87,14 @@ final class FwPremiseSampleData
         ['PRM-000005', 'Restoran Contoh 1', 'FOOD_PREMISE', '', 'S07', 'KT02', 'PK04', 28, 'ACTIVE', null],
         ['PRM-000006', 'Restoran Contoh 2', 'FOOD_PREMISE', '', 'S09', 'KT02', 'PK04', 22, 'ACTIVE', null],
         ['PRM-000007', 'Kafe Contoh 3', 'FOOD_PREMISE', '', 'S13', 'KT02', 'PK05', 15, 'ACTIVE', null],
-        ['PRM-000008', 'Gerai Majlis A', 'FOOD_PREMISE', '', 'S02', 'KT03', 'PK04', 35, 'ACTIVE', null],
-        ['PRM-000009', 'Gerai Majlis B', 'FOOD_PREMISE', '', 'S04', 'KT03', 'PK05', 32, 'ACTIVE', null],
-        ['PRM-000010', 'Gerai Majlis C', 'FOOD_PREMISE', '', 'S11', 'KT03', 'PK06', 30, 'ACTIVE', null],
-        ['PRM-000011', 'Gerai Majlis D', 'FOOD_PREMISE', '', 'S13', 'KT03', 'PK07', 26, 'ACTIVE', null],
+        ['PRM-000008', 'Gerai Majlis A', 'COUNCIL_STALL', '', 'S02', 'KT03', 'PK04', 35, 'ACTIVE', null],
+        ['PRM-000009', 'Gerai Majlis B', 'COUNCIL_STALL', '', 'S04', 'KT03', 'PK05', 32, 'ACTIVE', null],
+        ['PRM-000010', 'Gerai Majlis C', 'COUNCIL_STALL', '', 'S11', 'KT03', 'PK06', 30, 'ACTIVE', null],
+        ['PRM-000011', 'Gerai Majlis D', 'COUNCIL_STALL', '', 'S13', 'KT03', 'PK07', 26, 'ACTIVE', null],
         ['PRM-000012', 'Kantin Asrama Contoh', 'INSTITUTION', '', 'S07', 'KT03', 'PK08', 40, 'ACTIVE', null],
-        ['PRM-000013', 'Gerai Majlis E', 'FOOD_PREMISE', '', 'S17', 'KT03', 'PK08', 24, 'ACTIVE', null],
+        ['PRM-000013', 'Gerai Majlis E', 'COUNCIL_STALL', '', 'S17', 'KT03', 'PK08', 24, 'ACTIVE', null],
         ['PRM-000014', 'Titik Kumpul Komuniti Seksyen 20', 'COMMUNITY', '', 'S20', 'KT03', 'PK09', 12, 'ACTIVE', null],
-        ['PRM-000015', 'Gerai Majlis F', 'FOOD_PREMISE', '', 'S19', 'KT03', 'PK09', 27, 'ACTIVE', null],
+        ['PRM-000015', 'Gerai Majlis F', 'COUNCIL_STALL', '', 'S19', 'KT03', 'PK09', 27, 'ACTIVE', null],
         ['PRM-000016', 'Restoran Contoh 4', 'FOOD_PREMISE', '', 'U13', 'KT02', 'PK06', 18, 'ACTIVE', null],
         ['PRM-000017', 'Bazar Ramadan Contoh (Seksyen 13)', 'SPECIAL_EVENT', '', 'S13', 'KT02', 'PK05', 0, 'NOT_ACTIVE', null],
         ['PRM-000018', 'Kafe Contoh 5', 'FOOD_PREMISE', '', 'S09', 'KT02', 'PK04', 0, 'APPLIED', '2026-11-14'],
@@ -94,23 +102,31 @@ final class FwPremiseSampleData
     ];
 
     /**
-     * All premises: the fixed sample rows, then the ones registered in this session.
+     * The fixed sample premises as they were at the start. The sample collections are made from
+     * these, so they do not change when a premise is edited.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function sampleOnly(): array
+    {
+        return array_map(static fn (array $r): array => [
+            'reference_no' => $r[0], 'name' => $r[1], 'type' => $r[2], 'type_other' => $r[3],
+            'section' => $r[4], 'contractor' => $r[5], 'centre' => $r[6], 'avg_kg' => (float) $r[7],
+            'status' => $r[8], 'applied_date' => $r[9],
+        ], self::ROWS);
+    }
+
+    /**
+     * All premises: the fixed sample rows, then the ones registered in this session, with the
+     * changes of this session applied.
      *
      * @return array<int,array<string,mixed>>
      */
     public static function rows(): array
     {
-        $rows = [];
-        foreach (self::ROWS as $r) {
-            $rows[] = [
-                'reference_no' => $r[0], 'name' => $r[1], 'type' => $r[2], 'type_other' => $r[3],
-                'section' => $r[4], 'contractor' => $r[5], 'centre' => $r[6], 'avg_kg' => (float) $r[7],
-                'status' => $r[8], 'applied_date' => $r[9],
-            ];
-        }
         $added = $_SESSION[self::SESSION_KEY] ?? [];
 
-        return array_merge($rows, is_array($added) ? $added : []);
+        return array_map([FwRecordSampleData::class, 'apply'], array_merge(self::sampleOnly(), is_array($added) ? $added : []));
     }
 
     /** The reference number the next premise would get (format not final: PRM-000123). */
@@ -124,11 +140,7 @@ final class FwPremiseSampleData
         return sprintf('PRM-%06d', $max + 1);
     }
 
-    /**
-     * Keep a new premise in the session. Returns its reference number.
-     *
-     * @param array{name:string,type:string,type_other:string,section:string,contractor:string,centre:string,status:string} $data
-     */
+    /** Keep a new premise in the session. Returns its reference number. */
     public static function add(array $data): string
     {
         $refNo = self::nextReferenceNo();

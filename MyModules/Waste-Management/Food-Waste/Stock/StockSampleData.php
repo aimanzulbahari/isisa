@@ -15,10 +15,10 @@ declare(strict_types=1);
  * requests already completed (MHN-2026-0009 and MHN-2026-0010, URS C6.6), a sale to a company
  * with no receipt number, and one stock adjustment.
  *
- * Records added with the form are kept in the session only ($_SESSION).
+ * Records added with the form, and changes to records, are kept in the session only ($_SESSION).
  *
- * WHEN THE TABLE IS READY: rewrite ListModel.php and NewModel.php as SQL queries
- * (same method names and return shapes), then delete this file.
+ * WHEN THE TABLE IS READY: rewrite ListModel.php, NewModel.php and RecordModel.php as SQL
+ * queries (same method names and return shapes), then delete this file.
  */
 
 require_once dirname(__DIR__) . '/Composting/CompostingSampleData.php';
@@ -102,12 +102,15 @@ final class FwStockSampleData
         return self::fixedRows();
     }
 
-    /** All stock movements: the sample ones, then the ones recorded in this session. */
+    /**
+     * All stock movements: the sample ones, then the ones recorded in this session, with the
+     * changes of this session applied.
+     */
     public static function rows(): array
     {
         $added = $_SESSION[self::SESSION_KEY] ?? [];
 
-        return array_merge(self::fixedRows(), is_array($added) ? $added : []);
+        return array_map([FwRecordSampleData::class, 'apply'], array_merge(self::fixedRows(), is_array($added) ? $added : []));
     }
 
     /** Signed weight: + for an adjustment IN, - for everything that leaves the stock. */

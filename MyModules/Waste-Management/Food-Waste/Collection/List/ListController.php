@@ -13,14 +13,15 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // who may edit
 
 const FW_COLLECTION_LIST_PER_PAGE = 10;
 
 if (!function_exists('fwCollectionListRow')) {
     /**
-     * Turn one collection into the text shown in the table.
+     * Turn one collection into the text shown in the table, and whether this user may edit it.
      *
-     * @return array<string,string>
+     * @return array<string,mixed>
      */
     function fwCollectionListRow(array $row): array
     {
@@ -39,6 +40,7 @@ if (!function_exists('fwCollectionListRow')) {
             'late'       => $row['late_days'] > 0 ? 'Lewat ' . $row['late_days'] . ' hari' : '',
             'status'     => $statusName,
             'badge'      => $badge,
+            'can_edit'   => fwCanEdit($row),
         ];
     }
 }
@@ -61,7 +63,7 @@ if (!function_exists('handleFwCollectionList')) {
      * Run the "Senarai Kutipan" page logic.
      *
      * @return array{
-     *   rows: array<int,array<string,string>>,
+     *   rows: array<int,array<string,mixed>>,
      *   stats: array{total:int,weight_kg:float,under_review:int,needs_correction:int},
      *   page: array<string,mixed>,
      *   statusOptions: array<string,string>, centreOptions: array<string,string>,

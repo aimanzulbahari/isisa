@@ -1,5 +1,5 @@
 /**
- * Borang Rekod Penerimaan (Sisa Makanan, URS C3):
+ * Borang Rekod Penerimaan dan Sunting Penerimaan (Sisa Makanan, URS C3 dan D3):
  *  - panel "Padanan dengan Kutipan": kutipan kontraktor ke pusat ini pada tarikh yang sama,
  *    beza berat, berat bersih, senarai kutipan yang dipadankan (seperti mockup modul);
  *  - semakan semasa diisi: penerimaan berganda, tiket timbang berganda, berat ditolak

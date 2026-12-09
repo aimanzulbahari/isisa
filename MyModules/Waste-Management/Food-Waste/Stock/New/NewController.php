@@ -199,7 +199,11 @@ if (!function_exists('fwStockSave')) {
         }
 
         $record = fwStockRecord($data);
-        $refNo  = FwStockNewModel::create($record);
+        $refNo  = FwStockNewModel::create($record + [
+            'created_by'      => currentUserId(),   // may edit this record later
+            'created_by_name' => userDisplayName(),
+            'created_at'      => date('Y-m-d H:i'),
+        ]);
         $after  = FwStockNewModel::balances()[$record['centre']]['balance'] ?? 0.0;
 
         $what = $record['type'] === 'ADJUSTMENT'
@@ -209,6 +213,18 @@ if (!function_exists('fwStockSave')) {
             $what, $choices['centres'][$record['centre']], $refNo, number_format($after, 2)));
 
         redirect(routeUrl('waste-food-stock'), 303);
+    }
+}
+
+if (!function_exists('fwStockChoices')) {
+    /** The choices of the form, each code => label. */
+    function fwStockChoices(): array
+    {
+        return [
+            'centres'    => FwStockNewModel::centreOptions(),
+            'types'      => FwStockNewModel::typeOptions(),
+            'directions' => FwStockNewModel::directionOptions(),
+        ];
     }
 }
 
@@ -222,11 +238,7 @@ if (!function_exists('handleFwStockNew')) {
     {
         requireAuth();
 
-        $choices = [
-            'centres'    => FwStockNewModel::centreOptions(),
-            'types'      => FwStockNewModel::typeOptions(),
-            'directions' => FwStockNewModel::directionOptions(),
-        ];
+        $choices = fwStockChoices();
 
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -244,8 +256,8 @@ if (!function_exists('handleFwStockNew')) {
 
         return $choices + [
             'recipients' => FwStockNewModel::recipientOptions(),
-            'stock'      => FwStockNewModel::balances(),
-            'refPreview' => FwStockNewModel::previewReferenceNo(),
+            'refNo'      => FwStockNewModel::previewReferenceNo(),
+            'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
             'refData'    => FwStockNewModel::referenceData() + ['notes' => fwStockNoteText()],
             'notes'      => fwStockNoteText(),
             'today'      => date('Y-m-d'),

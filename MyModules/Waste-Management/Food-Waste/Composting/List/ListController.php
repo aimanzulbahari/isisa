@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
 
 const FW_COMPOSTING_LIST_PER_PAGE = 10;
 
@@ -28,7 +29,7 @@ if (!function_exists('fwCompostingListRow')) {
         [$statusName, $badge] = FwCompostingSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
         $yield  = FwCompostingSampleData::yieldPct($row);
-        $outside = $yield !== null && ($yield < FwCompostingSampleData::YIELD_MIN || $yield > FwCompostingSampleData::YIELD_MAX);
+        $outside = FwCompostingSampleData::yieldOutside($yield);
         $flags  = [];
         if ($outside) {
             $flags[] = $row['note'] === ''
@@ -57,6 +58,7 @@ if (!function_exists('fwCompostingListRow')) {
             'flags'    => $flags,
             'status'   => $statusName,
             'badge'    => $badge,
+            'can_edit' => fwCanEdit($row),
         ];
     }
 }

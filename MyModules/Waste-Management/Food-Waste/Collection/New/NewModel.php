@@ -18,14 +18,15 @@ final class FwCollectionNewModel
 {
     /**
      * Active premises, by name. ref no => details.
+     * $alsoShow = the premise of the record being edited: shown even when it is no longer active.
      *
      * @return array<string,array{name:string,section:string,contractor:string,contractor_name:string,centre:string}>
      */
-    public static function premiseOptions(): array
+    public static function premiseOptions(string $alsoShow = ''): array
     {
         $out = [];
         foreach (FwPremiseSampleData::rows() as $p) {
-            if ($p['status'] !== 'ACTIVE') {
+            if ($p['status'] !== 'ACTIVE' && $p['reference_no'] !== $alsoShow) {
                 continue;
             }
             $out[$p['reference_no']] = [
@@ -84,18 +85,21 @@ final class FwCollectionNewModel
     /**
      * What the page script needs for the live "Semakan berat" panel:
      * each premise's median and unusual band, and the dates that already have a collection.
+     * $premises comes from premiseOptions(). $except = the collection being edited, so that it
+     * is not reported as a duplicate of itself.
      *
      * @return array{premises:array<string,array<string,mixed>>,vehicles:array<string,array<string,mixed>>,sameDay:array<string,array<int,mixed>>}
      */
-    public static function referenceData(): array
+    public static function referenceData(array $premises, string $except = ''): array
     {
-        $premises = [];
-        foreach (self::premiseOptions() as $ref => $p) {
-            $premises[$ref] = $p + ['band' => self::weightBand($ref)];
+        foreach ($premises as $ref => $p) {
+            $premises[$ref] = $p + ['band' => self::weightBand((string) $ref)];
         }
         $sameDay = [];
         foreach (FwCollectionSampleData::rows() as $r) {
-            $sameDay[$r['premise'] . '|' . $r['date']] ??= [$r['reference_no'], (float) $r['weight_kg']];
+            if ($r['reference_no'] !== $except) {
+                $sameDay[$r['premise'] . '|' . $r['date']] ??= [$r['reference_no'], (float) $r['weight_kg']];
+            }
         }
 
         return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay];

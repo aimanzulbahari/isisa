@@ -101,13 +101,13 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                 <section class="row g-3 g-lg-4">
                     <div class="col-12 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="table-head mb-3">
+                            <div class="table-head flex-column align-items-stretch mb-3">
                                 <div>
                                     <h3 class="h6 fw-semibold mb-1">Senarai Pengkomposan</h3>
                                     <p class="text-muted small mb-0">Sisa yang dimasukkan ke setiap mesin dan kompos yang keluar. Kompos siap terus ditambah ke stok pusat.</p>
                                 </div>
 
-                                <form method="get" action="<?= e(routeUrl('waste-food-composting')) ?>" class="table-toolbar" role="search">
+                                <form method="get" action="<?= e(routeUrl('waste-food-composting')) ?>" class="table-toolbar flex-wrap" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="compostingSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID atau mesin..." aria-label="Carian pengkomposan">
@@ -175,7 +175,13 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                                     <div class="small text-muted"><?= implode(', ', array_map(static fn(string $id): string => '<span class="text-nowrap">' . e($id) . '</span>', $row['receipts'])) ?></div>
                                                 </td>
                                                 <td class="text-end"><?= e($row['input']) ?></td>
-                                                <td class="text-end"><?= e($row['output']) ?></td>
+                                                <td class="text-end">
+                                                    <?php if ($row['output'] === '-' && $row['can_edit']): ?>
+                                                        <a class="text-nowrap" href="<?= e(routeUrl('waste-food-composting-view', ['id' => $row['ref_no']])) ?>#kompos-keluar" aria-label="Isi berat kompos keluar <?= e($row['ref_no']) ?>">Isi berat</a>
+                                                    <?php else: ?>
+                                                        <?= e($row['output']) ?>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td class="text-end<?= $row['yieldOff'] ? ' text-danger fw-semibold' : '' ?>"><?= e($row['yield']) ?></td>
                                                 <td>
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
@@ -186,10 +192,11 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                                     <?php endforeach; ?>
                                                 </td>
                                                 <td class="text-center">
-                                                    <!-- Lihat / Sunting (rekod kompos keluar, tukar status): logik belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
-                                                        <a href="#" class="btn-action" aria-label="Lihat pengkomposan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <a href="#" class="btn-action" aria-label="Sunting pengkomposan <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <a href="<?= e(routeUrl('waste-food-composting-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat pengkomposan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row['can_edit']): ?>
+                                                            <a href="<?= e(routeUrl('waste-food-composting-edit', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Sunting pengkomposan <?= e($row['ref_no']) ?>" title="Sunting"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>

@@ -7,8 +7,9 @@ declare(strict_types=1);
  * Until fw_receipt and its child tables exist (draft in D:\MySISA\db-sisa-makanan), the models
  * read these sample receipts. They are made as in the module mockup: one receipt for each
  * contractor that delivered to a centre on a day, weighed a little differently from the
- * collections. Two cases are built in on purpose: Pasar Bandar Baru Sungai Buloh on 10 Nov
- * received 12% less with no explanation, and a weighbridge ticket used twice at Zon A.
+ * collections. Three cases are built in on purpose: Pasar Bandar Baru Sungai Buloh on 10 Nov
+ * received 12% less with no explanation; a weighbridge ticket used twice at Zon A; and Zon A on
+ * 12 Nov does not match until the collection typed as 220 kg is corrected to 22 kg.
  * Pusat Kompos Zon B has not recorded its receipts for 14 Nov yet ("Belum diterima").
  *
  * Receipts recorded with the form are kept in the session only ($_SESSION).
@@ -65,7 +66,9 @@ final class FwReceiptSampleData
         $groups = [];
         foreach ($collections as $c) {
             $key = $c['date'] . '|' . $c['centre'] . '|' . $c['contractor'];
-            $groups[$key] = ($groups[$key] ?? 0) + $c['weight_kg'];
+            // The collection typed as 220 kg was really 22 kg, and the centre weighed the real waste:
+            // its receipt only matches after the typo is corrected on the Sunting page
+            $groups[$key] = ($groups[$key] ?? 0) + ($c['status'] === 'NEEDS_CORRECTION' ? 22.0 : $c['weight_kg']);
         }
         ksort($groups);
 
@@ -100,6 +103,7 @@ final class FwReceiptSampleData
                 'staff'         => $staff[mt_rand(0, count($staff) - 1)],
                 'acknowledged'  => $day <= '2026-11-12' || $between(0, 1) < 0.4,
                 'status'        => $status,
+                'supported'     => $status === 'VERIFIED' || $day <= FwReviewSampleData::SUPPORTED_UNTIL,
             ];
         }
         mt_srand();
@@ -149,15 +153,27 @@ final class FwReceiptSampleData
     }
 
     /**
-     * All receipts: the sample ones, then the ones recorded in this session. Each row also gets
-     * the matched collection weight, the difference in %, and whether its ticket is used twice.
+     * The sample receipts, then the ones recorded in this session, with the review actions and
+     * edits of this session applied.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private static function currentRows(): array
+    {
+        $added = $_SESSION[self::SESSION_KEY] ?? [];
+
+        return array_map([FwReviewSampleData::class, 'apply'], array_merge(self::fixedRows(), is_array($added) ? $added : []));
+    }
+
+    /**
+     * All receipts. Each row also gets the matched collection weight, the difference in %, and
+     * whether its ticket is used twice.
      *
      * @return array<int,array<string,mixed>>
      */
     public static function rows(): array
     {
-        $added = $_SESSION[self::SESSION_KEY] ?? [];
-        $rows  = array_merge(self::fixedRows(), is_array($added) ? $added : []);
+        $rows = self::currentRows();
 
         $tickets = [];
         foreach ($rows as $r) {
@@ -189,7 +205,7 @@ final class FwReceiptSampleData
     public static function waiting(): array
     {
         $received = [];
-        foreach (array_merge(self::fixedRows(), $_SESSION[self::SESSION_KEY] ?? []) as $r) {
+        foreach (self::currentRows() as $r) {
             $received[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = true;
         }
         $groups = [];
@@ -208,11 +224,11 @@ final class FwReceiptSampleData
         return $out;
     }
 
-    /** Is there already a receipt for this contractor at this centre on this date? */
-    public static function exists(string $centre, string $date, string $contractor): ?string
+    /** Is there already a receipt for this contractor at this centre on this date? $except = the receipt being edited. */
+    public static function exists(string $centre, string $date, string $contractor, string $except = ''): ?string
     {
-        foreach (self::rows() as $r) {
-            if ($r['centre'] === $centre && $r['date'] === $date && $r['contractor'] === $contractor) {
+        foreach (self::currentRows() as $r) {
+            if ($r['centre'] === $centre && $r['date'] === $date && $r['contractor'] === $contractor && $r['reference_no'] !== $except) {
                 return (string) $r['reference_no'];
             }
         }
@@ -220,11 +236,11 @@ final class FwReceiptSampleData
         return null;
     }
 
-    /** The receipt that already uses this weighbridge ticket at this centre, if any. */
-    public static function ticketUsedBy(string $centre, string $ticket): ?string
+    /** The receipt that already uses this weighbridge ticket at this centre, if any. $except = the receipt being edited. */
+    public static function ticketUsedBy(string $centre, string $ticket, string $except = ''): ?string
     {
-        foreach (self::rows() as $r) {
-            if ($r['centre'] === $centre && $ticket !== '' && mb_strtolower($r['ticket_no']) === mb_strtolower($ticket)) {
+        foreach (self::currentRows() as $r) {
+            if ($r['centre'] === $centre && $ticket !== '' && mb_strtolower($r['ticket_no']) === mb_strtolower($ticket) && $r['reference_no'] !== $except) {
                 return (string) $r['reference_no'];
             }
         }

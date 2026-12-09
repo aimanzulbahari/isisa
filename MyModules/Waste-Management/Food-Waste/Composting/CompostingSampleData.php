@@ -14,10 +14,10 @@ declare(strict_types=1);
  * are not in a machine yet ("Penerimaan belum dimasukkan ke mesin"), Pasar Seksyen 16 on 11 Nov
  * gave an unusually low yield with no note, and Pusat Kompos Zon C on 10 Nov a high one with a note.
  *
- * Records added with the form are kept in the session only ($_SESSION).
+ * Records added with the form, and changes to records, are kept in the session only ($_SESSION).
  *
- * WHEN THE TABLES ARE READY: rewrite ListModel.php and NewModel.php as SQL queries
- * (same method names and return shapes), then delete this file.
+ * WHEN THE TABLES ARE READY: rewrite ListModel.php, NewModel.php and RecordModel.php as SQL
+ * queries (same method names and return shapes), then delete this file.
  */
 
 require_once dirname(__DIR__) . '/Receipt/ReceiptSampleData.php';
@@ -103,6 +103,7 @@ final class FwCompostingSampleData
                 'start_date'   => $day,
                 'end_date'     => $processing ? '' : date('Y-m-d', strtotime($day . ' +1 day')),
                 'receipts'     => array_column($receipts, 'reference_no'),
+                'receipt_kg'   => array_combine(array_column($receipts, 'reference_no'), array_map([self::class, 'net'], $receipts)),
                 'input_kg'     => $input,
                 'output_kg'    => $processing ? null : round($input * $yield, 2),
                 'note'         => $note,
@@ -125,18 +126,34 @@ final class FwCompostingSampleData
         return self::fixedRows();
     }
 
-    /** All composting records: the sample ones, then the ones recorded in this session. */
+    /**
+     * All composting records: the sample ones, then the ones recorded in this session, with the
+     * changes of this session applied. receipt_kg = the net weight of each receipt when it was
+     * put into the machine (future fw_composting_receipt; it stays when the receipt is corrected
+     * later, F17).
+     *
+     * @return array<int,array<string,mixed>>
+     */
     public static function rows(): array
     {
         $added = $_SESSION[self::SESSION_KEY] ?? [];
 
-        return array_merge(self::fixedRows(), is_array($added) ? $added : []);
+        return array_map(
+            static fn (array $r): array => FwRecordSampleData::apply($r + ['receipt_kg' => []]),
+            array_merge(self::fixedRows(), is_array($added) ? $added : [])
+        );
     }
 
     /** Yield in % (compost out / waste in), or null while still in the machine. */
     public static function yieldPct(array $row): ?float
     {
         return $row['output_kg'] !== null && $row['input_kg'] > 0 ? $row['output_kg'] / $row['input_kg'] * 100 : null;
+    }
+
+    /** Is this yield outside the reference band? Only a reminder, never an error (C4.6). */
+    public static function yieldOutside(?float $yield): bool
+    {
+        return $yield !== null && ($yield < self::YIELD_MIN || $yield > self::YIELD_MAX);
     }
 
     /**

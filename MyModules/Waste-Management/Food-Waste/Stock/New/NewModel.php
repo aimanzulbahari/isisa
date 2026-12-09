@@ -51,20 +51,27 @@ final class FwStockNewModel
         return $names;
     }
 
-    /** @return array<string,array{in:float,out:float,adjusted:float,balance:float,last:string}> */
-    public static function balances(): array
+    /**
+     * Stock of each centre. $except = the movement being edited: the stock as if it did not exist.
+     *
+     * @return array<string,array{in:float,out:float,adjusted:float,balance:float,last:string}>
+     */
+    public static function balances(string $except = ''): array
     {
-        return FwStockSampleData::balances();
+        return FwStockSampleData::balances(null, array_filter(
+            FwStockSampleData::rows(),
+            static fn (array $m): bool => $m['reference_no'] !== $except
+        ));
     }
 
     /**
-     * What the page script needs: each centre's stock.
+     * What the page script needs: each centre's stock ($except = the movement being edited).
      *
      * @return array<string,mixed>
      */
-    public static function referenceData(): array
+    public static function referenceData(string $except = ''): array
     {
-        return ['stock' => FwStockSampleData::balances()];
+        return ['stock' => self::balances($except)];
     }
 
     public static function previewReferenceNo(): string

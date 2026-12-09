@@ -46,13 +46,16 @@ final class FwPremiseNewModel
         return array_map(static fn (array $s): string => $s[0], FwPremiseSampleData::STATUSES);
     }
 
-    /** Is there already a premise with this name in this section? (case and spaces ignored) */
-    public static function nameExists(string $name, string $section): bool
+    /**
+     * Is there already another premise with this name in this section? (case and spaces ignored)
+     * $except = the premise being edited.
+     */
+    public static function nameExists(string $name, string $section, string $except = ''): bool
     {
         $key = static fn (string $s): string => mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)) ?? '');
 
         foreach (FwPremiseSampleData::rows() as $row) {
-            if ($row['section'] === $section && $key((string) $row['name']) === $key($name)) {
+            if ($row['reference_no'] !== $except && $row['section'] === $section && $key((string) $row['name']) === $key($name)) {
                 return true;
             }
         }
@@ -65,11 +68,7 @@ final class FwPremiseNewModel
         return FwPremiseSampleData::nextReferenceNo();
     }
 
-    /**
-     * Register a premise. Returns its reference number.
-     *
-     * @param array{name:string,type:string,type_other:string,section:string,contractor:string,centre:string,status:string} $data
-     */
+    /** Register a premise. Returns its reference number. */
     public static function create(array $data): string
     {
         return FwPremiseSampleData::add($data);
