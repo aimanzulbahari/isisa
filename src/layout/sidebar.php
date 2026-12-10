@@ -22,6 +22,9 @@ $programOpen = str_starts_with((string) $activeRoute, 'broadcast-program');
 // Open the "Sisa Makanan" group when one of its pages is open (route names start with "waste-food-").
 $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 
+// Open the "Sisa Industri" group when one of its pages is open (route names start with "waste-industrial-").
+$industrialWasteOpen = str_starts_with((string) $activeRoute, 'waste-industrial-');
+
 // Sisa Makanan has one menu link per area (its list page). A form page ("...-new") has no link of
 // its own: it is opened from the button on its list page, and keeps that list link highlighted
 // (aria-current="true": in this area; "page" only on the list page itself).
@@ -122,11 +125,26 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-new$/', '', (string) $activeRo
             <div class="sidebar-section-title">PENGURUSAN SISA</div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-industrial')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+            <!-- Sisa Industri (MyModules/Waste-Management/Industrial-Waste) -->
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#industrialWasteSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $industrialWasteOpen ? 'true' : 'false' ?>"
+                aria-controls="industrialWasteSubmenuDesktop">
                 <i class="bi bi-buildings nav-icon" aria-hidden="true"></i>
                 <span>Sisa Industri</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $industrialWasteOpen ? ' show' : '' ?>" id="industrialWasteSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('waste-industrial-dashboard')) ?>" class="submenu-link<?= $activeRoute === 'waste-industrial-dashboard' ? ' active' : '' ?>" <?= $activeRoute === 'waste-industrial-dashboard' ? ' aria-current="page"' : '' ?>>Dashboard Utama</a></li>
+                    <li><a href="<?= e(routeUrl('waste-industrial-form')) ?>" class="submenu-link<?= $activeRoute === 'waste-industrial-form' ? ' active' : '' ?>" <?= $activeRoute === 'waste-industrial-form' ? ' aria-current="page"' : '' ?>>Borang Pelaporan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-industrial-records')) ?>" class="submenu-link<?= $activeRoute === 'waste-industrial-records' ? ' active' : '' ?>" <?= $activeRoute === 'waste-industrial-records' ? ' aria-current="page"' : '' ?>>Rekod Laporan</a></li>
+                </ul>
+            </div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-recycling')): ?>
             <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->

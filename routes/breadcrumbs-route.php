@@ -68,6 +68,9 @@ return [
     'waste-food-composting-new' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Senarai Pengkomposan', 'route' => 'waste-food-composting'], ['label' => 'Rekod Pengkomposan']],
     'waste-food-stock' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Stok & Agihan']],
     'waste-food-stock-new' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Stok & Agihan', 'route' => 'waste-food-stock'], ['label' => 'Rekod Jualan / Agihan']],
+    'waste-industrial-dashboard' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => null], ['label' => 'Dashboard Utama']],
+    'waste-industrial-form' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Borang Pelaporan']],
+    'waste-industrial-records' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Rekod Laporan']],
 
     // Pages from the profile menu in the header (src/layout/header.php)
     'notification' => [$dashboard, ['label' => 'Notifikasi']],

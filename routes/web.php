@@ -233,6 +233,59 @@ return [
         'guard' => 'auth',
     ],
 
+    // --- Waste-Management > Industrial-Waste (PAKSI, files in MyModules/Waste-Management/Industrial-Waste) ---
+    '/Waste-Management/Industrial-Waste/Dashboard' => [
+        'name'  => 'waste-industrial-dashboard',
+        'file'  => 'MyModules/Waste-Management/Industrial-Waste/Dashboard/Dashboard.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Industrial-Waste/Form' => [
+        'name'  => 'waste-industrial-form',
+        'file'  => 'MyModules/Waste-Management/Industrial-Waste/Form/Form.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Industrial-Waste/Records' => [
+        'name'  => 'waste-industrial-records',
+        'file'  => 'MyModules/Waste-Management/Industrial-Waste/Records/Records.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Industrial-Waste/Export-Pdf' => [
+        'name'    => 'waste-industrial-export-pdf',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Industrial-Waste/IndustrialWasteController.php';
+            handleIndustrialExportPdf();
+        },
+    ],
+    '/Waste-Management/Industrial-Waste/Export-Csv' => [
+        'name'    => 'waste-industrial-export-csv',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Industrial-Waste/IndustrialWasteController.php';
+            handleIndustrialExportCsv();
+        },
+    ],
+    '/Waste-Management/Industrial-Waste/Receipt-Pdf' => [
+        'name'    => 'waste-industrial-receipt-pdf',
+        'guard'   => 'auth',
+        'methods' => ['GET', 'POST'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Industrial-Waste/IndustrialWasteController.php';
+            handleIndustrialReceiptPdf();
+        },
+    ],
+    '/Waste-Management/Industrial-Waste/Attachment' => [
+        'name'    => 'waste-industrial-attachment',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Industrial-Waste/IndustrialWasteController.php';
+            handleIndustrialAttachmentDownload();
+        },
+    ],
+
     // --- Management (files in MyModules/Management) ---
     // Route names start with the menu group: wisma- / role- / users- (the sidebar uses this to open the group).
     '/Management/Wisma/Department' => [
