@@ -145,7 +145,12 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="programUnit" class="form-label">Bahagian / Unit Bertanggungjawab</label>
-                                            <input type="text" class="form-control" id="programUnit" name="bahagian_unit" value="<?= e($val('bahagian_unit')) ?>" placeholder="Masukkan bahagian / unit" maxlength="255">
+                                            <select class="form-select" id="programUnit" name="bahagian_unit">
+                                                <option value="">Pilih bahagian / unit</option>
+                                                <?php foreach ($view['sections'] as $opt): ?>
+                                                    <option value="<?= e($opt['ref_section_id']) ?>" <?= (int) $opt['ref_section_id'] === (int) $val('bahagian_unit') ? 'selected' : '' ?>><?= e($opt['ref_section_name']) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="programCoordinator" class="form-label">Pegawai Penyelaras</label>

@@ -29,6 +29,49 @@ export function initConfirmDialogs() {
                 danger: true,
                 // Hantar borang POST #deactivateForm (Accounts.php). Pelayan menyahaktifkan akaun dan log keluar.
                 submitForm: 'deactivateForm'
+            },
+            sendReviewer: {
+                icon: 'question',
+                title: 'Hantar Kepada Penyemak?',
+                text: 'Adakah anda pasti mahu menghantar program ini kepada penyemak?',
+                danger: false,
+                // Hantar borang POST #sendReviewerForm (View-Program.php)
+                submitForm: 'sendReviewerForm'
+            },
+            sendApprover: {
+                icon: 'question',
+                title: 'Hantar Kepada Pelulus?',
+                text: 'Adakah anda pasti mahu menghantar program ini kepada pelulus?',
+                danger: false
+                // UI sahaja: belum ada logik, "Ya" hanya menutup popup (View-Program.php)
+            },
+            acceptApplication: {
+                icon: 'question',
+                title: 'Terima Permohonan?',
+                text: 'Adakah anda pasti mahu menerima permohonan ini?',
+                danger: false
+                // UI sahaja: belum ada logik, "Ya" hanya menutup popup (View-Program.php)
+            },
+            rejectApplication: {
+                icon: 'warning',
+                title: 'Tolak Permohonan?',
+                text: 'Adakah anda pasti mahu menolak permohonan ini?',
+                danger: true
+                // UI sahaja, sama seperti acceptApplication
+            },
+            rejectProgram: {
+                icon: 'warning',
+                title: 'Tidak Diluluskan?',
+                text: 'Adakah anda pasti program ini tidak diluluskan?',
+                danger: true
+                // UI sahaja, sama seperti sendApprover
+            },
+            approveProgram: {
+                icon: 'question',
+                title: 'Diluluskan?',
+                text: 'Adakah anda pasti mahu meluluskan program ini?',
+                danger: false
+                // UI sahaja, sama seperti sendApprover
             }
         };
 

@@ -11,6 +11,59 @@
     transition: border-color var(--isisa-transition), box-shadow var(--isisa-transition);
 }
 
+/* Dropdown tunggal */
+.select2-container--default .select2-selection--single {
+    display: flex;
+    align-items: center;
+    padding: 0 2.25rem 0 0.75rem;
+    cursor: pointer;
+}
+
+.select2-container--default .select2-selection--single:hover {
+    border-color: #b8c4bb;
+}
+
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single {
+    border-color: var(--isisa-primary);
+    box-shadow: 0 0 0 0.2rem rgba(56, 102, 65, 0.18);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    padding: 0;
+    color: var(--isisa-text-main);
+    font-size: 0.875rem;
+}
+
+/* Anak panah chevron gantikan segi tiga asal */
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    top: 0;
+    right: 0.75rem;
+    width: 16px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    position: static;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0;
+    border: solid var(--isisa-primary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform var(--isisa-transition);
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--isisa-primary);
+    border-width: 0 2px 2px 0;
+    margin-top: 4px;
+    transform: rotate(225deg);
+}
+
 .select2-container--default .select2-selection--multiple {
     padding: 3px 6px;
     display: flex;

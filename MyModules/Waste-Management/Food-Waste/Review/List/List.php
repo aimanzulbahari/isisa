@@ -98,13 +98,13 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                 <section class="row g-3 g-lg-4">
                     <div class="col-12 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="table-head flex-column align-items-stretch mb-3">
+                            <div class="table-head mb-3">
                                 <div>
                                     <h3 class="h6 fw-semibold mb-1" id="reviewTableTitle">Rekod untuk Disemak</h3>
                                     <p class="text-muted small mb-0">Disokong oleh penyelia zon, kemudian disahkan oleh Ketua Unit. Rekod paling lama dahulu.</p>
                                 </div>
 
-                                <form method="get" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar flex-wrap" role="search">
+                                <form method="get" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="reviewSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, premis atau pusat..." aria-label="Carian rekod semakan">

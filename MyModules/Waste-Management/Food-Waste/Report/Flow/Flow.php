@@ -44,38 +44,44 @@ $chart = $view['chart'];
 
                 <!-- Pilihan Tempoh dan Pusat -->
                 <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="reportTitle">
-                    <h2 class="h6 fw-semibold mb-1" id="reportTitle">Laporan Aliran Sisa Makanan dan Kompos</h2>
-                    <p class="text-muted small mb-3">Daripada kutipan di premis hingga kompos keluar dari pusat, bagi mana-mana tempoh.</p>
+                    <div class="table-head">
+                        <div style="min-width: 300px;">
+                            <h2 class="h6 fw-semibold mb-1" id="reportTitle">Laporan Aliran Sisa Makanan dan Kompos</h2>
+                            <p class="text-muted small mb-0">Daripada kutipan di premis hingga kompos keluar dari pusat, bagi mana-mana tempoh.</p>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2">
+                            <nav class="d-flex flex-wrap gap-2 justify-content-xxl-end" aria-label="Tempoh pantas">
+                                <?php foreach ($view['presets'] as $p): ?>
+                                    <?php $chosen = $p['from'] === $view['from'] && $p['to'] === $view['to']; ?>
+                                    <a href="<?= e(routeUrl('waste-food-report-flow', ['from' => $p['from'], 'to' => $p['to']] + ($view['centre'] === '' ? [] : ['centre' => $view['centre']]))) ?>" class="btn toolbar-ctl <?= $chosen ? 'btn-primary' : 'toolbar-ctl-outline' ?>" <?= $chosen ? 'aria-current="true"' : '' ?>><?= e($p['label']) ?></a>
+                                <?php endforeach; ?>
+                            </nav>
+
+                            <form method="get" action="<?= e(routeUrl('waste-food-report-flow')) ?>" class="table-toolbar flex-wrap justify-content-xxl-end">
+                                <label for="reportFrom" class="small fw-semibold">Dari</label>
+                                <input type="date" id="reportFrom" name="from" value="<?= e($view['from']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
+                                <label for="reportTo" class="small fw-semibold">Hingga</label>
+                                <input type="date" id="reportTo" name="to" value="<?= e($view['to']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
+                                <select id="reportCentre" name="centre" class="form-select toolbar-ctl toolbar-select" aria-label="Pusat kompos">
+                                    <option value="">Semua Pusat</option>
+                                    <?php foreach ($view['centreOptions'] as $code => $label): ?>
+                                        <option value="<?= e($code) ?>" <?= $code === $view['centre'] ? 'selected' : '' ?>><?= e($label) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button type="submit" class="btn btn-primary toolbar-ctl">
+                                    <i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span>
+                                </button>
+                                <?php if ($view['report'] !== null): ?>
+                                    <?php require dirname(__DIR__) . '/ReportButtons.php'; ?>
+                                <?php endif; ?>
+                            </form>
+                        </div>
+                    </div>
 
                     <?php if ($view['error'] !== ''): ?>
-                        <div class="alert alert-danger small mb-3" role="alert" id="reportError"><?= e($view['error']) ?></div>
+                        <div class="alert alert-danger small mt-3 mb-0" role="alert" id="reportError"><?= e($view['error']) ?></div>
                     <?php endif; ?>
-
-                    <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Tempoh pantas">
-                        <?php foreach ($view['presets'] as $p): ?>
-                            <?php $chosen = $p['from'] === $view['from'] && $p['to'] === $view['to']; ?>
-                            <a href="<?= e(routeUrl('waste-food-report-flow', ['from' => $p['from'], 'to' => $p['to']] + ($view['centre'] === '' ? [] : ['centre' => $view['centre']]))) ?>" class="btn toolbar-ctl <?= $chosen ? 'btn-primary' : 'toolbar-ctl-outline' ?>" <?= $chosen ? 'aria-current="true"' : '' ?>><?= e($p['label']) ?></a>
-                        <?php endforeach; ?>
-                    </nav>
-
-                    <form method="get" action="<?= e(routeUrl('waste-food-report-flow')) ?>" class="table-toolbar flex-wrap">
-                        <label for="reportFrom" class="small fw-semibold">Dari</label>
-                        <input type="date" id="reportFrom" name="from" value="<?= e($view['from']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
-                        <label for="reportTo" class="small fw-semibold">Hingga</label>
-                        <input type="date" id="reportTo" name="to" value="<?= e($view['to']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
-                        <select id="reportCentre" name="centre" class="form-select toolbar-ctl toolbar-select" aria-label="Pusat kompos">
-                            <option value="">Semua Pusat</option>
-                            <?php foreach ($view['centreOptions'] as $code => $label): ?>
-                                <option value="<?= e($code) ?>" <?= $code === $view['centre'] ? 'selected' : '' ?>><?= e($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button type="submit" class="btn btn-primary toolbar-ctl">
-                            <i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span>
-                        </button>
-                        <?php if ($view['report'] !== null): ?>
-                            <?php require dirname(__DIR__) . '/ReportButtons.php'; ?>
-                        <?php endif; ?>
-                    </form>
                 </section>
 
                 <?php if ($view['report'] !== null): ?>

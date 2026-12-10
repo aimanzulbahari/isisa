@@ -124,7 +124,7 @@ $filters = $view['filters'];
                                 <!-- Sama seperti Senarai Program: tajuk tidak terhimpit, bar alat turun baris jika sempit -->
                                 <div class="flex-grow-0" style="min-width: min(330px, 100%);">
                                     <h3 class="h6 fw-semibold mb-1">Senarai Jejak Audit</h3>
-                                    <p class="text-muted small mb-0">Rekod semua tindakan dalam sistem (baca sahaja)</p>
+                                    <p class="text-muted small mb-0">Rekod semua tindakan dalam sistem</p>
                                 </div>
 
                                 <!-- Bar Alat: Carian & Tapis (GET: dikendalikan di pelayan) -->

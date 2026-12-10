@@ -5,7 +5,7 @@ declare(strict_types=1);
  * HistoryLogModel: database queries for the "Sejarah Program" page (History-Log.php).
  *
  * Only talks to the database. No sessions, redirects or HTML here.
- * Related tables: program_basic_info, program_management_info, audits, users, ref_status.
+ * Related tables: program_basic_info, audits, users, ref_status.
  */
 final class HistoryLogModel
 {
@@ -15,22 +15,22 @@ final class HistoryLogModel
      *
      * @return array<string,mixed>|null
      */
-    public static function program(int $id, ?int $userId): ?array
+    public static function program(int $id, ?int $userId, ?int $reviewStatus = null): ?array
     {
-        $params = ['id' => $id, 'progress' => config('app.status')['IN_PROGRESS']];
+        $params = ['id' => $id];
         $sql    = 'SELECT p.program_reference_no, p.program_name, p.created_at,
                           u.fullname AS created_by_name,
-                          COALESCE(m.ref_status_id, :progress) AS status_id,
-                          m.updated_at AS status_updated_at,
+                          p.ref_status_id AS status_id,
+                          p.updated_at AS status_updated_at,
                           mu.fullname  AS status_updated_by_name
                    FROM program_basic_info p
                    LEFT JOIN users u                   ON u.users_id = p.created_by
-                   LEFT JOIN program_management_info m ON m.program_basic_info_id = p.program_basic_info_id
-                   LEFT JOIN users mu                  ON mu.users_id = m.updated_by
+                   LEFT JOIN users mu                  ON mu.users_id = p.updated_by
                    WHERE p.program_basic_info_id = :id';
-        if ($userId !== null) {
-            $sql .= ' AND p.created_by = :user';
-            $params['user'] = $userId;
+        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatus);
+        if ($visible !== '') {
+            $sql .= ' AND ' . $visible;
+            $params += $visibleParams;
         }
         $stmt = db()->prepare($sql . ' LIMIT 1');
         $stmt->execute($params);

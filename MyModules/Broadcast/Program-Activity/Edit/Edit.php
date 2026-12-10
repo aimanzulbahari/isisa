@@ -15,6 +15,11 @@ require_once dirname(__DIR__) . '/View-Program/ViewProgramController.php';
 $view = handleViewProgram();
 $program = $view['program'];
 
+// Kemaskini hanya untuk program yang telah diluluskan (sama seperti ikon pensel di Senarai Program)
+if ((int) $program['status_id'] !== (int) config('app.status')['APPROVED']) {
+    respondError(403, 'Hanya program yang telah diluluskan boleh dikemaskini.');
+}
+
 // A value of the program, ready to print inside a field
 $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
 ?>
@@ -231,6 +236,13 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                                 <?php endforeach; ?>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Butang Cetak: laporan PDF program ini -->
+                    <div class="col-12 d-flex justify-content-end">
+                        <a href="<?= e(routeUrl('print-program', ['id' => toInt($_GET['id'] ?? 0)])) ?>" class="btn toolbar-ctl toolbar-ctl-outline" target="_blank" rel="noopener">
+                            <i class="bi bi-printer" aria-hidden="true"></i><span>Cetak Salinan Asal</span>
+                        </a>
                     </div>
                         </div>
                                     </div>

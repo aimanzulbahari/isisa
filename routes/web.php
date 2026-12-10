@@ -252,7 +252,7 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/Edit/Edit.php',
         'guard' => 'auth',
     ],
-    '/Waste-Management/Food-Waste/Receipt' => [
+    '/Waste-Management/Food-Waste/Receipt/List' => [
         'name'  => 'waste-food-receipt',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/List/List.php',
         'guard' => 'auth',
@@ -272,7 +272,7 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/Edit/Edit.php',
         'guard' => 'auth',
     ],
-    '/Waste-Management/Food-Waste/Review' => [
+    '/Waste-Management/Food-Waste/Review/List' => [
         'name'  => 'waste-food-review',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Review/List/List.php',
         'guard' => 'auth',
@@ -282,7 +282,7 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Review/View/View.php',
         'guard' => 'auth',
     ],
-    '/Waste-Management/Food-Waste/Composting' => [
+    '/Waste-Management/Food-Waste/Composting/List' => [
         'name'  => 'waste-food-composting',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/List/List.php',
         'guard' => 'auth',
@@ -302,7 +302,7 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/Edit/Edit.php',
         'guard' => 'auth',
     ],
-    '/Waste-Management/Food-Waste/Stock' => [
+    '/Waste-Management/Food-Waste/Stock/List' => [
         'name'  => 'waste-food-stock',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/List/List.php',
         'guard' => 'auth',

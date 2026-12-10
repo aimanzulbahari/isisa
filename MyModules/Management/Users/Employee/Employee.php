@@ -198,7 +198,10 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                                     <div class="small text-muted"><?= e($row['phone_number']) ?></div>
                                                 </td>
                                                 <td><?= e(($row['position'] ?? '') !== '' ? $row['position'] : '-') ?></td>
-                                                <td><?= e($row['ref_department_description'] ?? '-') ?></td>
+                                                <td>
+                                                    <div><?= e($row['ref_department_description'] ?? '-') ?></div>
+                                                    <div class="small text-muted"><?= e($row['ref_section_name'] ?? '') ?></div>
+                                                </td>
                                                 <td><?= e($row['ref_role_description'] ?? '-') ?></td>
                                                 <td><?= e($row['ref_role_type_description'] ?? '-') ?></td>
                                                 <td><?= statusBadge((int) $row['ref_status_id'], $row['ref_status_description']) ?></td>

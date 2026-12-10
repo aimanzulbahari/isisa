@@ -137,13 +137,13 @@ foreach ($view['byCentre'] as $s) {
                 <section class="row g-3 g-lg-4">
                     <div class="col-12 animate-in delay-4">
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
-                            <div class="table-head flex-column align-items-stretch mb-3">
+                            <div class="table-head mb-3">
                                 <div>
                                     <h3 class="h6 fw-semibold mb-1">Pergerakan Stok</h3>
                                     <p class="text-muted small mb-0">Setiap kali kompos keluar dari stok: jualan, agihan percuma, guna dalaman dan pelarasan.</p>
                                 </div>
 
-                                <form method="get" action="<?= e(routeUrl('waste-food-stock')) ?>" class="table-toolbar flex-wrap" role="search">
+                                <form method="get" action="<?= e(routeUrl('waste-food-stock')) ?>" class="table-toolbar" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="stockSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari penerima, resit atau ID..." aria-label="Carian pergerakan stok">

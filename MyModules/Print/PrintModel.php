@@ -17,17 +17,16 @@ final class ProgramPrintModel
      * @param  int[] $ids
      * @return array<int,array<string,mixed>> keyed by program_basic_info_id
      */
-    public static function programs(array $ids, ?int $userId): array
+    public static function programs(array $ids, ?int $userId, ?int $reviewStatus = null): array
     {
         if ($ids === []) {
             return [];
         }
         $in         = implode(',', array_map('intval', $ids));
-        $inProgress = (int) config('app.status')['IN_PROGRESS']; // from config, not from the user
 
         $sql = "SELECT p.program_basic_info_id, p.program_reference_no, p.program_name, p.program_date,
                        p.program_time_start, p.program_time_end, p.program_location,
-                       p.program_division_responsibility, p.program_officer_coordinator, p.program_officer_executor,
+                       s.ref_section_name AS program_division_responsibility, p.program_officer_coordinator, p.program_officer_executor,
                        t.ref_program_type_description   AS category_name,
                        g.ref_target_group_description   AS target_group_name,
                        tg.program_target_group_other    AS target_group_other,
@@ -42,15 +41,17 @@ final class ProgramPrintModel
                 FROM program_basic_info p
                 JOIN ref_program_type t               ON t.ref_program_type_id = p.program_category
                 LEFT JOIN users u                     ON u.users_id = p.created_by
+                LEFT JOIN ref_section s               ON s.ref_section_id = p.program_division_responsibility_id
                 LEFT JOIN program_target_group tg     ON tg.program_basic_info_id = p.program_basic_info_id
                 LEFT JOIN ref_target_group g          ON g.ref_target_group_id = tg.program_target_group
                 LEFT JOIN program_management_info m   ON m.program_basic_info_id = p.program_basic_info_id
-                JOIN ref_status st                    ON st.ref_status_id = COALESCE(m.ref_status_id, {$inProgress})
+                JOIN ref_status st                    ON st.ref_status_id = p.ref_status_id
                 WHERE p.program_basic_info_id IN ({$in})";
         $params = [];
-        if ($userId !== null) {
-            $sql .= ' AND p.created_by = :user';
-            $params['user'] = $userId;
+        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatus);
+        if ($visible !== '') {
+            $sql .= ' AND ' . $visible;
+            $params += $visibleParams;
         }
         $stmt = db()->prepare($sql);
         $stmt->execute($params);

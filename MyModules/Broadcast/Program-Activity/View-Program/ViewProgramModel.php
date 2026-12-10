@@ -14,15 +14,13 @@ final class ViewProgramModel
     /**
      * One program: sections 1, 2 and 6.
      * $userId: pass null to see every program, or a user's ID to see only his / her programs.
-     *
-     * Section 6 is optional: a program without it is "Dalam Proses" (same as "Senarai Program").
      */
-    public static function find(int $id, ?int $userId): ?array
+    public static function find(int $id, ?int $userId, ?int $reviewStatus = null): ?array
     {
-        $params = ['id' => $id, 'progress' => config('app.status')['IN_PROGRESS']];
+        $params = ['id' => $id];
         $sql    = 'SELECT p.program_reference_no, p.program_name, p.program_date,
                           p.program_time_start, p.program_time_end, p.program_location,
-                          p.program_division_responsibility, p.program_officer_coordinator, p.program_officer_executor,
+                          s.ref_section_name AS program_division_responsibility, p.program_officer_coordinator, p.program_officer_executor,
                           p.created_at,
                           u.fullname                     AS preparer_name,
                           u.position                     AS preparer_position,
@@ -32,16 +30,18 @@ final class ViewProgramModel
                           tg.program_total_participant   AS participants,
                           m.program_estimated_expenses   AS expenses,
                           m.program_source_of_allocation AS allocation,
-                          COALESCE(m.ref_status_id, :progress) AS status_id
+                          p.ref_status_id                AS status_id
                    FROM program_basic_info p
                    JOIN ref_program_type t             ON t.ref_program_type_id = p.program_category
                    LEFT JOIN users u                   ON u.users_id = p.created_by
+                   LEFT JOIN ref_section s             ON s.ref_section_id = p.program_division_responsibility_id
                    LEFT JOIN program_target_group tg   ON tg.program_basic_info_id = p.program_basic_info_id
                    LEFT JOIN program_management_info m ON m.program_basic_info_id = p.program_basic_info_id
                    WHERE p.program_basic_info_id = :id';
-        if ($userId !== null) {
-            $sql .= ' AND p.created_by = :user';
-            $params['user'] = $userId;
+        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatus);
+        if ($visible !== '') {
+            $sql .= ' AND ' . $visible;
+            $params += $visibleParams;
         }
         $stmt = db()->prepare($sql . ' LIMIT 1');
         $stmt->execute($params);
@@ -118,5 +118,20 @@ final class ViewProgramModel
         $stmt->execute(['active' => config('app.status')['ACTIVE'], 'selected' => $selectedId]);
 
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Change the approval status, but only while it is still $from.
+     * Returns false when nothing was changed (someone else changed it first).
+     */
+    public static function updateStatus(int $id, int $from, int $to, int $userId): bool
+    {
+        $stmt = db()->prepare(
+            'UPDATE program_basic_info SET ref_status_id = :to, updated_by = :user
+             WHERE program_basic_info_id = :id AND ref_status_id = :from'
+        );
+        $stmt->execute(['to' => $to, 'user' => $userId, 'id' => $id, 'from' => $from]);
+
+        return $stmt->rowCount() === 1;
     }
 }

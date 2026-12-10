@@ -11,9 +11,10 @@ declare(strict_types=1);
  * Who may see a program: a normal user only sees the programs he / she registered.
  * Admin and Superadmin see all of them. Every query takes a $userId for this:
  * pass null to see everything, or the user's ID to see only theirs.
+ * $reviewStatus adds the programs in that status, whoever registered them (REVIEWER).
+ * The rule itself is written once, in visibleSql().
  *
- * Approval status: program_management_info.ref_status_id. Section 6 of the form is optional,
- * so a program without it is counted as "Dalam Proses".
+ * Approval status: program_basic_info.ref_status_id (starts as "Dalam Proses" on registration).
  */
 final class ProgramListModel
 {
@@ -22,17 +23,31 @@ final class ProgramListModel
     {
         $s = config('app.status');
 
-        return [$s['IN_PROGRESS'], $s['APPROVED'], $s['NOT_APPROVED']];
+        return [$s['IN_PROGRESS'], $s['APPROVED'], $s['NOT_APPROVED'], $s['SENT_TO_REVIEWER']];
+    }
+
+    /**
+     * "Who may see it" as a SQL condition on program_basic_info (alias p).
+     *
+     * @return array{0:string,1:array<string,int>} [condition, params], condition is '' = everything
+     */
+    public static function visibleSql(?int $userId, ?int $reviewStatus = null): array
+    {
+        if ($userId === null) {
+            return ['', []];
+        }
+        if ($reviewStatus === null) {
+            return ['p.created_by = :user', ['user' => $userId]];
+        }
+        return ['(p.created_by = :user OR p.ref_status_id = :review)', ['user' => $userId, 'review' => $reviewStatus]];
     }
 
     /** The tables shared by search(), count() and stats(). */
     private static function from(): string
     {
-        $inProgress = (int) config('app.status')['IN_PROGRESS']; // from config, not from the user
-
         return " FROM program_basic_info p
                  LEFT JOIN program_management_info m ON m.program_basic_info_id = p.program_basic_info_id
-                 JOIN ref_status st ON st.ref_status_id = COALESCE(m.ref_status_id, {$inProgress})";
+                 JOIN ref_status st ON st.ref_status_id = p.ref_status_id";
     }
 
     /**
@@ -40,14 +55,13 @@ final class ProgramListModel
      *
      * @return array{0:string,1:array<string,mixed>} [sql, params]
      */
-    private static function where(string $q, int $statusId, ?int $userId, int $categoryId): array
+    private static function where(string $q, int $statusId, ?int $userId, int $categoryId, int $sectionId, ?int $reviewStatus): array
     {
-        $sql    = ' WHERE 1 = 1';
-        $params = [];
+        $sql = ' WHERE 1 = 1';
 
-        if ($userId !== null) {
-            $sql .= ' AND p.created_by = :user';
-            $params['user'] = $userId;
+        [$visible, $params] = self::visibleSql($userId, $reviewStatus);
+        if ($visible !== '') {
+            $sql .= ' AND ' . $visible;
         }
         if ($q !== '') {
             // Escape % and _ so they are searched as normal characters
@@ -64,13 +78,17 @@ final class ProgramListModel
             $sql .= ' AND p.program_category = :category';
             $params['category'] = $categoryId;
         }
+        if ($sectionId > 0) {
+            $sql .= ' AND p.program_division_responsibility_id = :section';
+            $params['section'] = $sectionId;
+        }
         return [$sql, $params];
     }
 
     /** Number of programs that match the search / filter (for pagination). */
-    public static function count(string $q, int $statusId, ?int $userId, int $categoryId = 0): int
+    public static function count(string $q, int $statusId, ?int $userId, int $categoryId = 0, int $sectionId = 0, ?int $reviewStatus = null): int
     {
-        [$where, $params] = self::where($q, $statusId, $userId, $categoryId);
+        [$where, $params] = self::where($q, $statusId, $userId, $categoryId, $sectionId, $reviewStatus);
 
         $stmt = db()->prepare('SELECT COUNT(*)' . self::from() . $where);
         $stmt->execute($params);
@@ -83,9 +101,9 @@ final class ProgramListModel
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, int $statusId, ?int $userId, int $limit, int $offset, int $categoryId = 0): array
+    public static function search(string $q, int $statusId, ?int $userId, int $limit, int $offset, int $categoryId = 0, int $sectionId = 0, ?int $reviewStatus = null): array
     {
-        [$where, $params] = self::where($q, $statusId, $userId, $categoryId);
+        [$where, $params] = self::where($q, $statusId, $userId, $categoryId, $sectionId, $reviewStatus);
 
         $stmt = db()->prepare(
             'SELECT p.program_basic_info_id, p.program_reference_no, p.program_name, p.program_date,
@@ -119,20 +137,21 @@ final class ProgramListModel
      *
      * @return array{total:int,in_progress:int,not_approved:int,approved:int,expenses:float}
      */
-    public static function stats(?int $userId): array
+    public static function stats(?int $userId, ?int $reviewStatus = null): array
     {
         $s      = config('app.status');
-        $params = ['progress' => $s['IN_PROGRESS'], 'rejected' => $s['NOT_APPROVED'], 'approved' => $s['APPROVED']];
+        $params = ['progress' => $s['IN_PROGRESS'], 'reviewer' => $s['SENT_TO_REVIEWER'], 'rejected' => $s['NOT_APPROVED'], 'approved' => $s['APPROVED']];
 
         $sql = 'SELECT COUNT(*) AS total,
-                       COALESCE(SUM(st.ref_status_id = :progress), 0)  AS in_progress,
+                       COALESCE(SUM(st.ref_status_id IN (:progress, :reviewer)), 0) AS in_progress, -- not decided yet
                        COALESCE(SUM(st.ref_status_id = :rejected), 0)  AS not_approved,
                        COALESCE(SUM(st.ref_status_id = :approved), 0)  AS approved,
                        COALESCE(SUM(m.program_estimated_expenses), 0) AS expenses'
             . self::from();
-        if ($userId !== null) {
-            $sql .= ' WHERE p.created_by = :user';
-            $params['user'] = $userId;
+        [$visible, $visibleParams] = self::visibleSql($userId, $reviewStatus);
+        if ($visible !== '') {
+            $sql .= ' WHERE ' . $visible;
+            $params += $visibleParams;
         }
         $stmt = db()->prepare($sql);
         $stmt->execute($params);

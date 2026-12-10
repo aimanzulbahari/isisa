@@ -80,9 +80,10 @@ return [
         'TICKET_ON_HOLD'     => 8,
         'TICKET_TRANSFERRED' => 9,
         'TICKET_CLOSED'      => 10,
-        // Status kelulusan program (program_management_info.ref_status_id)
+        // Status kelulusan program (program_basic_info.ref_status_id)
         'IN_PROGRESS'  => 11,
         'APPROVED'     => 12,
         'NOT_APPROVED' => 13,
+        'SENT_TO_REVIEWER' => 21,
     ],
 ];

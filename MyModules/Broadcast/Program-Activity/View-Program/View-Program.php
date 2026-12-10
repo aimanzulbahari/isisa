@@ -210,19 +210,29 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                         </div>
                     </div>
 
-                    <!-- Butang: Kembali dan kelulusan (UI sahaja, logik belum dibuat) -->
+                    <!-- Butang: Kembali dan kelulusan (hanya "Hantar Kepada Penyemak" sudah berfungsi) -->
                     <div class="col-12">
                         <div class="isisa-card p-3 p-md-4 d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2">
                             <a href="<?= e(routeUrl('broadcast-program', $view['listQuery'])) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali Ke Senarai Program</span></a>
-                            <?php if (hasRole('SUPERADMIN', 'ADMIN')): // Hantar Kepada Penyemak: ADMIN dan SUPERADMIN ?>
-                                <button type="button" class="btn toolbar-ctl btn-soft"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
+                            <?php // Hantar Kepada Penyemak: ADMIN dan SUPERADMIN, hanya semasa status "Dalam Proses"
+                            if (hasRole('SUPERADMIN', 'ADMIN') && (int) $program['status_id'] === (int) config('app.status')['IN_PROGRESS']): ?>
+                                <form method="post" id="sendReviewerForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="send_reviewer">
+                                    <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendReviewer"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
+                                </form>
+                            <?php endif; ?>
+                            <?php // Tolak / Terima: Penyemak (REVIEWER) dan SUPERADMIN, hanya semasa "Hantar Kepada Penyemak" (UI sahaja)
+                            if (hasRole('SUPERADMIN', 'REVIEWER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_REVIEWER']): ?>
+                                <button type="button" class="btn btn-primary toolbar-ctl" data-confirm="acceptApplication"><i class="bi bi-check2-square" aria-hidden="true"></i><span>Terima Permohonan</span></button>
+                                <button type="button" class="btn toolbar-ctl btn-danger-solid" data-confirm="rejectApplication"><i class="bi bi-x-square" aria-hidden="true"></i><span>Tolak Permohonan</span></button>
                             <?php endif; ?>
                             <?php if (hasRole('SUPERADMIN', 'REVIEWER')): // Hantar Kepada Pelulus: Penyemak (REVIEWER) dan SUPERADMIN ?>
-                                <button type="button" class="btn toolbar-ctl btn-soft"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
+                                <button type="button" class="btn toolbar-ctl btn-soft" data-confirm="sendApprover"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
                             <?php endif; ?>
                             <?php if (hasRole('SUPERADMIN', 'APPROVER')): // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN ?>
-                                <button type="button" class="btn toolbar-ctl btn-danger-solid"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
-                                <button type="button" class="btn btn-primary toolbar-ctl"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
+                                <button type="button" class="btn toolbar-ctl btn-danger-solid" data-confirm="rejectProgram"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
+                                <button type="button" class="btn btn-primary toolbar-ctl" data-confirm="approveProgram"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -242,6 +252,17 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
     <?= jsLibrary('dashboard') ?>
     <!-- Page scripts: type="module" because main.js imports its modules. Must come AFTER the libraries. -->
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
+
+    <!-- Messages from the server (shown once) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof toastr !== 'undefined') {
+                <?php foreach ($view['flash'] as $f): ?>
+                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+                <?php endforeach; ?>
+            }
+        });
+    </script>
 
 </body>
 

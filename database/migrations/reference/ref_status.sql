@@ -33,4 +33,12 @@ VALUES ('ACTIVE', 'Active'), -- ID: 1
     ('NOT_APPROVED', 'Tidak Diluluskan'), -- ID: 13
     ('CANCELLED', 'Dibatalkan'), -- ID: 14
     ('POSTPONED', 'Ditangguhkan'), -- ID: 15
-    ('COMPLETED', 'Selesai'); -- ID: 16
+    ('COMPLETED', 'Selesai'), -- ID: 16
+    ('NOT_IMPLEMENTED', 'Tidak Dilaksanakan'), -- ID: 17
+    ('YES', 'Ya'), -- ID: 18
+    ('PARTIAL', 'Sebahagian'), -- ID: 19
+    ('NO', 'Tidak'), -- ID: 20
+    ('SENT_TO_REVIEWER', 'Hantar Kepada Penyemak'), -- ID: 21
+    ('SENT_TO_APPROVER', 'Hantar Kepada Pelulus'), -- ID: 22
+    ('ACCEPTED', 'Terima'), -- ID: 23
+    ('REJECTED', 'Tolak'); -- ID: 24

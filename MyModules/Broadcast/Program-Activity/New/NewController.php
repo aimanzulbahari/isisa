@@ -92,7 +92,7 @@ if (!function_exists('programRead')) {
             'masa_mula'             => programText($_POST['masa_mula'] ?? ''),
             'masa_tamat'            => programText($_POST['masa_tamat'] ?? ''),
             'lokasi_program'        => programText($_POST['lokasi_program'] ?? '', true),
-            'bahagian_unit'         => programText($_POST['bahagian_unit'] ?? ''),
+            'bahagian_unit'         => toInt($_POST['bahagian_unit'] ?? 0),   // ref_section_id, 0 = not chosen
             'pegawai_penyelaras'    => programText($_POST['pegawai_penyelaras'] ?? ''),
             'pegawai_pelaksana'     => programText($_POST['pegawai_pelaksana'] ?? ''),
             // Section 2
@@ -143,8 +143,13 @@ if (!function_exists('programCheck')) {
         if ($data['lokasi_program'] === '' || $tooLong($data['lokasi_program'], 255)) {
             return ['Asas', 'Sila isi Lokasi Program (maksimum 255 aksara).'];
         }
-        if ($tooLong($data['bahagian_unit'], 255) || $tooLong($data['pegawai_penyelaras'], 150) || $tooLong($data['pegawai_pelaksana'], 150)) {
-            return ['Asas', 'Bahagian / Unit atau nama pegawai terlalu panjang.'];
+        // Optional, but a chosen unit must be one of the JKAKS sections
+        if ($data['bahagian_unit'] !== 0
+            && !in_array($data['bahagian_unit'], array_map('intval', array_column($choices['sections'], 'ref_section_id')), true)) {
+            return ['Asas', 'Sila pilih Bahagian / Unit Bertanggungjawab daripada senarai.'];
+        }
+        if ($tooLong($data['pegawai_penyelaras'], 150) || $tooLong($data['pegawai_pelaksana'], 150)) {
+            return ['Asas', 'Nama pegawai terlalu panjang.'];
         }
 
         // ---------- Section 2 ----------
@@ -288,12 +293,11 @@ if (!function_exists('programSave')) {
                 NewProgramModel::createSummary($id, $synopsis, $activity, $userId);
             }
 
-            if ($data['anggaran_perbelanjaan'] !== '' || $data['sumber_peruntukan'] !== '' || $data['status_kelulusan'] !== 0) {
+            if ($data['anggaran_perbelanjaan'] !== '' || $data['sumber_peruntukan'] !== '') {
                 NewProgramModel::createManagementInfo(
                     $id,
                     $data['anggaran_perbelanjaan'] !== '' ? $data['anggaran_perbelanjaan'] : null,
                     $data['sumber_peruntukan'] !== '' ? $data['sumber_peruntukan'] : null,
-                    $data['status_kelulusan'] ?: (int) config('app.status')['IN_PROGRESS'],
                     $userId
                 );
             }
@@ -320,6 +324,7 @@ if (!function_exists('handleNewProgram')) {
      * @return array{
      *   categories: array<int,array<string,mixed>>,
      *   targetGroups: array<int,array<string,mixed>>,
+     *   sections: array<int,array<string,mixed>>,
      *   approvalStatuses: array<int,string>,
      *   refPreview: array<int,string>,
      *   old: array<string,mixed>,
@@ -333,6 +338,7 @@ if (!function_exists('handleNewProgram')) {
         $choices = [
             'categories'       => NewProgramModel::categoryOptions(),
             'targetGroups'     => NewProgramModel::targetGroupOptions(),
+            'sections'         => NewProgramModel::sectionOptions(),
             'approvalStatuses' => NewProgramModel::approvalStatusOptions(),
         ];
 

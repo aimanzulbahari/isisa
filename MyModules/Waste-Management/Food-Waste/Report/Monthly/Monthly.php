@@ -43,21 +43,25 @@ $view = handleFwMonthlyReport();
 
                 <!-- Pilihan Bulan -->
                 <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="reportTitle">
-                    <h2 class="h6 fw-semibold mb-1" id="reportTitle"><?= e($view['report']['title']) ?>: <?= e($view['report']['period']) ?></h2>
-                    <p class="text-muted small mb-3">Mengikut susunan laporan bulanan JKAKS kepada jawatankuasa.</p>
+                    <div class="table-head">
+                        <div>
+                            <h2 class="h6 fw-semibold mb-1" id="reportTitle"><?= e($view['report']['title']) ?>: <?= e($view['report']['period']) ?></h2>
+                            <p class="text-muted small mb-0">Mengikut susunan laporan bulanan JKAKS kepada jawatankuasa.</p>
+                        </div>
 
-                    <form method="get" action="<?= e(routeUrl('waste-food-report')) ?>" class="table-toolbar flex-wrap">
-                        <label for="reportMonth" class="small fw-semibold">Bulan</label>
-                        <select id="reportMonth" name="month" class="form-select toolbar-ctl toolbar-select">
-                            <?php foreach ($view['monthOptions'] as $value => $label): ?>
-                                <option value="<?= e($value) ?>" <?= $value === $view['month'] ? 'selected' : '' ?>><?= e($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button type="submit" class="btn btn-primary toolbar-ctl">
-                            <i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span>
-                        </button>
-                        <?php require dirname(__DIR__) . '/ReportButtons.php'; ?>
-                    </form>
+                        <form method="get" action="<?= e(routeUrl('waste-food-report')) ?>" class="table-toolbar">
+                            <label for="reportMonth" class="small fw-semibold">Bulan</label>
+                            <select id="reportMonth" name="month" class="form-select toolbar-ctl toolbar-select">
+                                <?php foreach ($view['monthOptions'] as $value => $label): ?>
+                                    <option value="<?= e($value) ?>" <?= $value === $view['month'] ? 'selected' : '' ?>><?= e($label) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="btn btn-primary toolbar-ctl">
+                                <i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span>
+                            </button>
+                            <?php require dirname(__DIR__) . '/ReportButtons.php'; ?>
+                        </form>
+                    </div>
                 </section>
 
                 <!-- Kad Statistik -->

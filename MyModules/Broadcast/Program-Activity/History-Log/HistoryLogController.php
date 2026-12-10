@@ -59,6 +59,7 @@ if (!function_exists('historyActivity')) {
         [$dot, $icon, $title, $desc] = match ((string) $row['event']) {
             'PRINTED' => ['neutral', 'bi-printer', 'Laporan Dicetak', 'Laporan PDF program telah dijana.'],
             'UPDATED' => ['info', 'bi-pencil', 'Program Dikemas Kini', 'Maklumat program telah diubah.'],
+            'SENT_TO_REVIEWER' => ['info', 'bi-person-check', 'Dihantar Kepada Penyemak', 'Program telah dihantar kepada penyemak.'],
             default   => ['neutral', 'bi-clock-history', (string) $row['event'], 'Aktiviti direkodkan dalam log audit.'],
         };
 
@@ -93,7 +94,7 @@ if (!function_exists('handleHistoryLog')) {
         requireAuth();
 
         $id      = toInt($_GET['id'] ?? 0);
-        $program = $id > 0 ? HistoryLogModel::program($id, programListScopeUserId()) : null;
+        $program = $id > 0 ? HistoryLogModel::program($id, programListScopeUserId(), programListReviewStatus()) : null;
         if ($program === null) {
             respondError(404, 'Program tidak ditemui.');
         }
@@ -109,7 +110,7 @@ if (!function_exists('handleHistoryLog')) {
         return [
             'program'   => $program,
             // The same text and colours as "Lihat Program"
-            'status'    => (string) (NewProgramModel::approvalStatusOptions()[$statusId] ?? '-'),
+            'status'    => (string) (array_column(ProgramListModel::statusOptions(), 'ref_status_description', 'ref_status_id')[$statusId] ?? '-'),
             'badge'     => match ($statusId) {
                 config('app.status')['APPROVED']     => 'success',
                 config('app.status')['NOT_APPROVED'] => 'danger',

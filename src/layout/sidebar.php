@@ -357,9 +357,13 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (
 
             <div class="collapse<?= $programOpen ? ' show' : '' ?>" id="programSubmenuDesktop">
                 <ul class="submenu-list">
-                    <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
+                    <?php if (canSeeMenu('broadcast-program-new')): ?>
+                        <li><a href="<?= e(routeUrl('broadcast-program-new')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-new' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-new' ? ' aria-current="page"' : '' ?>>Daftar Program</a></li>
+                    <?php endif; ?>
                     <li><a href="<?= e(routeUrl('broadcast-program')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program' ? ' aria-current="page"' : '' ?>>Senarai Program</a></li>
-                    <li><a href="<?= e(routeUrl('broadcast-program-holiday')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-holiday' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-holiday' ? ' aria-current="page"' : '' ?>>Tetapan Cuti Umum</a></li>
+                    <?php if (canSeeMenu('broadcast-program-holiday')): ?>
+                        <li><a href="<?= e(routeUrl('broadcast-program-holiday')) ?>" class="submenu-link<?= $activeRoute === 'broadcast-program-holiday' ? ' active' : '' ?>" <?= $activeRoute === 'broadcast-program-holiday' ? ' aria-current="page"' : '' ?>>Tetapan Cuti Umum</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         <?php endif; ?>

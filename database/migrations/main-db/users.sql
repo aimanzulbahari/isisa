@@ -78,3 +78,13 @@ CONSTRAINT `fk_users_role`
     ON UPDATE CASCADE 
     ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Test users for the REVIEWER and APPROVER roles (local testing only, change the password before going live).
+-- Run after ref_role and ref_status.
+INSERT INTO `users` (`myID`, `fullname`, `dob`, `age`, `ref_role_id`, `email`, `password`)
+SELECT '900101100005', 'Pengguna Reviewer', '1990-01-01', 36, `ref_role_id`, 'reviewer@isisa.test', '$2y$10$B82y5BRnq7OVjvBqlxsyBeAZrQ3yrix0wCtYpBdA0bTeZlm.e401W'
+FROM `ref_role` WHERE `ref_role_code` = 'REVIEWER';
+
+INSERT INTO `users` (`myID`, `fullname`, `dob`, `age`, `ref_role_id`, `email`, `password`)
+SELECT '900101100006', 'Pengguna Approver', '1990-01-01', 36, `ref_role_id`, 'approver@isisa.test', '$2y$10$xULMVOGtp/0IIFZf/FYIyOcLZpIKdebhEr.jQydr75k5YBfEXkaHS'
+FROM `ref_role` WHERE `ref_role_code` = 'APPROVER';

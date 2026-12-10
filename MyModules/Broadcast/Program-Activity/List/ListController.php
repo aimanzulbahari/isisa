@@ -11,9 +11,11 @@ declare(strict_types=1);
  *
  * Who may see a program: a normal user sees only the programs he / she registered,
  * Admin and Superadmin see all of them (see programListScopeUserId()).
+ * REVIEWER also sees the programs sent to the reviewer (see programListReviewStatus()).
  */
 
 require_once __DIR__ . '/ListModel.php';
+require_once dirname(__DIR__) . '/New/NewModel.php'; // sectionOptions(): the JKAKS sections
 
 const PROGRAM_LIST_PER_PAGE = 10;
 
@@ -25,12 +27,23 @@ if (!function_exists('programListScopeUserId')) {
     }
 }
 
+if (!function_exists('programListReviewStatus')) {
+    /**
+     * An extra status that may be seen, whoever registered the program.
+     * REVIEWER: programs sent to the reviewer. Other roles: null (no extra programs).
+     */
+    function programListReviewStatus(): ?int
+    {
+        return hasRole('REVIEWER') ? (int) config('app.status')['SENT_TO_REVIEWER'] : null;
+    }
+}
+
 if (!function_exists('programListRow')) {
     /**
      * Turn one database row into the text shown in the table.
      *
      * @return array{id:string,ref_no:string,name:string,category:string,target:string,participants:string,
-     *               date:string,time:string,status:string,badge:string}
+     *               date:string,time:string,status:string,badge:string,can_edit:bool}
      */
     function programListRow(array $row): array
     {
@@ -59,6 +72,7 @@ if (!function_exists('programListRow')) {
             'time'         => $time((string) $row['program_time_start']) . ' – ' . $time((string) $row['program_time_end']),
             'status'       => (string) $row['status_description'],
             'badge'        => $badge,
+            'can_edit'     => (int) $row['status_id'] === (int) $status['APPROVED'],
         ];
     }
 }
@@ -73,15 +87,18 @@ if (!function_exists('handleProgramList')) {
      *   page: array<string,mixed>,
      *   statusOptions: array<int,array<string,mixed>>,
      *   categoryOptions: array<int,array<string,mixed>>,
+     *   sectionOptions: array<int,array<string,mixed>>,
      *   q: string,
      *   status: int,
-     *   category: int
+     *   category: int,
+     *   section: int
      * }
      */
     function handleProgramList(): array
     {
         requireAuth();
-        $scope = programListScopeUserId();
+        $scope  = programListScopeUserId();
+        $review = programListReviewStatus();
 
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $status = toInt($_GET['status'] ?? 0);
@@ -98,18 +115,27 @@ if (!function_exists('handleProgramList')) {
             $category = 0;
         }
 
-        $page = paginate(ProgramListModel::count($q, $status, $scope, $category), currentPage(), PROGRAM_LIST_PER_PAGE);
-        $rows = ProgramListModel::search($q, $status, $scope, $page['per_page'], $page['offset'], $category);
+        // Only a JKAKS section from the dropdown is a valid filter
+        $sections = NewProgramModel::sectionOptions();
+        $section  = toInt($_GET['section'] ?? 0);
+        if (!in_array($section, array_map('intval', array_column($sections, 'ref_section_id')), true)) {
+            $section = 0;
+        }
+
+        $page = paginate(ProgramListModel::count($q, $status, $scope, $category, $section, $review), currentPage(), PROGRAM_LIST_PER_PAGE);
+        $rows = ProgramListModel::search($q, $status, $scope, $page['per_page'], $page['offset'], $category, $section, $review);
 
         return [
             'rows'          => array_map('programListRow', $rows),
-            'stats'         => ProgramListModel::stats($scope),
+            'stats'         => ProgramListModel::stats($scope, $review),
             'page'          => $page,
             'statusOptions' => ProgramListModel::statusOptions(),
             'categoryOptions' => $categories,
+            'sectionOptions' => $sections,
             'q'             => $q,
             'status'        => $status,
             'category'      => $category,
+            'section'       => $section,
         ];
     }
 }

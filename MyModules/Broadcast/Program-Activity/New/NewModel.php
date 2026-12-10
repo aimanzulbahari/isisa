@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Only talks to the database. No sessions, redirects or HTML here.
  * Related tables: program_basic_info, program_target_group, program_partnership_agency,
  * program_objective, program_summary_planning, program_management_info,
- * ref_program_type, ref_target_group, ref_status.
+ * ref_program_type, ref_target_group, ref_section, ref_department, ref_status.
  */
 final class NewProgramModel
 {
@@ -52,6 +52,25 @@ final class NewProgramModel
     }
 
     /**
+     * Active sections of JKAKS for the "Bahagian / Unit Bertanggungjawab" dropdown.
+     *
+     * @return array<int,array{ref_section_id:int,ref_section_name:string}>
+     */
+    public static function sectionOptions(): array
+    {
+        $stmt = db()->prepare(
+            'SELECT s.ref_section_id, s.ref_section_name
+             FROM ref_section s
+             JOIN ref_department d ON d.ref_department_id = s.ref_department_id
+             WHERE d.ref_department_code = :department AND s.ref_status_id = :active
+             ORDER BY s.ref_section_code ASC'
+        );
+        $stmt->execute(['department' => 'JKAKS', 'active' => config('app.status')['ACTIVE']]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
      * The approval statuses, in the order they are shown on the form.
      *
      * @return array<int,string> ref_status_id => text
@@ -84,7 +103,7 @@ final class NewProgramModel
         db()->prepare(
             'INSERT INTO program_basic_info
                 (program_reference_no, program_name, program_category, program_date, program_time_start,
-                 program_time_end, program_location, program_division_responsibility,
+                 program_time_end, program_location, program_division_responsibility_id,
                  program_officer_coordinator, program_officer_executor, created_by, updated_by, ref_status_id)
              VALUES
                 (:ref, :name, :category, :date, :start, :end, :location, :division,
@@ -102,7 +121,7 @@ final class NewProgramModel
             'executor'    => $data['pegawai_pelaksana'] ?: null,
             'user'        => $userId,
             'user2'       => $userId,
-            'status'      => config('app.status')['ACTIVE'],
+            'status'      => config('app.status')['IN_PROGRESS'],   // approval status
         ]);
 
         return (int) db()->lastInsertId();
@@ -151,13 +170,12 @@ final class NewProgramModel
     }
 
     /** Section 6 (optional). */
-    public static function createManagementInfo(int $programId, ?string $expenses, ?string $source, int $statusId, int $userId): void
+    public static function createManagementInfo(int $programId, ?string $expenses, ?string $source, int $userId): void
     {
         self::insert('program_management_info', [
             'program_basic_info_id'        => $programId,
             'program_estimated_expenses'   => $expenses,
             'program_source_of_allocation' => $source,
-            'ref_status_id'                => $statusId,
         ], $userId);
     }
 

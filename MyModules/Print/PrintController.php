@@ -34,9 +34,9 @@ if (!function_exists('printReportData')) {
      * @param  int[] $ids
      * @return array<int,array<string,mixed>>
      */
-    function printReportData(array $ids, ?int $userId): array
+    function printReportData(array $ids, ?int $userId, ?int $reviewStatus = null): array
     {
-        $programs = ProgramPrintModel::programs($ids, $userId);
+        $programs = ProgramPrintModel::programs($ids, $userId, $reviewStatus);
         $found    = array_keys($programs);
 
         $agencies   = ProgramPrintModel::agencies($found);
@@ -117,7 +117,7 @@ if (!function_exists('printProgram')) {
         requireAuth();
 
         $id     = toInt($_GET['id'] ?? 0);
-        $report = $id > 0 ? printReportData([$id], programListScopeUserId()) : [];
+        $report = $id > 0 ? printReportData([$id], programListScopeUserId(), programListReviewStatus()) : [];
         if ($report === []) {
             respondError(404, 'Program tidak ditemui.');
         }
@@ -132,7 +132,8 @@ if (!function_exists('printProgramAll')) {
     function printProgramAll(): never
     {
         requireAuth();
-        $scope = programListScopeUserId();
+        $scope  = programListScopeUserId();
+        $review = programListReviewStatus();
 
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $status = toInt($_GET['status'] ?? 0);
@@ -146,11 +147,17 @@ if (!function_exists('printProgramAll')) {
             $category = 0;
         }
 
+        $sections = array_column(NewProgramModel::sectionOptions(), 'ref_section_name', 'ref_section_id');
+        $section  = toInt($_GET['section'] ?? 0);
+        if (!isset($sections[$section])) {
+            $section = 0;
+        }
+
         $ids = array_map('intval', array_column(
-            ProgramListModel::search($q, $status, $scope, PRINT_MAX_PROGRAMS, 0, $category),
+            ProgramListModel::search($q, $status, $scope, PRINT_MAX_PROGRAMS, 0, $category, $section, $review),
             'program_basic_info_id'
         ));
-        $programs = printReportData($ids, $scope);
+        $programs = printReportData($ids, $scope, $review);
 
         $count  = static fn (string $code): int => count(array_filter(
             $programs,
@@ -169,12 +176,15 @@ if (!function_exists('printProgramAll')) {
         if ($category > 0) {
             $filters[] = 'Kategori: ' . $categories[$category];
         }
+        if ($section > 0) {
+            $filters[] = 'Seksyen: ' . $sections[$section];
+        }
 
         $data = [
             'programs' => $programs,
             'summary'  => [
                 'total'        => count($programs),
-                'in_progress'  => $count('IN_PROGRESS'),
+                'in_progress'  => $count('IN_PROGRESS') + $count('SENT_TO_REVIEWER'), // not decided yet
                 'not_approved' => $count('NOT_APPROVED'),
                 'approved'     => $count('APPROVED'),
                 'participants' => array_sum(array_column($programs, 'participants')),
@@ -184,7 +194,7 @@ if (!function_exists('printProgramAll')) {
             'filters'  => implode(', ', $filters),
         ];
 
-        audit('PRINTED_ALL', 'program_basic_info', 0, null, ['q' => $q, 'status' => $status, 'category' => $category, 'total' => count($programs)]);
+        audit('PRINTED_ALL', 'program_basic_info', 0, null, ['q' => $q, 'status' => $status, 'category' => $category, 'section' => $section, 'total' => count($programs)]);
         printPdf('Program-Activity/Program-Activity-All.php', $data, 'laporan-keseluruhan-program-' . date('Ymd'), 'A4-L');
     }
 }

@@ -34,3 +34,18 @@ PRIMARY KEY (`ref_section_id`),
     ON UPDATE CASCADE 
     ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Seksyen bagi jabatan JKAKS. Perlu dijalankan selepas ref_department dan users.
+INSERT INTO `ref_section` (`ref_department_id`, `ref_section_code`, `ref_section_name`, `created_by`, `updated_by`)
+SELECT d.`ref_department_id`, t.`code`, t.`name`, 1, 1
+FROM `ref_department` d
+JOIN (
+    SELECT 'JKAKS-01' AS `code`, 'Seksyen Pentadbiran Dan Kewangan' AS `name` UNION ALL
+    SELECT 'JKAKS-02' AS `code`, 'Seksyen Perancangan Dan Operasi' UNION ALL
+    SELECT 'JKAKS-03' AS `code`, 'Seksyen Penguatkuasaan Kebersihan Bandar' UNION ALL
+    SELECT 'JKAKS-04' AS `code`, 'Seksyen Kemudahan Dan Pengurangan Sisa Pepejal' UNION ALL
+    SELECT 'JKAKS-05' AS `code`, 'Seksyen Kawalan Dan Penguatkuasaan Sisa Binaan Dan Sampah Haram' UNION ALL
+    SELECT 'JKAKS-06' AS `code`, 'Seksyen Kawalan Alam Sekitar' UNION ALL
+    SELECT 'JKAKS-07' AS `code`, 'Unit Promosi & Kesedaran Kelestarian'
+) t
+WHERE d.`ref_department_code` = 'JKAKS';

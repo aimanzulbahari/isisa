@@ -8,7 +8,9 @@ declare(strict_types=1);
  * may see that key. The same rule is used by the desktop and the mobile menu, so they
  * always show the same items.
  *
- * For now only SUPERADMIN sees the menu (everything). To give another role a menu later,
+ * SUPERADMIN sees every menu. ADMIN sees Dashboard, Waste Management, Data Management and
+ * Broadcast (announcement and program). REVIEWER and APPROVER see Dashboard, Waste Management and the
+ * program list only. To give another role a menu later,
  * add its code to the list of that key in menuRoles() - nothing else needs to change.
  *
  * NOTE: hiding a menu item is only for looks. A page must still protect itself with
@@ -28,24 +30,27 @@ if (!function_exists('menuRoles')) {
             'guide'              => ['SUPERADMIN'],
             // UTAMA
             'components'         => ['SUPERADMIN'],
-            'dashboard'          => ['SUPERADMIN'],
+            'dashboard'          => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             // PENGURUSAN SISA
-            'waste-food'         => ['SUPERADMIN'],
-            'waste-construction' => ['SUPERADMIN'],
-            'waste-industrial'   => ['SUPERADMIN'],
-            'waste-recycling'    => ['SUPERADMIN'],
-            'waste-contractor'   => ['SUPERADMIN'],
+            'waste-food'         => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            'waste-construction' => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            'waste-industrial'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            'waste-recycling'    => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            'waste-contractor'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             // PENGURUSAN UTAMA
             'wisma'              => ['SUPERADMIN'],
             'role'               => ['SUPERADMIN'],
             'users'              => ['SUPERADMIN'],
             // PENGURUSAN DATA
-            'data-management'    => ['SUPERADMIN'],
+            'data-management'    => ['SUPERADMIN', 'ADMIN'],
             // KHIDMAT BANTUAN
             'helpdesk'           => ['SUPERADMIN'],
             // HEBAHAN
-            'announcement'       => ['SUPERADMIN'],
-            'broadcast-program'  => ['SUPERADMIN'],
+            'announcement'       => ['SUPERADMIN', 'ADMIN'],
+            'broadcast-program'  => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            // Submenus under 'broadcast-program' that REVIEWER and APPROVER must not see (they only get "Senarai Program")
+            'broadcast-program-new'     => ['SUPERADMIN', 'ADMIN'],
+            'broadcast-program-holiday' => ['SUPERADMIN', 'ADMIN'],
             // TETAPAN SISTEM
             'system-audit'       => ['SUPERADMIN'],
             'system-info'        => ['SUPERADMIN'],
