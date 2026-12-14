@@ -86,7 +86,7 @@ $old  = $view['old'];
                                                 <span class="input-group-text">kg</span>
                                                 <div class="invalid-feedback">Sila masukkan berat antara 0 dan <?= e(number_format($view['inputKg'], 2)) ?> kg (sisa dimasukkan).</div>
                                             </div>
-                                            <div id="outputKgHelp" class="form-text">Julat rujukan: <?= e(number_format($view['bandKg'][0], 1)) ?> hingga <?= e(number_format($view['bandKg'][1], 1)) ?> kg (<?= FwCompostingSampleData::YIELD_MIN ?>–<?= FwCompostingSampleData::YIELD_MAX ?>% daripada sisa dimasukkan).</div>
+                                            <div id="outputKgHelp" class="form-text">Julat rujukan: <?= e(number_format($view['bandKg'][0], 1)) ?> hingga <?= e(number_format($view['bandKg'][1], 1)) ?> kg (<?= FwCompostingSampleData::yieldMin() ?>–<?= FwCompostingSampleData::yieldMax() ?>% daripada sisa dimasukkan).</div>
                                         </div>
                                         <div class="mb-3">
                                             <label for="outputDate" class="form-label">Tarikh Siap</label>

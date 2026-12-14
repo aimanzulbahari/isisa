@@ -39,6 +39,8 @@ import { initFwCollectionForm } from './modules/fw-collection-form.js';
 import { initFwReceiptForm } from './modules/fw-receipt-form.js';
 import { initFwCompostingForm } from './modules/fw-composting-form.js';
 import { initFwStockForm } from './modules/fw-stock-form.js';
+import { initFwRequestForm } from './modules/fw-request-form.js';
+import { initFwDailyForm } from './modules/fw-daily-form.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initWelcomeHeader();
@@ -75,4 +77,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initFwReceiptForm();
     initFwCompostingForm();
     initFwStockForm();
+    initFwRequestForm();
+    initFwDailyForm();
 });

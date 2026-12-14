@@ -195,7 +195,7 @@ if (!function_exists('handleFwCollectionNew')) {
         return $choices + [
             'refNo'      => FwCollectionNewModel::previewReferenceNo(),
             'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
-            'refData'    => FwCollectionNewModel::referenceData($choices['premises']) + ['today' => date('Y-m-d'), 'deadlineDays' => FwCollectionSampleData::DEADLINE_DAYS],
+            'refData'    => FwCollectionNewModel::referenceData($choices['premises']) + ['today' => date('Y-m-d'), 'deadlineDays' => FwCollectionSampleData::deadlineDays()],
             'today'      => date('Y-m-d'),
             'old'        => is_array($old) ? $old : [],
             'flash'      => pullFlash(),

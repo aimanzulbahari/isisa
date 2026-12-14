@@ -91,7 +91,7 @@ if (!function_exists('fwCompostingYieldNote')) {
         if (!FwCompostingSampleData::yieldOutside($yield)) {
             return null;
         }
-        $text = sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%.', $yield, FwCompostingSampleData::YIELD_MIN, FwCompostingSampleData::YIELD_MAX);
+        $text = sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%.', $yield, FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax());
 
         return $row['note'] === ''
             ? ['tone' => 'warning', 'text' => $text . ' Semak berat; jika betul, tambah catatan.']
@@ -134,7 +134,7 @@ if (!function_exists('handleFwCompostingView')) {
             'startDate' => (string) $row['start_date'],
             'today'     => date('Y-m-d'),
             'inputKg'   => $input,
-            'bandKg'    => [$input * FwCompostingSampleData::YIELD_MIN / 100, $input * FwCompostingSampleData::YIELD_MAX / 100],
+            'bandKg'    => [$input * FwCompostingSampleData::yieldMin() / 100, $input * FwCompostingSampleData::yieldMax() / 100],
             'related'   => array_map(static function (array $r): array {
                 [$name, $tone] = FwReviewModel::STAGES[fwReviewStage($r)];
                 $kg = static fn (float $n): string => number_format($n, 2) . ' kg';

@@ -91,8 +91,8 @@ final class FwCompostingNewModel
         return [
             'machines' => FwCompostingSampleData::MACHINES,
             'receipts' => $receipts,
-            'yieldMin' => FwCompostingSampleData::YIELD_MIN,
-            'yieldMax' => FwCompostingSampleData::YIELD_MAX,
+            'yieldMin' => FwCompostingSampleData::yieldMin(),
+            'yieldMax' => FwCompostingSampleData::yieldMax(),
         ];
     }
 

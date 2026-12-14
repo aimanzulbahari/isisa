@@ -103,7 +103,7 @@ if (!function_exists('handleFwReceiptEdit')) {
             'centres'     => FwReceiptNewModel::centreOptions(),
             'contractors' => FwReceiptNewModel::contractorOptions(),
             'staff'       => FwReceiptNewModel::staffOptions(),
-            'reasons'     => FwReceiptNewModel::reasonOptions(),
+            'reasons'     => FwReceiptNewModel::reasonOptions(array_map('strval', (array) $row['reasons'])),   // its reasons, even if switched off since
         ];
 
         // ---------- Form submitted ----------

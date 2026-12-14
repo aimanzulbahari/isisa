@@ -263,6 +263,11 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/Edit/Edit.php',
         'guard' => 'auth',
     ],
+    '/Waste-Management/Food-Waste/Collection/Daily' => [
+        'name'  => 'waste-food-collection-daily',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Collection/Daily/Daily.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Receipt/List' => [
         'name'  => 'waste-food-receipt',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Receipt/List/List.php',
@@ -331,6 +336,41 @@ return [
     '/Waste-Management/Food-Waste/Stock/Edit' => [
         'name'  => 'waste-food-stock-edit',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Request/List' => [
+        'name'  => 'waste-food-request',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Request/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Request/New' => [
+        'name'  => 'waste-food-request-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Request/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Request/View' => [
+        'name'  => 'waste-food-request-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Request/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Request/Edit' => [
+        'name'  => 'waste-food-request-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Request/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Action' => [
+        'name'  => 'waste-food-action',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Action/Action.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Help' => [
+        'name'  => 'waste-food-help',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Help/Help.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Reference' => [
+        'name'  => 'waste-food-reference',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Reference/Reference.php',
         'guard' => 'auth',
     ],
     '/Waste-Management/Food-Waste/Report' => [

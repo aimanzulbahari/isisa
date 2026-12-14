@@ -143,8 +143,8 @@ if (!function_exists('fwReceiptCheck')) {
                 return "Tiada kutipan {$contractorName} ke pusat ini pada tarikh ini: penjelasan wajib.";
             }
             $diff = ($received - $matched['kg']) / $matched['kg'] * 100;
-            if (abs($diff) > FwReceiptSampleData::DIFF_PCT) {
-                return sprintf('Beza dengan kutipan %+.1f%% melebihi %d%%: penjelasan wajib.', $diff, FwReceiptSampleData::DIFF_PCT);
+            if (abs($diff) > FwReceiptSampleData::diffPct()) {
+                return sprintf('Beza dengan kutipan %+.1f%% melebihi %d%%: penjelasan wajib.', $diff, FwReceiptSampleData::diffPct());
             }
         }
 

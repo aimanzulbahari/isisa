@@ -29,7 +29,9 @@ $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 // Sisa Makanan has one menu link per area (its list page). A form or record page ("...-new", "...-view", "...-edit", "...-flow") has no link of
 // its own: it is opened from the button on its list page, and keeps that list link highlighted
 // (aria-current="true": in this area; "page" only on the list page itself).
-$foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (string) $activeRoute) : '';
+$foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow|daily)$/', '', (string) $activeRoute) : '';
+// Pages shown as a tab of another area keep that area's link highlighted (see Food-Waste/Record/AreaTabs.php).
+$foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-request' => 'waste-food-stock'][$foodWasteArea] ?? $foodWasteArea;
 ?>
 <aside class="sidebar-desktop d-none d-lg-flex" aria-label="Navigasi Utama">
     <a href="<?= e(routeUrl('dashboard')) ?>" class="sidebar-brand">
@@ -169,6 +171,11 @@ $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow)$/', '', (
                     <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-composting' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-composting' ? ' aria-current="' . ($activeRoute === 'waste-food-composting' ? 'page' : 'true') . '"' : '' ?>>Pengkomposan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-stock')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-stock' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-stock' ? ' aria-current="' . ($activeRoute === 'waste-food-stock' ? 'page' : 'true') . '"' : '' ?>>Stok &amp; Agihan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-report')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-report' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-report' ? ' aria-current="' . ($activeRoute === 'waste-food-report' ? 'page' : 'true') . '"' : '' ?>>Laporan</a></li>
+                    <li aria-hidden="true"><hr class="my-2 me-3 opacity-25"></li>
+                    <li><a href="<?= e(routeUrl('waste-food-help')) ?>" class="submenu-link small<?= $foodWasteArea === 'waste-food-help' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-help' ? ' aria-current="' . ($activeRoute === 'waste-food-help' ? 'page' : 'true') . '"' : '' ?>>Bantuan</a></li>
+                    <?php if (isAdmin()): ?>
+                    <li><a href="<?= e(routeUrl('waste-food-reference')) ?>" class="submenu-link small<?= $foodWasteArea === 'waste-food-reference' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-reference' ? ' aria-current="' . ($activeRoute === 'waste-food-reference' ? 'page' : 'true') . '"' : '' ?>>Senarai Rujukan</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         <?php endif; ?>

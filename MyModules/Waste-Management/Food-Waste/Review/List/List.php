@@ -45,6 +45,9 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
+                <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
+                <?php $fwTabs = 'review'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
+
                 <!-- Sementara: data contoh, belum daripada database (lihat Review/ReviewSampleData.php) -->
                 <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>

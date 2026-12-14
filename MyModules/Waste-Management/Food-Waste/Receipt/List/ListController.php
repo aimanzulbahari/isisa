@@ -33,7 +33,7 @@ if (!function_exists('fwReceiptListRow')) {
         if ($row['ticket_twice']) {
             $flags[] = ['danger', 'Tiket timbang berganda'];
         }
-        if (($row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::DIFF_PCT) && $row['explanation'] === '') {
+        if (($row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::diffPct()) && $row['explanation'] === '') {
             $flags[] = ['warning', 'Beza dengan kutipan, tiada penjelasan'];
         }
         if (!$row['acknowledged']) {
@@ -49,7 +49,7 @@ if (!function_exists('fwReceiptListRow')) {
             'received'   => number_format((float) $row['received_kg'], 2),
             'rejected'   => number_format((float) $row['rejected_kg'], 2),
             'diff'       => $diff,
-            'diffOff'    => $row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::DIFF_PCT,
+            'diffOff'    => $row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::diffPct(),
             'flags'      => $flags,
             'status'     => $statusName,
             'badge'      => $badge,
@@ -95,7 +95,7 @@ if (!function_exists('handleFwReceiptList')) {
             'centre'            => $centre,
             'contractor'        => $contractor,
             'status'            => $status,
-            'diffPct'           => FwReceiptSampleData::DIFF_PCT,
+            'diffPct'           => FwReceiptSampleData::diffPct(),
             'flash'             => pullFlash(),
         ];
     }

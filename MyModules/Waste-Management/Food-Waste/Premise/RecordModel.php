@@ -46,7 +46,7 @@ if (!function_exists('fwPremiseDetails')) {
     {
         return [
             'Nama Premis'        => (string) $r['name'],
-            'Jenis Premis'       => (FwPremiseSampleData::TYPES[$r['type']] ?? '-') . ($r['type_other'] !== '' ? ' (' . $r['type_other'] . ')' : ''),
+            'Jenis Premis'       => (FwPremiseSampleData::typeLabels()[$r['type']] ?? '-') . ($r['type_other'] !== '' ? ' (' . $r['type_other'] . ')' : ''),
             'Seksyen'            => FwPremiseSampleData::SECTIONS[$r['section']] ?? '-',
             'Kontraktor Kutipan' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
             'Pusat Kompos'       => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',

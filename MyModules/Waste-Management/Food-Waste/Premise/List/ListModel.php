@@ -19,7 +19,7 @@ final class FwPremiseListModel
     /** @return array<string,string> code => label */
     public static function typeOptions(): array
     {
-        return FwPremiseSampleData::TYPES;
+        return FwPremiseSampleData::typeLabels();
     }
 
     /** @return array<string,string> code => label */
@@ -60,7 +60,7 @@ final class FwPremiseListModel
         usort($rows, static fn (array $a, array $b): int => strcmp((string) $b['reference_no'], (string) $a['reference_no']));
 
         return array_map(static fn (array $r): array => $r + [
-            'type_name'       => FwPremiseSampleData::TYPES[$r['type']] ?? '-',
+            'type_name'       => FwPremiseSampleData::typeLabels()[$r['type']] ?? '-',
             'section_name'    => FwPremiseSampleData::SECTIONS[$r['section']] ?? '-',
             'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
             'centre_name'     => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',

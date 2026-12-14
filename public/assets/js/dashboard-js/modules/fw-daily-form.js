@@ -1,0 +1,131 @@
+/**
+ * Kemasukan Harian (Sisa Makanan, Collection/Daily/Daily.php).
+ *
+ * Live check of each row while typing: weight format, vehicle capacity, and a weight far from
+ * the premise median (a note is then required). Enter in a weight box moves to the next row.
+ * A running count and total is shown under the table.
+ *
+ * Only a help for the user: the server checks every row again (DailyController.php) and saves
+ * nothing if any filled row is wrong.
+ */
+
+const WEIGHT = /^\d{1,4}(\.\d{1,2})?$/;
+const MAX_KG = 3000;
+
+function fmt(n, digits = 1) {
+    return n.toLocaleString('ms-MY', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function show(cell, kind, text) {
+    const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-info-circle' }[kind];
+    const tone = { ok: 'text-success', bad: 'text-danger', note: 'text-warning-emphasis' }[kind];
+    cell.replaceChildren();
+    if (!kind) {
+        const dash = document.createElement('span');
+        dash.className = 'text-muted';
+        dash.textContent = '-';
+        cell.append(dash);
+        return;
+    }
+    const span = document.createElement('span');
+    span.className = tone;
+    const i = document.createElement('i');
+    i.className = `bi ${icon}`;
+    i.setAttribute('aria-hidden', 'true');
+    span.append(i, ` ${text}`);
+    cell.append(span);
+}
+
+/** Checks one row. Returns 'empty', 'ok' or 'bad'. */
+function checkRow(row, capacity) {
+    const weightBox = row.querySelector('[data-daily-weight]');
+    const note = row.querySelector('[data-daily-note]').value.trim();
+    const cell = row.querySelector('[data-daily-check]');
+    const raw = weightBox.value.trim().replace(',', '.');
+    let state = 'ok';
+
+    if (raw === '') {
+        show(cell, '', '');
+        state = 'empty';
+    } else if (!WEIGHT.test(raw) || Number(raw) <= 0 || Number(raw) > MAX_KG) {
+        show(cell, 'bad', `Berat antara 0.01 dan ${MAX_KG.toLocaleString('ms-MY')} kg.`);
+        state = 'bad';
+    } else if (capacity && Number(raw) > capacity) {
+        show(cell, 'bad', `Melebihi kapasiti kenderaan (${capacity.toLocaleString('ms-MY')} kg).`);
+        state = 'bad';
+    } else if (row.dataset.median && (Number(raw) > Number(row.dataset.high) || Number(raw) < Number(row.dataset.low))) {
+        const median = fmt(Number(row.dataset.median));
+        if (note === '') {
+            show(cell, 'bad', `Jauh daripada median ${median} kg: tulis sebab dalam Catatan.`);
+            state = 'bad';
+        } else {
+            show(cell, 'note', `Jauh daripada median ${median} kg; ada catatan.`);
+        }
+    } else {
+        show(cell, 'ok', 'OK');
+    }
+
+    weightBox.setAttribute('aria-invalid', state === 'bad' ? 'true' : 'false');
+    row.classList.toggle('table-danger', state === 'bad');
+    return state;
+}
+
+export function initFwDailyForm() {
+    const form = document.getElementById('fwDailyForm');
+    if (!form) return;
+    const rows = [...form.querySelectorAll('[data-daily-row]')];
+    if (!rows.length) return;
+
+    const vehicle = form.querySelector('#dailyVehicle');
+    const total = form.querySelector('[data-daily-total]');
+    const capacity = () => Number(vehicle?.selectedOptions[0]?.dataset.capacity || 0);
+
+    const totals = () => {
+        let n = 0;
+        let kg = 0;
+        rows.forEach((row) => {
+            const v = Number(row.querySelector('[data-daily-weight]').value.trim().replace(',', '.'));
+            if (v > 0) { n += 1; kg += v; }
+        });
+        total.textContent = `${n} daripada ${rows.length} diisi · ${fmt(kg, 2)} kg`;
+    };
+
+    form.addEventListener('input', (e) => {
+        const row = e.target.closest('[data-daily-row]');
+        if (row) checkRow(row, capacity());
+        totals();
+    });
+    vehicle?.addEventListener('change', () => {
+        rows.forEach((row) => { if (row.querySelector('[data-daily-weight]').value.trim() !== '') checkRow(row, capacity()); });
+    });
+
+    // Enter in a weight box: next row (the last one goes to the submit button)
+    form.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !e.target.matches('[data-daily-weight]')) return;
+        e.preventDefault();
+        const next = rows[rows.indexOf(e.target.closest('[data-daily-row]')) + 1];
+        (next ? next.querySelector('[data-daily-weight]') : form.querySelector('[data-daily-submit]')).focus();
+    });
+
+    form.addEventListener('submit', (e) => {
+        const states = rows.map((row) => (row.querySelector('[data-daily-weight]').value.trim() === '' ? 'empty' : checkRow(row, capacity())));
+        const bad = rows.filter((_, i) => states[i] === 'bad');
+        if (bad.length) {
+            e.preventDefault();
+            const target = bad[0].querySelector('[data-daily-weight]');
+            const wantsNote = /Catatan/.test(bad[0].querySelector('[data-daily-check]').textContent);
+            (wantsNote ? bad[0].querySelector('[data-daily-note]') : target).focus();
+            if (window.toastr) window.toastr.error(`${bad.length} baris perlu dibetulkan.`);
+        } else if (states.every((s) => s === 'empty')) {
+            e.preventDefault();
+            rows[0].querySelector('[data-daily-weight]').focus();
+            if (window.toastr) window.toastr.error('Masukkan berat bagi sekurang-kurangnya satu premis.');
+        }
+    });
+
+    // Rows the server sent back: show their state again, but keep the server's own message on refused rows
+    rows.forEach((row) => {
+        if (row.querySelector('[data-daily-weight]').value.trim() !== '' && !row.querySelector('[data-daily-check] .text-danger')) checkRow(row, capacity());
+    });
+    totals();
+}

@@ -52,6 +52,9 @@ foreach ($view['byCentre'] as $s) {
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
+                <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
+                <?php $fwTabs = 'stock'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
+
                 <!-- Sementara: data contoh, belum daripada database (lihat Stock/StockSampleData.php) -->
                 <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>

@@ -36,9 +36,9 @@ final class FwReceiptNewModel
     }
 
     /** @return array<string,string> */
-    public static function reasonOptions(): array
+    public static function reasonOptions(array $keep = []): array
     {
-        return FwReceiptSampleData::REJECT_REASONS;
+        return FwReceiptSampleData::reasonOptions($keep);
     }
 
     /** @return array{count:int,kg:float,rows:array<int,array<string,mixed>>} */
@@ -89,7 +89,7 @@ final class FwReceiptNewModel
             'tickets'     => $tickets,
             'waiting'     => array_map(static fn (array $w): array => [$w['date'], $w['centre'], $w['contractor']], FwReceiptSampleData::waiting()),
             'contractors' => FwPremiseSampleData::CONTRACTORS,
-            'diffPct'     => FwReceiptSampleData::DIFF_PCT,
+            'diffPct'     => FwReceiptSampleData::diffPct(),
         ];
     }
 

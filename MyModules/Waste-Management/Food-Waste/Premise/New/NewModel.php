@@ -17,9 +17,9 @@ require_once dirname(__DIR__) . '/PremiseSampleData.php';
 final class FwPremiseNewModel
 {
     /** @return array<string,string> code => label */
-    public static function typeOptions(): array
+    public static function typeOptions(array $keep = []): array
     {
-        return FwPremiseSampleData::TYPES;
+        return FwPremiseSampleData::typeOptions($keep);
     }
 
     /** @return array<string,string> */

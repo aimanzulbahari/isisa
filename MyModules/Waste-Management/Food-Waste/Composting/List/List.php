@@ -57,7 +57,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                         ['bi-hourglass-split', number_format($stats['processing']), 'Sedang Diproses dalam Mesin'],
                         ['bi-box-arrow-in-down', number_format($stats['input_kg'], 1), 'Sisa Dimasukkan ke Mesin (kg)'],
                         ['bi-flower1', number_format($stats['output_kg'], 1), 'Kompos Dihasilkan (kg)'],
-                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingSampleData::YIELD_MIN . '–' . FwCompostingSampleData::YIELD_MAX . '%'],
+                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingSampleData::yieldMin() . '–' . FwCompostingSampleData::yieldMax() . '%'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
                         <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">

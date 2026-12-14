@@ -320,7 +320,7 @@ if (!function_exists('fwFlowReport')) {
                 ],
                 [
                     'title'   => 'Mengikut Kontraktor',
-                    'note'    => 'Bilangan rekod dan rekod lewat termasuk rekod yang belum disahkan. Lewat: dihantar lebih ' . FwCollectionSampleData::DEADLINE_DAYS . ' hari selepas tarikh kutipan. Beza timbangan membandingkan berat di pusat dengan berat kutipan bagi penerimaan yang sama.',
+                    'note'    => 'Bilangan rekod dan rekod lewat termasuk rekod yang belum disahkan. Lewat: dihantar lebih ' . FwCollectionSampleData::deadlineDays() . ' hari selepas tarikh kutipan. Beza timbangan membandingkan berat di pusat dengan berat kutipan bagi penerimaan yang sama.',
                     'columns' => [['Kontraktor', 'text'], ['Rekod Kutipan', 'int'], ['Dihantar Lewat', 'int'], ['Dikutip (kg)', 'kg'], ['Diterima (kg)', 'kg'], ['Beza Timbangan', 'diff']],
                     'rows'    => array_map(static fn (array $r): array => [$r['name'], ...$pick($r, ['records', 'late', 'collected', 'received', 'received_diff'])], $f['contractors']),
                     'total'   => count($f['contractors']) > 1 ? ['Jumlah', [

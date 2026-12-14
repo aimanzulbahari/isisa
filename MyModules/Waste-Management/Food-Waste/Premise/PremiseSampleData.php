@@ -20,6 +20,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/Record/RecordSampleData.php';
+require_once dirname(__DIR__) . '/Reference/ReferenceSampleData.php';   // lists an administrator can change
 
 final class FwPremiseSampleData
 {
@@ -39,6 +40,18 @@ final class FwPremiseSampleData
         'SPECIAL_EVENT' => 'Acara khas',
         'OTHERS'        => 'Lain-lain',
     ];
+
+    /** Labels of every premise type, as renamed on "Senarai Rujukan" (also switched-off ones, for old records). */
+    public static function typeLabels(): array
+    {
+        return FwReferenceSampleData::labels('premise_type', self::TYPES);
+    }
+
+    /** Premise types offered in the form: the active ones, plus $keep (the type of a premise being edited). */
+    public static function typeOptions(array $keep = []): array
+    {
+        return FwReferenceSampleData::active('premise_type', self::TYPES, $keep);
+    }
 
     /** Premise status (URS C1.8, future ref_status codes). code => [label, badge colour] */
     public const STATUSES = [
