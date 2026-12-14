@@ -34,6 +34,7 @@ import { initOtherOption } from './modules/other-option.js';
 import { initPopupTables } from './modules/popup-table.js';
 import { initProgramForm } from './modules/program-form.js';
 import { initFwCollectionBar } from './modules/charts/fw-collection-bar.js';
+import { initCwStackedBar } from './modules/charts/cw-stacked-bar.js';
 import { initFwForms } from './modules/fw-forms.js';
 import { initFwCollectionForm } from './modules/fw-collection-form.js';
 import { initFwReceiptForm } from './modules/fw-receipt-form.js';
@@ -41,6 +42,7 @@ import { initFwCompostingForm } from './modules/fw-composting-form.js';
 import { initFwStockForm } from './modules/fw-stock-form.js';
 import { initFwRequestForm } from './modules/fw-request-form.js';
 import { initFwDailyForm } from './modules/fw-daily-form.js';
+import { initCwSubmitForm } from './modules/cw-submit-form.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initWelcomeHeader();
@@ -72,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPopupTables();
     initProgramForm();
     initFwCollectionBar();
+    initCwStackedBar();
     initFwForms();
     initFwCollectionForm();
     initFwReceiptForm();
@@ -79,4 +82,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initFwStockForm();
     initFwRequestForm();
     initFwDailyForm();
+    initCwSubmitForm();
 });

@@ -352,6 +352,66 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Action/Action.php',
         'guard' => 'auth',
     ],
+    // --- Pengurusan Sisa > Sisa Binaan (files in MyModules/Waste-Management/Constrution-Waste) ---
+    '/Waste-Management/Construction-Waste/Overview' => [
+        'name'  => 'waste-construction-overview',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Overview/Overview.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Reconciliation' => [
+        'name'  => 'waste-construction-reconciliation',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Reconciliation/Reconciliation.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Committee' => [
+        'name'  => 'waste-construction-committee',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Committee/Committee.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Committee/Pdf' => [
+        'name'    => 'waste-construction-committee-pdf',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Constrution-Waste/Committee/CommitteeController.php';
+            cwCommitteePdf();
+        },
+    ],
+    '/Waste-Management/Construction-Waste/Analysis' => [
+        'name'  => 'waste-construction-analysis',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Analysis/Analysis.php',
+        'guard' => 'auth',
+    ],
+    // Data file of Analisis, MBSA roles only (AnalysisController.php checks who may download it)
+    '/Waste-Management/Construction-Waste/Analysis/Csv' => [
+        'name'    => 'waste-construction-analysis-csv',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Constrution-Waste/Analysis/AnalysisController.php';
+            cwAnalysisCsv();
+        },
+    ],
+    '/Waste-Management/Construction-Waste/Help' => [
+        'name'  => 'waste-construction-help',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Help/Help.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Report' => [
+        'name'  => 'waste-construction-report',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Report/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Report/View' => [
+        'name'  => 'waste-construction-report-view',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Report/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Construction-Waste/Report/Submit' => [
+        'name'  => 'waste-construction-report-submit',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Report/Submit/Submit.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Help' => [
         'name'  => 'waste-food-help',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Help/Help.php',

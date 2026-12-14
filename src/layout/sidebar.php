@@ -26,6 +26,10 @@ $dataZoneOpen    = in_array($activeRoute, ['data-zone', 'data-section'], true); 
 // Open the "Sisa Makanan" group when one of its pages is open (route names start with "waste-food-").
 $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 
+// Open the "Sisa Binaan" group when one of its pages is open; its record and form pages keep the list link highlighted.
+$constructionOpen = str_starts_with((string) $activeRoute, 'waste-construction-');
+$constructionArea = $constructionOpen ? preg_replace('/-(view|submit)$/', '', (string) $activeRoute) : '';
+
 // Sisa Makanan has one menu link per area (its list page). A form or record page ("...-new", "...-view", "...-edit", "...-flow") has no link of
 // its own: it is opened from the button on its list page, and keeps that list link highlighted
 // (aria-current="true": in this area; "page" only on the list page itself).
@@ -142,11 +146,30 @@ $foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-reques
             </a>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-construction')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+            <!-- Sisa Binaan (MyModules/Waste-Management/Constrution-Waste): kumpulan menu dengan halaman modul -->
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#constructionSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $constructionOpen ? 'true' : 'false' ?>"
+                aria-controls="constructionSubmenuDesktop">
                 <i class="bi bi-bricks nav-icon" aria-hidden="true"></i>
                 <span>Sisa Binaan</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $constructionOpen ? ' show' : '' ?>" id="constructionSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('waste-construction-overview')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-overview' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-overview' ? ' aria-current="' . ($activeRoute === 'waste-construction-overview' ? 'page' : 'true') . '"' : '' ?>>Ringkasan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-report')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-report' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-report' ? ' aria-current="' . ($activeRoute === 'waste-construction-report' ? 'page' : 'true') . '"' : '' ?>>Laporan Bulanan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-reconciliation')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-reconciliation' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-reconciliation' ? ' aria-current="' . ($activeRoute === 'waste-construction-reconciliation' ? 'page' : 'true') . '"' : '' ?>>Rekonsiliasi</a></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-committee')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-committee' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-committee' ? ' aria-current="' . ($activeRoute === 'waste-construction-committee' ? 'page' : 'true') . '"' : '' ?>>Laporan Jawatankuasa</a></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-analysis')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-analysis' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-analysis' ? ' aria-current="' . ($activeRoute === 'waste-construction-analysis' ? 'page' : 'true') . '"' : '' ?>>Analisis</a></li>
+                    <li aria-hidden="true"><hr class="my-2 me-3 opacity-25"></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-help')) ?>" class="submenu-link small<?= $constructionArea === 'waste-construction-help' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-help' ? ' aria-current="' . ($activeRoute === 'waste-construction-help' ? 'page' : 'true') . '"' : '' ?>>Bantuan</a></li>
+                </ul>
+            </div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-food')): ?>
             <!-- Sisa Makanan (MyModules/Waste-Management/Food-Waste): kumpulan menu dengan halaman modul -->
