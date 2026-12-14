@@ -273,7 +273,7 @@ final class FwReportModel
 
         $typeOf = array_column(FwPremiseSampleData::rows(), 'type', 'reference_no');
         $types  = [];
-        foreach (FwPremiseSampleData::TYPES as $code => $name) {
+        foreach (FwPremiseSampleData::typeLabels() as $code => $name) {
             $rows = array_filter($collections, static fn (array $r): bool => ($typeOf[$r['premise']] ?? '') === $code);
             if ($rows !== []) {
                 $types[] = ['name' => $name, 'records' => count($rows), 'collected' => self::kg($rows, 'weight_kg')];

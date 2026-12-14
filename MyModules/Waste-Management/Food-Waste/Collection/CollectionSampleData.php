@@ -40,11 +40,18 @@ final class FwCollectionSampleData
         'BNM 5108' => ['contractor' => 'KT03', 'type' => 'Van', 'capacity_kg' => 1000],
     ];
 
-    /** Settings that the administrator will be able to change (future table fw_setting). */
-    public const DEADLINE_DAYS = 1;   // COLLECTION_DEADLINE_DAYS (D22)
+    /** Days after the collection date to send the record; later is flagged (COLLECTION_DEADLINE_DAYS, D22). Set on "Senarai Rujukan". */
+    public static function deadlineDays(): int
+    {
+        return FwReferenceSampleData::setting('COLLECTION_DEADLINE_DAYS');
+    }
     public const UNUSUAL_MIN   = 3;   // UNUSUAL_MIN_COUNT (D4)
     public const UNUSUAL_MAD   = 6;   // UNUSUAL_MAD_FACTOR
-    public const UNUSUAL_RATIO = 3;   // UNUSUAL_RATIO
+    /** Unusual weight: above / below this multiple of the premise median (UNUSUAL_RATIO). Set on "Senarai Rujukan". */
+    public static function unusualRatio(): int
+    {
+        return FwReferenceSampleData::setting('UNUSUAL_RATIO');
+    }
 
     /** @var array<int,array<string,mixed>>|null */
     private static ?array $fixed = null;
@@ -155,7 +162,7 @@ final class FwCollectionSampleData
     {
         $days = (int) ((strtotime($submitted) - strtotime($date)) / 86400);
 
-        return max(0, $days - self::DEADLINE_DAYS);
+        return max(0, $days - self::deadlineDays());
     }
 
     /**
@@ -182,8 +189,8 @@ final class FwCollectionSampleData
 
         return [
             'median' => $med,
-            'high'   => max($med + self::UNUSUAL_MAD * $mad, $med * self::UNUSUAL_RATIO),
-            'low'    => $med / self::UNUSUAL_RATIO,
+            'high'   => max($med + self::UNUSUAL_MAD * $mad, $med * self::unusualRatio()),
+            'low'    => $med / self::unusualRatio(),
             'count'  => count($w),
         ];
     }

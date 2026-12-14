@@ -123,6 +123,9 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                                             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Set Semula</span>
                                         </a>
                                     <?php endif; ?>
+                                    <a href="<?= e(routeUrl('waste-food-collection-daily')) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
+                                        <i class="bi bi-list-check" aria-hidden="true"></i><span>Kemasukan Harian</span>
+                                    </a>
                                     <a href="<?= e(routeUrl('waste-food-collection-new')) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
                                         <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Kutipan</span>
                                     </a>

@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * RecordPages: what the Lihat and Sunting pages of Premis, Pengkomposan and Stok & Agihan share.
+ * RecordPages: what the Lihat and Sunting pages of Premis, Pengkomposan, Stok & Agihan and
+ * Permohonan Kompos share.
  * These records are not reviewed by the supervisors, so a change counts as soon as it is saved.
  *
  * Who may change a record: the person who recorded it, or an administrator (fwEditBlock() in
@@ -74,7 +75,7 @@ if (!function_exists('fwRecordSave')) {
      *
      * SQL later: UPDATE the record and audit('UPDATED', table, id, old, new) in one transaction.
      *
-     * @param string              $action  EDIT, APPROVE, OUTPUT or STATUS
+     * @param string              $action  EDIT, APPROVE, OUTPUT, STATUS, SEND or DONE
      * @param array<string,mixed> $values  only the fields that change
      * @param callable            $details record => its fields as text (label => value), to keep old and new
      */
@@ -168,6 +169,8 @@ if (!function_exists('fwRecordTimeline')) {
             'APPROVE' => ['success', 'bi-check-lg', 'Permohonan diluluskan'],
             'OUTPUT'  => ['success', 'bi-box-arrow-up', 'Kompos keluar direkod'],
             'STATUS'  => ['success', 'bi-arrow-right', 'Status dikemas kini'],
+            'SEND'    => ['info', 'bi-truck', 'Hantar: pusat pembekal dipilih'],
+            'DONE'    => ['success', 'bi-check2-circle', 'Selesai: kompos diserahkan'],
         ];
 
         $out = [];

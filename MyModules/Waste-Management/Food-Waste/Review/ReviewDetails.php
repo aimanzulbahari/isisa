@@ -98,7 +98,7 @@ if (!function_exists('fwReviewDetails')) {
         $reasons = array_map(
             static fn (string $code): string => $code === 'OTHERS' && $r['reason_other'] !== ''
                 ? $r['reason_other']
-                : (FwReceiptSampleData::REJECT_REASONS[$code] ?? $code),
+                : (FwReceiptSampleData::reasonLabels()[$code] ?? $code),
             $r['reasons']
         );
 

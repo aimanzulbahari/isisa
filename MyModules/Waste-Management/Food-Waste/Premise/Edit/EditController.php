@@ -57,6 +57,7 @@ if (!function_exists('handleFwPremiseEdit')) {
         fwRecordAllow($area, $row);
 
         $choices = fwPremiseChoices();
+        $choices['types'] = FwPremiseNewModel::typeOptions([(string) $row['type']]);   // its type, even if switched off since
         if (!isAdmin()) {
             $choices['statuses'] = array_intersect_key($choices['statuses'], [$row['status'] => true]);   // the only one that will be accepted
         }

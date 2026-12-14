@@ -24,8 +24,23 @@ final class FwReceiptSampleData
 {
     private const SESSION_KEY = 'fw_receipt_sample';
 
-    /** Above this difference with the collections, an explanation is required (C3.8, RECEIPT_DIFF_PCT). */
-    public const DIFF_PCT = 5;
+    /** Above this difference with the collections, an explanation is required (C3.8, RECEIPT_DIFF_PCT). Set on "Senarai Rujukan". */
+    public static function diffPct(): int
+    {
+        return FwReferenceSampleData::setting('RECEIPT_DIFF_PCT');
+    }
+
+    /** Labels of every reject reason (also switched-off ones, for old records). */
+    public static function reasonLabels(): array
+    {
+        return FwReferenceSampleData::labels('reject_reason', self::REJECT_REASONS);
+    }
+
+    /** Reject reasons offered in the form: the active ones, plus $keep (those of a receipt being edited). */
+    public static function reasonOptions(array $keep = []): array
+    {
+        return FwReferenceSampleData::active('reject_reason', self::REJECT_REASONS, $keep);
+    }
 
     /** Reject reasons (C3.7, future table ref_fw_reject_reason). code => label */
     public const REJECT_REASONS = [

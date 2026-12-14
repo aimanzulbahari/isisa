@@ -48,8 +48,15 @@ final class FwCompostingSampleData
     ];
 
     /** Reference yield band in % (fw_setting YIELD_MIN_PCT / YIELD_MAX_PCT, F3). Outside it is a note, not an error. */
-    public const YIELD_MIN = 20;
-    public const YIELD_MAX = 40;
+    public static function yieldMin(): int
+    {
+        return FwReferenceSampleData::setting('YIELD_MIN_PCT');
+    }
+
+    public static function yieldMax(): int
+    {
+        return FwReferenceSampleData::setting('YIELD_MAX_PCT');
+    }
 
     /** @var array<int,array<string,mixed>>|null */
     private static ?array $fixed = null;
@@ -153,7 +160,7 @@ final class FwCompostingSampleData
     /** Is this yield outside the reference band? Only a reminder, never an error (C4.6). */
     public static function yieldOutside(?float $yield): bool
     {
-        return $yield !== null && ($yield < self::YIELD_MIN || $yield > self::YIELD_MAX);
+        return $yield !== null && ($yield < self::yieldMin() || $yield > self::yieldMax());
     }
 
     /**

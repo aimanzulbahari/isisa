@@ -155,6 +155,11 @@
                     <li><a href="<?= e(routeUrl('waste-food-composting')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-composting' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-composting' ? ' aria-current="' . ($activeRoute === 'waste-food-composting' ? 'page' : 'true') . '"' : '' ?>>Pengkomposan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-stock')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-stock' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-stock' ? ' aria-current="' . ($activeRoute === 'waste-food-stock' ? 'page' : 'true') . '"' : '' ?>>Stok &amp; Agihan</a></li>
                     <li><a href="<?= e(routeUrl('waste-food-report')) ?>" class="submenu-link<?= $foodWasteArea === 'waste-food-report' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-report' ? ' aria-current="' . ($activeRoute === 'waste-food-report' ? 'page' : 'true') . '"' : '' ?>>Laporan</a></li>
+                    <li aria-hidden="true"><hr class="my-2 me-3 opacity-25"></li>
+                    <li><a href="<?= e(routeUrl('waste-food-help')) ?>" class="submenu-link small<?= $foodWasteArea === 'waste-food-help' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-help' ? ' aria-current="' . ($activeRoute === 'waste-food-help' ? 'page' : 'true') . '"' : '' ?>>Bantuan</a></li>
+                    <?php if (isAdmin()): ?>
+                    <li><a href="<?= e(routeUrl('waste-food-reference')) ?>" class="submenu-link small<?= $foodWasteArea === 'waste-food-reference' ? ' active' : '' ?>" <?= $foodWasteArea === 'waste-food-reference' ? ' aria-current="' . ($activeRoute === 'waste-food-reference' ? 'page' : 'true') . '"' : '' ?>>Senarai Rujukan</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         <?php endif; ?>

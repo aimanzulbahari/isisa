@@ -206,7 +206,7 @@ final class FwReviewModel
     private static function receiptChecks(array $r): array
     {
         $out       = [];
-        $limit     = FwReceiptSampleData::DIFF_PCT;
+        $limit     = FwReceiptSampleData::diffPct();
         $explained = $r['explanation'] !== '';
         if ($r['diff_pct'] === null) {
             $out[] = $explained

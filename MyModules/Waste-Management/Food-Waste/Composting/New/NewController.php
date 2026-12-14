@@ -230,7 +230,7 @@ if (!function_exists('fwCompostingSave')) {
             setFlash('success', $message . sprintf(' Kompos keluar %s kg (kadar hasil %.1f%%) ditambah ke stok.', number_format($output, 2), $yield));
             if (FwCompostingSampleData::yieldOutside($yield) && $data['catatan'] === '') {
                 setFlash('warning', sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%. Semak berat; jika betul, tambah catatan.',
-                    $yield, FwCompostingSampleData::YIELD_MIN, FwCompostingSampleData::YIELD_MAX));
+                    $yield, FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax()));
             }
         }
         redirect(routeUrl('waste-food-composting'), 303);

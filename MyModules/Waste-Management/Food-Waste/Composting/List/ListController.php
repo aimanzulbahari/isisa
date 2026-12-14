@@ -33,8 +33,8 @@ if (!function_exists('fwCompostingListRow')) {
         $flags  = [];
         if ($outside) {
             $flags[] = $row['note'] === ''
-                ? ['warning', sprintf('Kadar hasil di luar %d–%d%%, tiada catatan', FwCompostingSampleData::YIELD_MIN, FwCompostingSampleData::YIELD_MAX)]
-                : ['muted', sprintf('Kadar hasil di luar %d–%d%%, ada catatan', FwCompostingSampleData::YIELD_MIN, FwCompostingSampleData::YIELD_MAX)];
+                ? ['warning', sprintf('Kadar hasil di luar %d–%d%%, tiada catatan', FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax())]
+                : ['muted', sprintf('Kadar hasil di luar %d–%d%%, ada catatan', FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax())];
         }
         // About 24 hours in the machine: after a day, the compost out should have been recorded
         if ($row['output_kg'] === null && $row['start_date'] < date('Y-m-d', strtotime($today . ' -1 day'))) {
