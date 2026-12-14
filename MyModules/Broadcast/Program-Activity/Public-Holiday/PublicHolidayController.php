@@ -5,7 +5,7 @@ declare(strict_types=1);
  * PublicHolidayController: the logic of the Public Holiday page (Public-Holiday.php).
  *
  * Public-Holiday.php calls handlePublicHoliday() once. The function:
- *   - only lets ADMIN / SUPERADMIN in (anyone else gets 403 and the attempt is audited)
+ *   - only lets SUPERADMIN in (anyone else gets 403 and the attempt is audited)
  *   - on a normal page view (GET): returns one page of the list, the numbers for the cards, the
  *     dropdown options and the messages to show. Search / filter / page come from the URL
  *     (?q=...&status=...&year=...&page=...), so everything is done on the server.
@@ -206,9 +206,9 @@ if (!function_exists('handlePublicHoliday')) {
      */
     function handlePublicHoliday(): array
     {
-        // Only admins may see or change public holidays
+        // Only SUPERADMIN may see or change public holidays
         requireAuth();
-        if (!isAdmin()) {
+        if (!hasRole('SUPERADMIN')) {
             audit('ACCESS_DENIED', HOLIDAY_TABLE, 0, null, ['role' => currentRole(), 'method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']);
             respondError(403, 'You do not have permission to access this page.');
         }

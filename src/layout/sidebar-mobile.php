@@ -381,15 +381,5 @@
                 <span>Penyelengaraan</span>
             </a>
         <?php endif; ?>
-
-        <?php if (canSeeAnyMenu('reporting')): ?>
-            <div class="sidebar-section-title">PELAPORAN</div>
-        <?php endif; ?>
-        <?php if (canSeeMenu('reporting')): ?>
-            <a href="#" class="nav-item-link" aria-current="page">
-                <i class="bi bi-graph-up nav-icon" aria-hidden="true"></i>
-                <span>Pelaporan</span>
-            </a>
-        <?php endif; ?>
     </nav>
 </div>

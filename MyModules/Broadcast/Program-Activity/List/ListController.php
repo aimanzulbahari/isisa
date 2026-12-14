@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * Who may see a program: a normal user sees only the programs he / she registered,
  * Admin and Superadmin see all of them (see programListScopeUserId()).
- * REVIEWER also sees the programs sent to the reviewer (see programListReviewStatus()).
+ * REVIEWER and APPROVER also see the programs that reached their step (see programListReviewStatuses()).
  */
 
 require_once __DIR__ . '/ListModel.php';
@@ -27,14 +27,33 @@ if (!function_exists('programListScopeUserId')) {
     }
 }
 
-if (!function_exists('programListReviewStatus')) {
+if (!function_exists('programListReviewStatuses')) {
     /**
-     * An extra status that may be seen, whoever registered the program.
-     * REVIEWER: programs sent to the reviewer. Other roles: null (no extra programs).
+     * Extra statuses that may be seen, whoever registered the program. They stay visible after
+     * the next step, so the reviewer / approver keeps the record of what passed through them.
+     * Other roles: [] (no extra programs).
+     *
+     * @return int[]
      */
-    function programListReviewStatus(): ?int
+    function programListReviewStatuses(): array
     {
-        return hasRole('REVIEWER') ? (int) config('app.status')['SENT_TO_REVIEWER'] : null;
+        $s     = config('app.status');
+        $names = [];
+        if (hasRole('REVIEWER')) {
+            $names = ['SENT_TO_REVIEWER', 'SENT_TO_APPROVER', 'APPROVED', 'NOT_APPROVED'];
+        } elseif (hasRole('APPROVER')) {
+            $names = ['SENT_TO_APPROVER', 'APPROVED', 'NOT_APPROVED'];
+        }
+        return array_map(static fn (string $name): int => (int) $s[$name], $names);
+    }
+}
+
+if (!function_exists('programCanEdit')) {
+    /** Kemaskini: an approved program, by Admin / Superadmin or the user who registered it. */
+    function programCanEdit(array $program): bool
+    {
+        return (int) $program['status_id'] === (int) config('app.status')['APPROVED']
+            && (isAdmin() || (int) $program['created_by'] === (int) currentUserId());
     }
 }
 
@@ -42,7 +61,7 @@ if (!function_exists('programListRow')) {
     /**
      * Turn one database row into the text shown in the table.
      *
-     * @return array{id:string,ref_no:string,name:string,category:string,target:string,participants:string,
+     * @return array{id:string,ref_no:string,name:string,category:string,section:string,target:string,participants:string,
      *               date:string,time:string,status:string,badge:string,can_edit:bool}
      */
     function programListRow(array $row): array
@@ -66,13 +85,14 @@ if (!function_exists('programListRow')) {
             'ref_no'       => (string) $row['program_reference_no'],
             'name'         => (string) $row['program_name'],
             'category'     => (string) $row['category_name'],
+            'section'      => (string) ($row['section_name'] ?? ''),
             'target'       => $target,
             'participants' => number_format((int) ($row['participants'] ?? 0)),
             'date'         => date('d M Y', strtotime((string) $row['program_date'])),
             'time'         => $time((string) $row['program_time_start']) . ' – ' . $time((string) $row['program_time_end']),
             'status'       => (string) $row['status_description'],
             'badge'        => $badge,
-            'can_edit'     => (int) $row['status_id'] === (int) $status['APPROVED'],
+            'can_edit'     => programCanEdit($row),
         ];
     }
 }
@@ -98,7 +118,7 @@ if (!function_exists('handleProgramList')) {
     {
         requireAuth();
         $scope  = programListScopeUserId();
-        $review = programListReviewStatus();
+        $review = programListReviewStatuses();
 
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $status = toInt($_GET['status'] ?? 0);
@@ -127,6 +147,7 @@ if (!function_exists('handleProgramList')) {
 
         return [
             'rows'          => array_map('programListRow', $rows),
+            'flash'         => pullFlash(),
             'stats'         => ProgramListModel::stats($scope, $review),
             'page'          => $page,
             'statusOptions' => ProgramListModel::statusOptions(),

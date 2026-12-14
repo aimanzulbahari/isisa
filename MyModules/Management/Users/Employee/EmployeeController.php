@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -97,6 +98,29 @@ if (!function_exists('employeeFail')) {
     }
 }
 
+if (!function_exists('employeeSendLoginInfo')) {
+    /**
+     * Email a NEW employee their login details (template: Email-Templates/Login-Info.php).
+     * Returns false when the email could not be sent (the reason is in storage/logs/mail.log).
+     * The password is only put in the email: it is never logged or kept.
+     */
+    function employeeSendLoginInfo(string $email, string $fullname, string $myID, string $password): bool
+    {
+        try {
+            $body = renderTemplate('Email-Templates/Login-Info.php', [
+                'userName'  => $fullname,
+                'userId'    => $myID,
+                'password'  => $password,
+                'loginLink' => routeUrl('login'),
+            ]);
+            return sendMail($email, 'Log Masuk ISISA', $body, null, $fullname);
+        } catch (Throwable $e) {
+            error_log('[EMPLOYEE] Login email: ' . $e->getMessage());
+            return false;
+        }
+    }
+}
+
 if (!function_exists('employeeSave')) {
     /** Handle POST action=create and action=update. */
     function employeeSave(string $action): never
@@ -181,9 +205,12 @@ if (!function_exists('employeeSave')) {
         }
 
         $labels = [
-            'department' => ['Jabatan', 'department'], 'section' => ['Seksyen', 'section'],
-            'division'   => ['Bahagian', 'division'], 'branch'  => ['Cawangan', 'branch'],
-            'role'       => ['Peranan', 'role'],      'role_type' => ['Jenis Peranan', 'role_type'],
+            'department' => ['Jabatan', 'department'],
+            'section' => ['Seksyen', 'section'],
+            'division'   => ['Bahagian', 'division'],
+            'branch'  => ['Cawangan', 'branch'],
+            'role'       => ['Peranan', 'role'],
+            'role_type' => ['Jenis Peranan', 'role_type'],
         ];
         $optional = ['department', 'section', 'division', 'branch'];
         foreach ($labels as $key => [$label, $refName]) {
@@ -269,6 +296,11 @@ if (!function_exists('employeeSave')) {
 
             $newId = EmployeeModel::create($d, hashPassword($password), $userId);
             audit('CREATED', EMPLOYEE_TABLE, $newId, null, $new);
+
+            // New employees only: email the login details. The record is kept even when the email fails.
+            if (!employeeSendLoginInfo($email, $fullname, $myID, $password)) {
+                setFlash('warning', 'Emel maklumat log masuk tidak dapat dihantar. Sila maklumkan kakitangan secara manual.');
+            }
             employeeBack('success', "Kakitangan {$fullname} berjaya ditambah.");
         } catch (PDOException $e) {
             error_log('[EMPLOYEE] ' . $e->getMessage());

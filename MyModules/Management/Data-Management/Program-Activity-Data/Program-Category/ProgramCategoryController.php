@@ -193,7 +193,7 @@ if (!function_exists('handleProgramCategory')) {
     {
         // Only admins may see or change the categories
         requireAuth();
-        if (!isAdmin()) {
+        if (!hasRole('SUPERADMIN')) {   // Pengurusan Data: SUPERADMIN only
             audit('ACCESS_DENIED', PROGRAM_CATEGORY_TABLE, 0, null, ['role' => currentRole(), 'method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']);
             respondError(403, 'You do not have permission to access this page.');
         }

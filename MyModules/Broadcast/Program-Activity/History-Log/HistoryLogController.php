@@ -57,10 +57,13 @@ if (!function_exists('historyActivity')) {
     function historyActivity(array $row): array
     {
         [$dot, $icon, $title, $desc] = match ((string) $row['event']) {
-            'PRINTED' => ['neutral', 'bi-printer', 'Laporan Dicetak', 'Laporan PDF program telah dijana.'],
             'UPDATED' => ['info', 'bi-pencil', 'Program Dikemas Kini', 'Maklumat program telah diubah.'],
             'SENT_TO_REVIEWER' => ['info', 'bi-person-check', 'Dihantar Kepada Penyemak', 'Program telah dihantar kepada penyemak.'],
-            default   => ['neutral', 'bi-clock-history', (string) $row['event'], 'Aktiviti direkodkan dalam log audit.'],
+            'SENT_TO_APPROVER' => ['info', 'bi-person-check-fill', 'Dihantar Kepada Pelulus', 'Program telah disemak dan dihantar kepada pelulus.'],
+            'APPROVED'     => ['success', 'bi-check2-all', 'Program Diluluskan', 'Program ini telah diluluskan.'],
+            'NOT_APPROVED' => ['warning', 'bi-x-lg', 'Program Tidak Diluluskan', 'Program ini tidak diluluskan.'],
+            'REPORT_SUBMITTED' => ['success', 'bi-send', 'Laporan Pelaksanaan Dihantar', 'Laporan pelaksanaan (Bahagian B) telah dihantar.'],
+            default   => ['neutral', 'bi-clock-history', (string) $row['event'],'Aktiviti direkodkan dalam log audit.'],
         };
 
         return historyItem($dot, $icon, $title, $desc, (string) $row['created_at'], $row['fullname'] ?? 'Sistem');
@@ -94,16 +97,26 @@ if (!function_exists('handleHistoryLog')) {
         requireAuth();
 
         $id      = toInt($_GET['id'] ?? 0);
-        $program = $id > 0 ? HistoryLogModel::program($id, programListScopeUserId(), programListReviewStatus()) : null;
+        $program = $id > 0 ? HistoryLogModel::program($id, programListScopeUserId(), programListReviewStatuses()) : null;
         if ($program === null) {
             respondError(404, 'Program tidak ditemui.');
         }
 
         $items = [historyItem('success', 'bi-send-check', 'Program Didaftarkan', 'Program telah didaftarkan dalam ISISA.', (string) $program['created_at'], $program['created_by_name'] ?? '-')];
-        foreach (HistoryLogModel::activities($id) as $row) {
+        $activities = HistoryLogModel::activities($id);
+        // A decision that is in the audit log is listed with the other rows, so it is shown only once.
+        // Without one, it is added here: before the report (Bahagian B), which always comes after it.
+        $addDecision = array_intersect(['APPROVED', 'NOT_APPROVED'], array_column($activities, 'event')) === [];
+        foreach ($activities as $row) {
+            if ($addDecision && str_starts_with((string) $row['event'], 'REPORT_')) {
+                $items[] = historyDecision($program);
+                $addDecision = false;
+            }
             $items[] = historyActivity($row);
         }
-        $items[] = historyDecision($program);
+        if ($addDecision) {
+            $items[] = historyDecision($program);
+        }
 
         $statusId = (int) $program['status_id'];
 

@@ -8,9 +8,9 @@ declare(strict_types=1);
  * may see that key. The same rule is used by the desktop and the mobile menu, so they
  * always show the same items.
  *
- * SUPERADMIN sees every menu. ADMIN sees Dashboard, Waste Management, Data Management and
+ * SUPERADMIN sees every menu. ADMIN sees Dashboard, Waste Management and
  * Broadcast (announcement and program). REVIEWER and APPROVER see Dashboard, Waste Management and the
- * program list only. To give another role a menu later,
+ * program list; REVIEWER may also register a program. Public holidays: SUPERADMIN only. To give another role a menu later,
  * add its code to the list of that key in menuRoles() - nothing else needs to change.
  *
  * NOTE: hiding a menu item is only for looks. A page must still protect itself with
@@ -42,15 +42,15 @@ if (!function_exists('menuRoles')) {
             'role'               => ['SUPERADMIN'],
             'users'              => ['SUPERADMIN'],
             // PENGURUSAN DATA
-            'data-management'    => ['SUPERADMIN', 'ADMIN'],
+            'data-management'    => ['SUPERADMIN'],
             // KHIDMAT BANTUAN
             'helpdesk'           => ['SUPERADMIN'],
             // HEBAHAN
             'announcement'       => ['SUPERADMIN', 'ADMIN'],
             'broadcast-program'  => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
-            // Submenus under 'broadcast-program' that REVIEWER and APPROVER must not see (they only get "Senarai Program")
-            'broadcast-program-new'     => ['SUPERADMIN', 'ADMIN'],
-            'broadcast-program-holiday' => ['SUPERADMIN', 'ADMIN'],
+            // Submenus under 'broadcast-program' ("Senarai Program" follows the key above)
+            'broadcast-program-new'     => ['SUPERADMIN', 'ADMIN', 'REVIEWER'],
+            'broadcast-program-holiday' => ['SUPERADMIN'],
             // TETAPAN SISTEM
             'system-audit'       => ['SUPERADMIN'],
             'system-info'        => ['SUPERADMIN'],

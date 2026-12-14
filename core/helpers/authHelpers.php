@@ -70,10 +70,11 @@ if (!function_exists('currentUser')) {
                     u.ref_role_id, r.ref_role_code, r.ref_role_description,
                     u.ref_role_type_id, u.ref_department_id, u.ref_branch_id,
                     u.ref_division_id, u.ref_section_id, u.position,
-                    u.ref_status_id, s.ref_status_code
+                    u.ref_status_id, s.ref_status_code, rt.ref_role_type_description
              FROM users u
              JOIN ref_role r   ON r.ref_role_id = u.ref_role_id
              JOIN ref_status s ON s.ref_status_id = u.ref_status_id
+             LEFT JOIN ref_role_type rt ON rt.ref_role_type_id = u.ref_role_type_id
              WHERE u.users_id = :id
              LIMIT 1'
         );

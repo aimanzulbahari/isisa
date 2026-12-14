@@ -245,7 +245,7 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                                         </li>
                                         <?php foreach ($pg['pages'] as $n): ?>
                                             <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>"<?= $n === $pg['current'] ? ' aria-current="page"' : '' ?>><?= e($n) ?></a>
+                                                <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? ' aria-current="page"' : '' ?>><?= e($n) ?></a>
                                             </li>
                                         <?php endforeach; ?>
                                         <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
@@ -422,13 +422,30 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
     <!-- Page scripts: type="module" because main.js imports its modules. Must come AFTER the libraries. -->
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
 
+    <!-- Sembunyikan ikon tanda semak (sah) pada medan popup; ikon ralat (merah) kekal -->
+    <style>
+        #employeeForm .form-control:valid,
+        #employeeForm .form-control.is-valid {
+            background-image: none;
+            padding-right: 0.75rem;
+        }
+
+        #employeeForm .form-select:valid,
+        #employeeForm .form-select.is-valid {
+            background-image: var(--bs-form-select-bg-img);
+            padding-right: 2.25rem;
+        }
+    </style>
+
     <!-- Halaman Kakitangan: isi borang sunting, kira tarikh lahir/umur dari No. KP, tapis Seksyen mengikut Jabatan, papar mesej -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             var modalEl = document.getElementById('employeeModal');
             var form = document.getElementById('employeeForm');
             var defaultStatus = <?= json_encode((string) $statusActive) ?>;
-            var byId = function (id) { return document.getElementById(id); };
+            var byId = function(id) {
+                return document.getElementById(id);
+            };
             var sectionSelect = byId('fieldSection');
             var sectionOptions = Array.prototype.slice.call(sectionSelect.options);
 
@@ -436,8 +453,10 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
             function filterSections(keep) {
                 var dept = byId('fieldDepartment').value;
                 sectionSelect.innerHTML = '';
-                sectionOptions.forEach(function (o) {
-                    if (o.value === '' || (dept !== '' && o.dataset.department === dept)) { sectionSelect.appendChild(o); }
+                sectionOptions.forEach(function(o) {
+                    if (o.value === '' || (dept !== '' && o.dataset.department === dept)) {
+                        sectionSelect.appendChild(o);
+                    }
                 });
                 sectionSelect.value = keep || '';
                 updateUnit();
@@ -454,13 +473,22 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                 var ic = byId('fieldMyID').value.replace(/\D/g, '');
                 byId('fieldDob').value = '';
                 byId('fieldAge').value = '';
-                if (ic.length !== 12) { return; }
-                var yy = +ic.slice(0, 2), mm = +ic.slice(2, 4), dd = +ic.slice(4, 6);
+                if (ic.length !== 12) {
+                    return;
+                }
+                var yy = +ic.slice(0, 2),
+                    mm = +ic.slice(2, 4),
+                    dd = +ic.slice(4, 6);
                 var year = yy > (new Date().getFullYear() % 100) ? 1900 + yy : 2000 + yy;
                 var dob = new Date(year, mm - 1, dd);
-                if (dob.getMonth() !== mm - 1 || dob.getDate() !== dd) { return; }
-                var now = new Date(), age = now.getFullYear() - year;
-                if (now < new Date(now.getFullYear(), mm - 1, dd)) { age--; }
+                if (dob.getMonth() !== mm - 1 || dob.getDate() !== dd) {
+                    return;
+                }
+                var now = new Date(),
+                    age = now.getFullYear() - year;
+                if (now < new Date(now.getFullYear(), mm - 1, dd)) {
+                    age--;
+                }
                 byId('fieldDob').value = ('0' + dd).slice(-2) + '/' + ('0' + mm).slice(-2) + '/' + year;
                 byId('fieldAge').value = age >= 0 ? age : '';
             }
@@ -489,22 +517,29 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
                 updateDob();
             }
 
-            byId('fieldDepartment').addEventListener('change', function () { filterSections(''); });
+            byId('fieldDepartment').addEventListener('change', function() {
+                filterSections('');
+            });
             sectionSelect.addEventListener('change', updateUnit);
             byId('fieldMyID').addEventListener('input', updateDob);
-            byId('demoTogglePwd').addEventListener('click', function () {
-                var f = byId('inPassword'), show = f.type === 'password';
+            byId('demoTogglePwd').addEventListener('click', function() {
+                var f = byId('inPassword'),
+                    show = f.type === 'password';
                 f.type = show ? 'text' : 'password';
                 this.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
             });
 
-            byId('btnAddEmployee').addEventListener('click', function () { fillForm('create', {}); });
-            document.querySelectorAll('.btn-edit-employee').forEach(function (btn) {
-                btn.addEventListener('click', function () { fillForm('update', btn.dataset); });
+            byId('btnAddEmployee').addEventListener('click', function() {
+                fillForm('create', {});
+            });
+            document.querySelectorAll('.btn-edit-employee').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    fillForm('update', btn.dataset);
+                });
             });
 
             // Semakan ringkas sebelum hantar (pelayan tetap mengesahkan semula)
-            form.addEventListener('submit', function (e) {
+            form.addEventListener('submit', function(e) {
                 if (!form.checkValidity()) {
                     e.preventDefault();
                     form.classList.add('was-validated');
@@ -512,30 +547,30 @@ $opts = static function (array $rows, string $key, string $label, bool $withDept
             });
 
             <?php if ($old !== null): ?>
-            // Simpan ditolak: buka semula borang dengan nilai yang ditaip (kata laluan tidak disimpan)
-            fillForm(<?= json_encode((string) $old['action']) ?>, {
-                id: <?= json_encode((string) $old['id']) ?>,
-                myid: <?= json_encode((string) $old['myID']) ?>,
-                fullname: <?= json_encode((string) $old['fullname']) ?>,
-                email: <?= json_encode((string) $old['email']) ?>,
-                phone: <?= json_encode((string) $old['phone_number']) ?>,
-                ext: <?= json_encode((string) $old['office_extension']) ?>,
-                position: <?= json_encode((string) $old['position']) ?>,
-                department: <?= json_encode((string) ($old['ref_department_id'] ?: '')) ?>,
-                section: <?= json_encode((string) ($old['ref_section_id'] ?: '')) ?>,
-                division: <?= json_encode((string) ($old['ref_division_id'] ?: '')) ?>,
-                branch: <?= json_encode((string) ($old['ref_branch_id'] ?: '')) ?>,
-                role: <?= json_encode((string) $old['ref_role_id']) ?>,
-                roletype: <?= json_encode((string) $old['ref_role_type_id']) ?>,
-                status: <?= json_encode((string) $old['status']) ?>
-            });
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                // Simpan ditolak: buka semula borang dengan nilai yang ditaip (kata laluan tidak disimpan)
+                fillForm(<?= json_encode((string) $old['action']) ?>, {
+                    id: <?= json_encode((string) $old['id']) ?>,
+                    myid: <?= json_encode((string) $old['myID']) ?>,
+                    fullname: <?= json_encode((string) $old['fullname']) ?>,
+                    email: <?= json_encode((string) $old['email']) ?>,
+                    phone: <?= json_encode((string) $old['phone_number']) ?>,
+                    ext: <?= json_encode((string) $old['office_extension']) ?>,
+                    position: <?= json_encode((string) $old['position']) ?>,
+                    department: <?= json_encode((string) ($old['ref_department_id'] ?: '')) ?>,
+                    section: <?= json_encode((string) ($old['ref_section_id'] ?: '')) ?>,
+                    division: <?= json_encode((string) ($old['ref_division_id'] ?: '')) ?>,
+                    branch: <?= json_encode((string) ($old['ref_branch_id'] ?: '')) ?>,
+                    role: <?= json_encode((string) $old['ref_role_id']) ?>,
+                    roletype: <?= json_encode((string) $old['ref_role_type_id']) ?>,
+                    status: <?= json_encode((string) $old['status']) ?>
+                });
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
             <?php endif; ?>
 
             // Mesej (papar sekali sahaja)
             if (typeof toastr !== 'undefined') {
                 <?php foreach ($view['flash'] as $f): ?>
-                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+                    toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
                 <?php endforeach; ?>
             }
         });

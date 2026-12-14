@@ -42,36 +42,33 @@ export function initConfirmDialogs() {
                 icon: 'question',
                 title: 'Hantar Kepada Pelulus?',
                 text: 'Adakah anda pasti mahu menghantar program ini kepada pelulus?',
-                danger: false
-                // UI sahaja: belum ada logik, "Ya" hanya menutup popup (View-Program.php)
-            },
-            acceptApplication: {
-                icon: 'question',
-                title: 'Terima Permohonan?',
-                text: 'Adakah anda pasti mahu menerima permohonan ini?',
-                danger: false
-                // UI sahaja: belum ada logik, "Ya" hanya menutup popup (View-Program.php)
-            },
-            rejectApplication: {
-                icon: 'warning',
-                title: 'Tolak Permohonan?',
-                text: 'Adakah anda pasti mahu menolak permohonan ini?',
-                danger: true
-                // UI sahaja, sama seperti acceptApplication
+                danger: false,
+                // Hantar borang POST #sendApproverForm (View-Program.php)
+                submitForm: 'sendApproverForm'
             },
             rejectProgram: {
                 icon: 'warning',
                 title: 'Tidak Diluluskan?',
                 text: 'Adakah anda pasti program ini tidak diluluskan?',
-                danger: true
-                // UI sahaja, sama seperti sendApprover
+                danger: true,
+                // Hantar borang POST #rejectForm (View-Program.php)
+                submitForm: 'rejectForm'
             },
             approveProgram: {
                 icon: 'question',
                 title: 'Diluluskan?',
                 text: 'Adakah anda pasti mahu meluluskan program ini?',
-                danger: false
-                // UI sahaja, sama seperti sendApprover
+                danger: false,
+                // Hantar borang POST #approveForm (View-Program.php)
+                submitForm: 'approveForm'
+            },
+            submitReport: {
+                icon: 'warning',
+                title: 'Hantar Laporan?',
+                text: 'Selepas dihantar, laporan ini dikunci dan tidak boleh diubah lagi.',
+                danger: false,
+                // Butang itu sendiri menghantar borangnya (Edit.php), supaya name/value butang turut dihantar
+                submitButton: true
             }
         };
 
@@ -102,6 +99,11 @@ export function initConfirmDialogs() {
                 if (result.isConfirmed && cfg.submitForm) {
                     const form = document.getElementById(cfg.submitForm);
                     if (form) form.submit();
+                    return;
+                }
+
+                if (result.isConfirmed && cfg.submitButton) {
+                    link.form?.requestSubmit(link);
                     return;
                 }
 

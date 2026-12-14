@@ -424,16 +424,16 @@ declare(strict_types=1);
                 <td>
                     <strong>Disemak Oleh:</strong>
                     <div class="line"></div>
-                    <div class="field">Nama : </div>
-                    <div class="field">Jawatan : </div>
-                    <div class="field">Tarikh : </div>
+                    <div class="field">Nama : <?= e($program['reviewer_name'] ?? '') ?></div>
+                    <div class="field">Jawatan : <?= e($program['reviewer_position'] ?? '') ?></div>
+                    <div class="field">Tarikh : <?= e($program['reviewer_date'] ?? '') ?></div>
                 </td>
                 <td>
                     <strong>Disahkan Oleh:</strong>
                     <div class="line"></div>
-                    <div class="field">Nama : </div>
-                    <div class="field">Jawatan : </div>
-                    <div class="field">Tarikh : </div>
+                    <div class="field">Nama : <?= e($program['approver_name'] ?? '') ?></div>
+                    <div class="field">Jawatan : <?= e($program['approver_position'] ?? '') ?></div>
+                    <div class="field">Tarikh : <?= e($program['approver_date'] ?? '') ?></div>
                 </td>
             </tr>
         </table>

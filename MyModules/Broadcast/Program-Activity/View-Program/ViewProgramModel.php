@@ -15,15 +15,16 @@ final class ViewProgramModel
      * One program: sections 1, 2 and 6.
      * $userId: pass null to see every program, or a user's ID to see only his / her programs.
      */
-    public static function find(int $id, ?int $userId, ?int $reviewStatus = null): ?array
+    public static function find(int $id, ?int $userId, array $reviewStatuses = []): ?array
     {
         $params = ['id' => $id];
         $sql    = 'SELECT p.program_reference_no, p.program_name, p.program_date,
                           p.program_time_start, p.program_time_end, p.program_location,
                           s.ref_section_name AS program_division_responsibility, p.program_officer_coordinator, p.program_officer_executor,
-                          p.created_at,
+                          p.created_at, p.created_by,
                           u.fullname                     AS preparer_name,
                           u.position                     AS preparer_position,
+                          r.ref_role_code                AS preparer_role,
                           t.ref_program_type_description AS category_name,
                           tg.program_target_group        AS target_group_id,
                           tg.program_target_group_other  AS target_group_other,
@@ -34,11 +35,12 @@ final class ViewProgramModel
                    FROM program_basic_info p
                    JOIN ref_program_type t             ON t.ref_program_type_id = p.program_category
                    LEFT JOIN users u                   ON u.users_id = p.created_by
+                   LEFT JOIN ref_role r                ON r.ref_role_id = u.ref_role_id
                    LEFT JOIN ref_section s             ON s.ref_section_id = p.program_division_responsibility_id
                    LEFT JOIN program_target_group tg   ON tg.program_basic_info_id = p.program_basic_info_id
                    LEFT JOIN program_management_info m ON m.program_basic_info_id = p.program_basic_info_id
                    WHERE p.program_basic_info_id = :id';
-        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatus);
+        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatuses);
         if ($visible !== '') {
             $sql .= ' AND ' . $visible;
             $params += $visibleParams;
@@ -118,6 +120,28 @@ final class ViewProgramModel
         $stmt->execute(['active' => config('app.status')['ACTIVE'], 'selected' => $selectedId]);
 
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Who signed a step, taken from the audit log. Null = not yet.
+     * "Disemak Oleh": SENT_TO_APPROVER. "Disahkan Oleh": APPROVED / NOT_APPROVED.
+     *
+     * @param string[] $events audit events that count as signing this step
+     */
+    public static function signer(int $id, array $events): ?array
+    {
+        $in   = implode(', ', array_fill(0, count($events), '?'));
+        $stmt = db()->prepare(
+            "SELECT u.fullname, u.position, a.created_at
+             FROM audits a
+             LEFT JOIN users u ON u.users_id = a.user_id
+             WHERE a.auditable_type = 'program_basic_info' AND a.auditable_id = ? AND a.event IN ({$in})
+             ORDER BY a.created_at DESC
+             LIMIT 1"
+        );
+        $stmt->execute(array_merge([$id], array_values($events)));
+
+        return $stmt->fetch() ?: null;
     }
 
     /**

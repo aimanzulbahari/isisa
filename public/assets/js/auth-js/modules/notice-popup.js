@@ -92,7 +92,7 @@ export function initNoticePopup() {
     // (kelas swal-isisa dan swal-btn, lihat auth-css/components/sweetalert.css)
     const popup = maintenance ? showMaintenancePopup(maintenance) : window.Swal.fire({
         icon: ICONS[type],
-        title: TITLES[type],
+        title: notice.dataset.title || TITLES[type], // halaman lain boleh beri tajuk sendiri
         text: message,
         confirmButtonText: 'OK',
         buttonsStyling: false,

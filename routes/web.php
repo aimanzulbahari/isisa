@@ -165,6 +165,17 @@ return [
         'file'  => 'MyModules/Broadcast/Program-Activity/Edit/Edit.php',
         'guard' => 'auth',
     ],
+    // Show a Bahagian B photo (files are in storage/, which the browser cannot open directly).
+    // Only who may see the program (checked in editProgramPhoto()).
+    '/Broadcast/Program-Activity/Photo' => [
+        'name'    => 'broadcast-program-photo',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Broadcast/Program-Activity/Edit/EditController.php';
+            editProgramPhoto();
+        },
+    ],
     '/Broadcast/Program-Activity/History-Log' => [
         'name'  => 'broadcast-program-history',
         'file'  => 'MyModules/Broadcast/Program-Activity/History-Log/History-Log.php',

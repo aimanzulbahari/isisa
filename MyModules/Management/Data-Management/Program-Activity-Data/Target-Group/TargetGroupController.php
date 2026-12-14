@@ -198,7 +198,7 @@ if (!function_exists('handleTargetGroup')) {
     {
         // Only admins may see or change the target groups
         requireAuth();
-        if (!isAdmin()) {
+        if (!hasRole('SUPERADMIN')) {   // Pengurusan Data: SUPERADMIN only
             audit('ACCESS_DENIED', TARGET_GROUP_TABLE, 0, null, ['role' => currentRole(), 'method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']);
             respondError(403, 'You do not have permission to access this page.');
         }

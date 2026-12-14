@@ -183,21 +183,27 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                         <div class="isisa-card p-3 p-md-4">
                             <div class="row g-3 g-md-4">
                                 <?php
-                                // Disediakan Oleh: pengguna yang mencipta program. Disemak / Disahkan: belum ada data, kekal kosong.
+                                // Disediakan Oleh: pengguna yang mencipta program. Disemak Oleh: penyemak yang menghantar
+                                // kepada pelulus. Disahkan Oleh: pelulus yang membuat keputusan. Kosong = belum dibuat.
+                                $signFields = static fn (?array $signer): array => [
+                                    'Nama'    => (string) ($signer['fullname'] ?? ''),
+                                    'Jawatan' => (string) ($signer['position'] ?? ''),
+                                    'Tarikh'  => $signer !== null ? formatDate((string) $signer['created_at']) : '',
+                                ];
                                 $signBlocks = [
-                                    'Disediakan Oleh:' => [
-                                        'Nama'    => (string) ($program['preparer_name'] ?? ''),
-                                        'Jawatan' => (string) ($program['preparer_position'] ?? ''),
-                                        'Tarikh'  => formatDate((string) ($program['created_at'] ?? '')),
-                                    ],
-                                    'Disemak Oleh:'   => ['Nama' => '', 'Jawatan' => '', 'Tarikh' => ''],
-                                    'Disahkan Oleh:'  => ['Nama' => '', 'Jawatan' => '', 'Tarikh' => ''],
+                                    'Disediakan Oleh:' => $signFields([
+                                        'fullname'   => $program['preparer_name'] ?? '',
+                                        'position'   => $program['preparer_position'] ?? '',
+                                        'created_at' => $program['created_at'] ?? '',
+                                    ]),
+                                    'Disemak Oleh:'   => $signFields($view['reviewer']),
+                                    'Disahkan Oleh:'  => $signFields($view['approver']),
                                 ];
                                 ?>
-                                <?php foreach ($signBlocks as $signTitle => $signFields): ?>
+                                <?php foreach ($signBlocks as $signTitle => $signRows): ?>
                                     <div class="col-12 col-md-4">
                                         <div class="fw-semibold mb-3"><?= e($signTitle) ?></div>
-                                        <?php foreach ($signFields as $signLabel => $signValue): ?>
+                                        <?php foreach ($signRows as $signLabel => $signValue): ?>
                                             <div class="d-flex align-items-end gap-2 mb-3">
                                                 <span class="text-muted small flex-shrink-0" style="width: 64px;"><?= e($signLabel) ?></span>
                                                 <span class="text-muted small">:</span>
@@ -210,29 +216,40 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                         </div>
                     </div>
 
-                    <!-- Butang: Kembali dan kelulusan (hanya "Hantar Kepada Penyemak" sudah berfungsi) -->
+                    <!-- Butang: Kembali dan kelulusan (dipaparkan mengikut role dan status) -->
                     <div class="col-12">
                         <div class="isisa-card p-3 p-md-4 d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2">
                             <a href="<?= e(routeUrl('broadcast-program', $view['listQuery'])) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali Ke Senarai Program</span></a>
-                            <?php // Hantar Kepada Penyemak: ADMIN dan SUPERADMIN, hanya semasa status "Dalam Proses"
-                            if (hasRole('SUPERADMIN', 'ADMIN') && (int) $program['status_id'] === (int) config('app.status')['IN_PROGRESS']): ?>
+                            <?php // Hantar Kepada Penyemak: ADMIN / SUPERADMIN, "Dalam Proses" (bukan program daftaran Penyemak)
+                            if ($view['canSendReviewer']): ?>
                                 <form method="post" id="sendReviewerForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="send_reviewer">
                                     <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendReviewer"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
                                 </form>
                             <?php endif; ?>
-                            <?php // Tolak / Terima: Penyemak (REVIEWER) dan SUPERADMIN, hanya semasa "Hantar Kepada Penyemak" (UI sahaja)
-                            if (hasRole('SUPERADMIN', 'REVIEWER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_REVIEWER']): ?>
-                                <button type="button" class="btn btn-primary toolbar-ctl" data-confirm="acceptApplication"><i class="bi bi-check2-square" aria-hidden="true"></i><span>Terima Permohonan</span></button>
-                                <button type="button" class="btn toolbar-ctl btn-danger-solid" data-confirm="rejectApplication"><i class="bi bi-x-square" aria-hidden="true"></i><span>Tolak Permohonan</span></button>
+                            <?php // Hantar Kepada Pelulus: REVIEWER / SUPERADMIN, "Hantar Kepada Penyemak", atau terus
+                            // dari "Dalam Proses" bagi program yang didaftarkan oleh Penyemak
+                            if ($view['canSendApprover']): ?>
+                                <form method="post" id="sendApproverForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="send_approver">
+                                    <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendApprover"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
+                                </form>
                             <?php endif; ?>
-                            <?php if (hasRole('SUPERADMIN', 'REVIEWER')): // Hantar Kepada Pelulus: Penyemak (REVIEWER) dan SUPERADMIN ?>
-                                <button type="button" class="btn toolbar-ctl btn-soft" data-confirm="sendApprover"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
-                            <?php endif; ?>
-                            <?php if (hasRole('SUPERADMIN', 'APPROVER')): // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN ?>
-                                <button type="button" class="btn toolbar-ctl btn-danger-solid" data-confirm="rejectProgram"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
-                                <button type="button" class="btn btn-primary toolbar-ctl" data-confirm="approveProgram"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
+                            <?php // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN, hanya semasa "Hantar Kepada Pelulus"
+                            if (hasRole('SUPERADMIN', 'APPROVER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_APPROVER']):
+                                $decisionUrl = routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery']); ?>
+                                <form method="post" id="rejectForm" action="<?= e($decisionUrl) ?>">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="reject">
+                                    <button type="button" class="btn toolbar-ctl btn-danger-solid w-100" data-confirm="rejectProgram"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
+                                </form>
+                                <form method="post" id="approveForm" action="<?= e($decisionUrl) ?>">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="approve">
+                                    <button type="button" class="btn btn-primary toolbar-ctl w-100" data-confirm="approveProgram"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
+                                </form>
                             <?php endif; ?>
                         </div>
                     </div>

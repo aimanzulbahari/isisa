@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /**
- * Templat emel: Lupa Kata Laluan (UI sahaja, logik hantar emel belum dibuat).
+ * Templat emel: Lupa Kata Laluan (dihantar oleh ForgotPasswordController.php).
  *
- * Pembolehubah yang akan diberi oleh pemanggil nanti. Nilai contoh di bawah hanya untuk pratonton.
+ * Pembolehubah daripada pemanggil. Nilai contoh di bawah hanya untuk pratonton.
  *   $userName   - nama penerima
  *   $resetLink  - pautan tetapan semula kata laluan
  *   $expiryMins - tempoh sah pautan (minit)
@@ -44,7 +44,8 @@ $esc = static fn(mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                     <!-- Pengepala -->
                     <tr>
                         <td align="center" style="background-color:#386641; border-radius:12px 12px 0 0; padding:28px 24px;">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Shah_Alam_Emblem.svg"
+                            <!-- PNG, bukan SVG: Gmail tidak memaparkan gambar SVG -->
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Shah_Alam_Emblem.svg/120px-Shah_Alam_Emblem.svg.png"
                                 alt="MBSA" width="56" style="display:block; margin:0 auto 12px; border:0;">
                             <div style="font-size:20px; font-weight:700; color:#ffffff; letter-spacing:0.5px;">ISISA | MBSA</div>
                             <div style="font-size:13px; color:#d6e6d9; margin-top:4px;">Majlis Bandaraya Shah Alam</div>

@@ -149,6 +149,12 @@ $pg    = $view['page'];
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="programSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari no. rujukan atau nama..." aria-label="Carian rekod">
                                     </div>
+                                    <select id="programFilterSection" name="section" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut seksyen">
+                                        <option value="">Semua Seksyen</option>
+                                        <?php foreach ($view['sectionOptions'] as $opt): ?>
+                                            <option value="<?= e($opt['ref_section_id']) ?>" <?= (int) $opt['ref_section_id'] === $view['section'] ? 'selected' : '' ?>><?= e($opt['ref_section_name']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
                                     <select id="programFilterStatus" name="status" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut status">
                                         <option value="">Semua Status</option>
                                         <?php foreach ($view['statusOptions'] as $opt): ?>
@@ -159,12 +165,6 @@ $pg    = $view['page'];
                                         <option value="">Semua Kategori</option>
                                         <?php foreach ($view['categoryOptions'] as $opt): ?>
                                             <option value="<?= e($opt['ref_program_type_id']) ?>" <?= (int) $opt['ref_program_type_id'] === $view['category'] ? 'selected' : '' ?>><?= e($opt['ref_program_type_description']) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <select id="programFilterSection" name="section" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut seksyen">
-                                        <option value="">Semua Seksyen</option>
-                                        <?php foreach ($view['sectionOptions'] as $opt): ?>
-                                            <option value="<?= e($opt['ref_section_id']) ?>" <?= (int) $opt['ref_section_id'] === $view['section'] ? 'selected' : '' ?>><?= e($opt['ref_section_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                     <!-- Cetak Pelaporan: PDF semua program, ikut carian / tapisan yang sedang aktif -->
@@ -210,7 +210,12 @@ $pg    = $view['page'];
                                                     <div class="fw-semibold"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted"><?= e(strLimit($row['name'], 50)) ?></div>
                                                 </td>
-                                                <td><?= e($row['category']) ?></td>
+                                                <td>
+                                                    <?= e($row['category']) ?>
+                                                    <?php if ($row['section'] !== ''): ?>
+                                                        <div class="small text-muted"><?= e($row['section']) ?></div>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td><?= e($row['target']) ?> <span class="text-muted">· <?= e($row['participants']) ?> peserta</span></td>
                                                 <td class="text-muted"><?= e($row['date']) ?></td>
                                                 <td class="text-muted"><?= e($row['time']) ?></td>
@@ -223,7 +228,8 @@ $pg    = $view['page'];
                                                     <!-- Lihat: View-Program.php, Kemaskini: Edit.php (kekalkan carian / halaman). Logik Kemaskini belum dibuat -->
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('broadcast-program-view', ['id' => $row['id']] + array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category'], 'section' => $view['section'], 'page' => $pg['current'] > 1 ? $pg['current'] : 0]))) ?>" class="btn-action" aria-label="Lihat rekod" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                                                        <?php if ($row['can_edit']): // Kemaskini hanya untuk program yang telah diluluskan ?>
+                                                        <?php if ($row['can_edit']): // Kemaskini hanya untuk program yang telah diluluskan 
+                                                        ?>
                                                             <a href="<?= e(routeUrl('broadcast-program-edit', ['id' => $row['id']] + array_filter(['q' => $view['q'], 'status' => $view['status'], 'category' => $view['category'], 'section' => $view['section'], 'page' => $pg['current'] > 1 ? $pg['current'] : 0]))) ?>" class="btn-action" aria-label="Kemaskini rekod" title="Kemaskini"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                                                         <?php endif; ?>
                                                         <a href="<?= e(routeUrl('print-program', ['id' => $row['id']])) ?>" class="btn-action" aria-label="Cetak PDF" title="PDF" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></a>
@@ -242,7 +248,8 @@ $pg    = $view['page'];
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): // Nombor halaman hanya dipaparkan jika ada lebih daripada satu halaman ?>
+                                <?php if ($pg['last'] > 1): // Nombor halaman hanya dipaparkan jika ada lebih daripada satu halaman 
+                                ?>
                                     <nav aria-label="Navigasi halaman jadual">
                                         <ul class="pagination pagination-isisa mb-0">
                                             <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
@@ -283,6 +290,17 @@ $pg    = $view['page'];
     <?= jsLibrary('dashboard') ?>
     <!-- Page scripts: type="module" because main.js imports its modules. Must come AFTER the libraries. -->
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
+
+    <!-- Messages from the server (shown once) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof toastr !== 'undefined') {
+                <?php foreach ($view['flash'] as $f): ?>
+                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+                <?php endforeach; ?>
+            }
+        });
+    </script>
 
 
 </body>

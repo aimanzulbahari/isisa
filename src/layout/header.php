@@ -6,7 +6,10 @@ $headerUser     = currentUser();                                        // null 
 $headerName     = userDisplayName();                                    // "Ahmad Faiz bin Ali"
 $headerInitials = userInitials($headerUser['fullname'] ?? null);        // "AF"
 $headerEmail    = (string) ($headerUser['email'] ?? '');
-$headerRole     = (string) ($headerUser['ref_role_description'] ?? ''); // "Superadmin", "Admin"...
+// Under the name: the role type ("Pembantu Tadbir"), or the role when the user has no role type
+$headerRole     = (string) ($headerUser['ref_role_type_description'] ?? $headerUser['ref_role_description'] ?? '');
+// On the button: the name up to "bin" / "binti" (the dropdown still shows the full name)
+$headerShortName = preg_split('/\s+(?:bin|binti)\s+/iu', $headerName)[0];
 $headerTitle    = $pageTitle ?? pageTitle();                            // a page may set its own $pageTitle
 ?>
 <header class="app-header">
@@ -36,7 +39,7 @@ $headerTitle    = $pageTitle ?? pageTitle();                            // a pag
                 <div class="avatar-circle"><?= e($headerInitials) ?></div>
                 <div class="d-none d-sm-block text-start">
                     <!-- Nama dipaparkan HURUF BESAR (text-uppercase) dan dipotong dengan "..." jika terlalu panjang -->
-                    <div class="fw-semibold text-dark text-uppercase text-truncate" style="font-size: 0.835rem; line-height: 1.2; max-width: 16rem;"><?= e($headerName) ?></div>
+                    <div class="fw-semibold text-dark text-uppercase text-truncate" style="font-size: 0.835rem; line-height: 1.2; max-width: 16rem;"><?= e($headerShortName) ?></div>
                     <div class="text-muted" style="font-size: 0.72rem;"><?= e($headerRole) ?></div>
                 </div>
                 <i class="bi bi-chevron-down text-muted small d-none d-sm-inline" aria-hidden="true"></i>

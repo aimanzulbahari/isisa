@@ -9,8 +9,10 @@ require_once PUBLIC_PATH . '/library/font-library.php';
 require_once PUBLIC_PATH . '/library/css-library.php';
 require_once PUBLIC_PATH . '/library/js-library.php';
 
-// Only visitors who are not logged in may see this page
-requireGuest();
+// Page logic (see ForgotPasswordController.php): only for visitors who are not logged in.
+// On a valid POST this redirects and never returns.
+require_once __DIR__ . '/ForgotPasswordController.php';
+$forgot = handleForgotPassword(); // ['type' => alert type, 'message' => text, 'old_email' => email to refill]
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -18,7 +20,7 @@ requireGuest();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Log masuk ke Sistem ISISA - Majlis Bandaraya Shah Alam">
+    <meta name="description" content="Lupa kata laluan Sistem ISISA - Majlis Bandaraya Shah Alam">
     <title>Lupa Kata Laluan | ISISA</title>
     <!-- Favicon (see src/components/favicon.php) -->
     <?php require SRC_PATH . '/components/favicon.php'; ?>
@@ -59,29 +61,41 @@ requireGuest();
                             <h2 class="login-heading">Lupa Kata Laluan</h2>
                             <p class="login-subheading mb-0">Masukkan Emel Yang Telah Didaftarkan</p>
                         </div>
-                        <form method="post" action="login.php" class="needs-validation" novalidate>
+                        <form method="post" action="<?= e(routeUrl('forgot-password')) ?>" class="needs-validation" novalidate>
                             <!-- CSRF token: required, or the server rejects the form with error 419 -->
                             <?= csrfField() ?>
                             <div class="mb-3">
-                                <label for="noKadPengenalan" class="form-label">Sila Masukkan Emel</label>
+                                <label for="resetEmail" class="form-label">Sila Masukkan Emel</label>
                                 <div class="input-icon-wrapper">
-                                    <i class="bi bi-credit-card-2-front input-icon-left" aria-hidden="true"></i>
-                                    <input type="text" class="form-control form-control-custom" id="noKadPengenalan"
-                                        name="no_kp" placeholder="noreply@mail.com" inputmode="numeric"
-                                        maxlength="12" pattern="\d{12}" autocomplete="username"
-                                        aria-describedby="kpHelp kpFeedback" required>
+                                    <i class="bi bi-envelope input-icon-left" aria-hidden="true"></i>
+                                    <input type="email" class="form-control form-control-custom" id="resetEmail"
+                                        name="email" value="<?= e($forgot['old_email']) ?>" placeholder="nama@emel.com"
+                                        maxlength="150" autocomplete="email"
+                                        aria-describedby="emailHelp emailFeedback" required>
                                 </div>
-                                <div id="kpHelp" class="form-text text-muted small mt-1">Alamat emel yang sah</div>
-                                <div id="kpFeedback" class="invalid-feedback">
+                                <div id="emailHelp" class="form-text text-muted small mt-1">Alamat emel yang sah</div>
+                                <div id="emailFeedback" class="invalid-feedback">
                                     Sila masukkan alamat emel yang sah.
                                 </div>
                             </div>
 
-                            <!-- 7. Butang Log Masuk Utama -->
+                            <!-- Butang Hantar Pautan -->
                             <button type="submit" class="btn btn-isisa-primary w-100">
                                 Hantar Pautan
                             </button>
                         </form>
+
+                        <!-- Mesej daripada pelayan, dipaparkan sebagai popup (auth-js/modules/notice-popup.js) -->
+                        <?php if ($forgot['message'] !== ''): ?>
+                            <div id="serverNotice"
+                                 class="alert alert-<?= e($forgot['type']) ?> mt-3 mb-0"
+                                 role="alert"
+                                 data-type="<?= e($forgot['type']) ?>"
+                                 data-title="<?= $forgot['type'] === 'success' ? 'Semak Emel Anda' : 'Perhatian' ?>"
+                                 data-message="<?= e($forgot['message']) ?>">
+                                <?= e($forgot['message']) ?>
+                            </div>
+                        <?php endif; ?>
 
                         <p class="text-center mt-4 mb-0" style="font-size: 0.875rem; color: var(--isisa-text-muted);">
                             Kembali Ke

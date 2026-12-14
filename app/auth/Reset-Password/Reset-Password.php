@@ -6,8 +6,10 @@ require_once dirname(__DIR__, 3) . '/core/config/bootstrap.php';
 require_once PUBLIC_PATH . '/library/font-library.php';
 require_once PUBLIC_PATH . '/library/css-library.php';
 require_once PUBLIC_PATH . '/library/js-library.php';
-// Only visitors who are not logged in may see this page
-requireGuest();
+// Page logic (see ResetPasswordController.php): only for visitors who are not logged in, with a valid link.
+// On a valid POST, or a link that cannot be used, this redirects and never returns.
+require_once __DIR__ . '/ResetPasswordController.php';
+$reset = handleResetPassword(); // ['token' => ..., 'type' => alert type, 'message' => text]
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,8 +17,10 @@ requireGuest();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Log masuk ke Sistem ISISA - Majlis Bandaraya Shah Alam">
-    <title>Log Masuk | ISISA</title>
+    <meta name="description" content="Set kata laluan Sistem ISISA - Majlis Bandaraya Shah Alam">
+    <!-- Token reset ada dalam URL: jangan hantar URL ini kepada laman lain -->
+    <meta name="referrer" content="same-origin">
+    <title>Set Kata Laluan | ISISA</title>
     <!-- Favicon (see src/components/favicon.php) -->
     <?php require SRC_PATH . '/components/favicon.php'; ?>
     <!-- Font: Plus Jakarta Sans (local file, see public/library/font-library.php) -->
@@ -55,56 +59,69 @@ requireGuest();
                             <h2 class="login-heading">Set Kata Laluan</h2>
                             <p class="login-subheading mb-0">Sila Masukkan Kata Laluan Baharu.</p>
                         </div>
-                        <form method="post" action="<?= e(routeUrl('login')) ?>" class="needs-validation" novalidate>
+                        <form method="post" action="<?= e(routeUrl('reset-password')) ?>" class="needs-validation" novalidate>
                             <!-- CSRF token: required, or the server rejects the form with error 419 -->
                             <?= csrfField() ?>
+                            <input type="hidden" name="token" value="<?= e($reset['token']) ?>">
+
                             <div class="mb-3">
-                                <label for="noKadPengenalan" class="form-label">Kata Laluan</label>
+                                <label for="kataLaluan" class="form-label">Kata Laluan</label>
                                 <div class="input-icon-wrapper">
                                     <i class="bi bi-lock input-icon-left" aria-hidden="true"></i>
                                     <input type="password" class="form-control form-control-custom has-right-btn"
-                                        id="kataLaluan" name="password" placeholder="Masukkan kata laluan anda"
-                                        autocomplete="current-password" aria-describedby="passwordFeedback" required>
-                                    <button type="button" class="btn-toggle-password" id="togglePasswordBtn"
+                                        id="kataLaluan" name="password" placeholder="Masukkan kata laluan baharu"
+                                        minlength="8" maxlength="72" autocomplete="new-password" required>
+                                    <button type="button" class="btn-toggle-password"
                                         aria-label="Tunjukkan kata laluan" aria-pressed="false">
-                                        <i class="bi bi-eye" id="togglePasswordIcon" aria-hidden="true"></i>
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <div id="kpHelp" class="form-text text-muted small mt-1">Sekurang-kurangnya 8 aksara</div>
-                                <div id="kpFeedback" class="invalid-feedback">
-                                    Sila masukkan 12 digit No. Kad Pengenalan yang sah (nombor sahaja).
+                                <div class="form-text text-muted small mt-1">Sekurang-kurangnya 8 aksara: huruf besar, huruf kecil, nombor dan simbol</div>
+                                <div class="invalid-feedback">
+                                    Sila masukkan kata laluan sekurang-kurangnya 8 aksara.
                                 </div>
                             </div>
 
-                            <!-- 5. Input Kata Laluan -->
                             <div class="mb-2">
-                                <label for="kataLaluan" class="form-label">Ulang Kata Laluan</label>
+                                <label for="kataLaluanUlang" class="form-label">Ulang Kata Laluan</label>
                                 <div class="input-icon-wrapper">
                                     <i class="bi bi-lock input-icon-left" aria-hidden="true"></i>
                                     <input type="password" class="form-control form-control-custom has-right-btn"
-                                        id="kataLaluan" name="password" placeholder="Masukkan kata laluan anda"
-                                        autocomplete="current-password" aria-describedby="passwordFeedback" required>
-                                    <button type="button" class="btn-toggle-password" id="togglePasswordBtn"
+                                        id="kataLaluanUlang" name="password_confirmation" placeholder="Ulang kata laluan baharu"
+                                        minlength="8" maxlength="72" autocomplete="new-password" required>
+                                    <button type="button" class="btn-toggle-password"
                                         aria-label="Tunjukkan kata laluan" aria-pressed="false">
-                                        <i class="bi bi-eye" id="togglePasswordIcon" aria-hidden="true"></i>
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <div id="passwordFeedback" class="invalid-feedback">
-                                    Kata laluan wajib diisi.
+                                <div class="invalid-feedback">
+                                    Sila ulang kata laluan.
                                 </div>
                             </div>
 
-                            <!-- 6. Link Lupa Kata Laluan -->
+                            <!-- Link Lupa Kata Laluan -->
                             <div class="d-flex justify-content-end mb-4">
                                 <a href="<?= e(routeUrl('forgot-password')) ?>" class="link-subtle">Lupa kata
                                     laluan?</a>
                             </div>
 
-                            <!-- 7. Butang Log Masuk Utama -->
+                            <!-- Butang Set Kata Laluan -->
                             <button type="submit" class="btn btn-isisa-primary w-100">
                                 Set Kata Laluan
                             </button>
                         </form>
+
+                        <!-- Mesej daripada pelayan, dipaparkan sebagai popup (auth-js/modules/notice-popup.js) -->
+                        <?php if ($reset['message'] !== ''): ?>
+                            <div id="serverNotice"
+                                 class="alert alert-<?= e($reset['type']) ?> mt-3 mb-0"
+                                 role="alert"
+                                 data-type="<?= e($reset['type']) ?>"
+                                 data-title="Perhatian"
+                                 data-message="<?= e($reset['message']) ?>">
+                                <?= e($reset['message']) ?>
+                            </div>
+                        <?php endif; ?>
 
                         <p class="text-center mt-4 mb-0" style="font-size: 0.875rem; color: var(--isisa-text-muted);">
                             Kembali Ke

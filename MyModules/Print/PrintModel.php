@@ -17,7 +17,7 @@ final class ProgramPrintModel
      * @param  int[] $ids
      * @return array<int,array<string,mixed>> keyed by program_basic_info_id
      */
-    public static function programs(array $ids, ?int $userId, ?int $reviewStatus = null): array
+    public static function programs(array $ids, ?int $userId, array $reviewStatuses = []): array
     {
         if ($ids === []) {
             return [];
@@ -48,7 +48,7 @@ final class ProgramPrintModel
                 JOIN ref_status st                    ON st.ref_status_id = p.ref_status_id
                 WHERE p.program_basic_info_id IN ({$in})";
         $params = [];
-        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatus);
+        [$visible, $visibleParams] = ProgramListModel::visibleSql($userId, $reviewStatuses);
         if ($visible !== '') {
             $sql .= ' AND ' . $visible;
             $params += $visibleParams;

@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/PrintModel.php';
 require_once MODULES_PATH . '/Broadcast/Program-Activity/List/ListController.php'; // list search + who may see what
+require_once MODULES_PATH . '/Broadcast/Program-Activity/View-Program/ViewProgramModel.php'; // signer()
 require_once MODULES_PATH . '/Management/System/Audit/AuditController.php';       // audit filters
 
 const PRINT_TEMPLATE_DIR  = 'Reporting-Template';
@@ -34,9 +35,9 @@ if (!function_exists('printReportData')) {
      * @param  int[] $ids
      * @return array<int,array<string,mixed>>
      */
-    function printReportData(array $ids, ?int $userId, ?int $reviewStatus = null): array
+    function printReportData(array $ids, ?int $userId, array $reviewStatuses = []): array
     {
-        $programs = ProgramPrintModel::programs($ids, $userId, $reviewStatus);
+        $programs = ProgramPrintModel::programs($ids, $userId, $reviewStatuses);
         $found    = array_keys($programs);
 
         $agencies   = ProgramPrintModel::agencies($found);
@@ -117,9 +118,17 @@ if (!function_exists('printProgram')) {
         requireAuth();
 
         $id     = toInt($_GET['id'] ?? 0);
-        $report = $id > 0 ? printReportData([$id], programListScopeUserId(), programListReviewStatus()) : [];
+        $report = $id > 0 ? printReportData([$id], programListScopeUserId(), programListReviewStatuses()) : [];
         if ($report === []) {
             respondError(404, 'Program tidak ditemui.');
+        }
+
+        // "Disemak Oleh" / "Disahkan Oleh": empty while that step is not done yet
+        foreach (['reviewer' => ['SENT_TO_APPROVER'], 'approver' => ['APPROVED', 'NOT_APPROVED']] as $key => $events) {
+            $signer = ViewProgramModel::signer($id, $events);
+            $report[0][$key . '_name']     = (string) ($signer['fullname'] ?? '');
+            $report[0][$key . '_position'] = (string) ($signer['position'] ?? '');
+            $report[0][$key . '_date']     = $signer !== null ? formatDate((string) $signer['created_at']) : '';
         }
 
         audit('PRINTED', 'program_basic_info', $id, null, ['program_reference_no' => $report[0]['ref_no']]);
@@ -133,7 +142,7 @@ if (!function_exists('printProgramAll')) {
     {
         requireAuth();
         $scope  = programListScopeUserId();
-        $review = programListReviewStatus();
+        $review = programListReviewStatuses();
 
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $status = toInt($_GET['status'] ?? 0);
@@ -184,7 +193,7 @@ if (!function_exists('printProgramAll')) {
             'programs' => $programs,
             'summary'  => [
                 'total'        => count($programs),
-                'in_progress'  => $count('IN_PROGRESS') + $count('SENT_TO_REVIEWER'), // not decided yet
+                'in_progress'  => $count('IN_PROGRESS') + $count('SENT_TO_REVIEWER') + $count('SENT_TO_APPROVER'), // not decided yet
                 'not_approved' => $count('NOT_APPROVED'),
                 'approved'     => $count('APPROVED'),
                 'participants' => array_sum(array_column($programs, 'participants')),

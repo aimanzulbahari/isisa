@@ -36,6 +36,20 @@ export function initPageTabs() {
         });
     });
 
+    // "Set Semula" (data-tab-reset): pulangkan medan dalam tab itu sahaja kepada nilai asal halaman
+    document.querySelectorAll('[data-tab-reset]').forEach(button => {
+        button.addEventListener('click', () => {
+            const panel = button.closest('.tab-pane');
+            panel.querySelectorAll('input:not([type="hidden"]):not([readonly]), textarea, select').forEach(field => {
+                if (field.type === 'radio' || field.type === 'checkbox') field.checked = field.defaultChecked;
+                else if (field.tagName === 'SELECT') {
+                    const asal = Array.from(field.options).findIndex(o => o.defaultSelected);
+                    field.selectedIndex = Math.max(asal, 0);
+                } else field.value = field.type === 'file' ? '' : field.defaultValue;
+            });
+        });
+    });
+
     pageTabs.forEach((tab, idx) => {
         tab.addEventListener('click', () => {
             setActiveTab(idx);
