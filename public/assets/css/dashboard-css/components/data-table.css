@@ -32,7 +32,10 @@
 }
 
 /* Bar alat jadual: saiz & jejari seragam */
-/* Tajuk + bar alat: satu baris pada skrin lebar, bertindan pada skrin kecil */
+/* Tajuk + bar alat: satu baris pada skrin lebar, bertindan pada skrin kecil.
+   Pada skrin lebar, jika bar alat terlalu panjang untuk muat di sebelah tajuk (contoh:
+   carian + 4 tapis + 2 butang), bar alat turun ke baris sendiri di bawah tajuk dan
+   membalut jika perlu, supaya tajuk tidak dihimpit menjadi satu perkataan sebaris. */
 .table-head {
     display: flex;
     flex-direction: column;
@@ -42,18 +45,20 @@
 @media (min-width: 1400px) {
     .table-head {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
     }
 
     .table-head>div:first-child {
-        flex: 1;
+        flex: 1 1 16rem;
         min-width: 0;
     }
 
     .table-head .table-toolbar {
-        flex-wrap: nowrap;
-        flex-shrink: 0;
+        flex-wrap: wrap;
+        flex-shrink: 1;
+        max-width: 100%;
     }
 }
 
@@ -112,8 +117,12 @@
     width: 100%;
 }
 
+/* Lebar tetap 260px (bukan 100%): pelayar perlu tahu lebar sebenar kotak carian semasa
+   mengira sama ada bar alat muat sebaris. Dengan 100%, kotak dikira kecil, kemudian
+   membesar, lalu butang terakhir (contoh: Daftar Premis) jatuh ke baris kedua. */
 @media (min-width: 576px) {
     .toolbar-search {
+        width: 260px;
         max-width: 260px;
     }
 }
@@ -166,4 +175,31 @@
     background-color: var(--isisa-secondary-soft);
     border-color: #cfd9cc;
     color: var(--isisa-primary);
+}
+
+/* Kotak tarikh berlabel dalam bar alat (contoh: Dari / Hingga pada Senarai Kutipan).
+   Penggunaan: <div class="toolbar-date-group"><label for="x">Dari</label><input type="date" id="x" class="form-control toolbar-ctl"></div>
+   Label dan kotak kekal sebaris; pada skrin kecil kotak mengecil dan kedua-dua kotak sejajar. */
+.toolbar-date-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.toolbar-date-group label {
+    margin-bottom: 0;
+    font-size: 0.875em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .toolbar-date-group label {
+        min-width: 3.5rem;
+    }
+
+    .toolbar-date-group .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
 }
