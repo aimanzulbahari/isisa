@@ -36,6 +36,7 @@ export function initFwReceiptForm() {
     function update() {
         const key = `${E.tarikh_terima.value}|${E.pusat_kompos.value}|${E.kontraktor.value}`;
         const received = num(E.berat_terima);
+        E.berat_terima.classList.remove('is-warning');
         const rejected = num(E.berat_tolak) ?? 0;
 
         // Penerimaan berganda: kontraktor, pusat dan tarikh yang sama
@@ -96,6 +97,7 @@ export function initFwReceiptForm() {
         if (rejected > 0) html += '<p class="small text-muted mt-2 mb-0">Sisa jarang ditolak kerana proses menggunakan mikroorganisma berkesan, kecuali sisa melebihi 48 jam.</p>';
 
         E.penjelasan.required = needExplain;
+        E.berat_terima.classList.toggle('is-warning', needExplain); // ikon amaran kuning: beza besar, boleh disimpan dengan penjelasan
         panel.innerHTML = html;
     }
 

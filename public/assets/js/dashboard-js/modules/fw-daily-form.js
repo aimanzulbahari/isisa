@@ -17,7 +17,7 @@ function fmt(n, digits = 1) {
 }
 
 function show(cell, kind, text) {
-    const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-info-circle' }[kind];
+    const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-exclamation-triangle' }[kind];
     const tone = { ok: 'text-success', bad: 'text-danger', note: 'text-warning-emphasis' }[kind];
     cell.replaceChildren();
     if (!kind) {
@@ -43,6 +43,7 @@ function checkRow(row, capacity) {
     const cell = row.querySelector('[data-daily-check]');
     const raw = weightBox.value.trim().replace(',', '.');
     let state = 'ok';
+    let unusual = false;
 
     if (raw === '') {
         show(cell, '', '');
@@ -55,6 +56,7 @@ function checkRow(row, capacity) {
         state = 'bad';
     } else if (row.dataset.median && (Number(raw) > Number(row.dataset.high) || Number(raw) < Number(row.dataset.low))) {
         const median = fmt(Number(row.dataset.median));
+        unusual = true;
         if (note === '') {
             show(cell, 'bad', `Jauh daripada median ${median} kg: tulis sebab dalam Catatan.`);
             state = 'bad';
@@ -66,6 +68,7 @@ function checkRow(row, capacity) {
     }
 
     weightBox.setAttribute('aria-invalid', state === 'bad' ? 'true' : 'false');
+    weightBox.classList.toggle('is-warning', unusual); // ikon amaran kuning: berat jauh daripada median premis
     row.classList.toggle('table-danger', state === 'bad');
     return state;
 }

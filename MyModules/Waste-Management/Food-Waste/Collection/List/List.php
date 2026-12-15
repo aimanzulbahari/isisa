@@ -113,8 +113,15 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                                             <option value="<?= e($code) ?>" <?= $code === $view['centre'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <input type="date" id="collectionFrom" name="from" value="<?= e($view['from']) ?>" class="form-control toolbar-ctl" aria-label="Dari tarikh" title="Dari tarikh">
-                                    <input type="date" id="collectionTo" name="to" value="<?= e($view['to']) ?>" class="form-control toolbar-ctl" aria-label="Hingga tarikh" title="Hingga tarikh">
+                                    <!-- Julat tarikh: label kelihatan (seperti Laporan Aliran); label dan kotak dikumpul supaya tidak terpisah apabila bar alat membalut -->
+                                    <div class="toolbar-date-group">
+                                        <label for="collectionFrom" class="small fw-semibold text-nowrap mb-0">Dari</label>
+                                        <input type="date" id="collectionFrom" name="from" value="<?= e($view['from']) ?>" class="form-control toolbar-ctl">
+                                    </div>
+                                    <div class="toolbar-date-group">
+                                        <label for="collectionTo" class="small fw-semibold text-nowrap mb-0">Hingga</label>
+                                        <input type="date" id="collectionTo" name="to" value="<?= e($view['to']) ?>" class="form-control toolbar-ctl">
+                                    </div>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>

@@ -40,6 +40,7 @@ export function initFwCollectionForm() {
         const p = ref.premises[E.premis.value];
         contractorBox.value = p ? p.contractor_name : '';
         E.berat.setCustomValidity('');
+        E.berat.classList.remove('is-warning');
         E.catatan.required = false;
         if (!p) {
             panel.innerHTML = '<p class="small text-muted mb-0">Pilih premis untuk melihat median kutipannya.</p>';
@@ -58,6 +59,7 @@ export function initFwCollectionForm() {
         // Berat luar biasa: catatan wajib (D4)
         if (band && hasW && (w > band.high || w < band.low)) {
             E.catatan.required = true;
+            E.berat.classList.add('is-warning'); // ikon amaran kuning, bukan tanda sah hijau
             html += alertBox('warning', `<strong>Berat luar biasa.</strong> ${fmt(w, 2)} kg berbanding median ${fmt(band.median)} kg. Semak salah taip; jika betul, nyatakan sebab dalam Catatan.`);
         } else if (band && hasW) {
             html += alertBox('success', 'Berat munasabah untuk premis ini.');

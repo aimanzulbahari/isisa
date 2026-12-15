@@ -78,6 +78,7 @@ export function initFwCompostingForm() {
         const output = outText === '' ? null : parseFloat(outText);
         const over = output !== null && ticked.length && output > input;
         E.berat_keluar.setCustomValidity(over ? 'lebih' : '');
+        E.berat_keluar.classList.remove('is-warning');
 
         const end = E.tarikh_siap.value;
         let endMsg = '';
@@ -112,6 +113,7 @@ export function initFwCompostingForm() {
         if (over) {
             html += alertBox('danger', `<strong>Melebihi sisa dimasukkan.</strong> Kompos keluar tidak boleh lebih daripada ${fmt(input)} kg.`);
         } else if (pct < ref.yieldMin || pct > ref.yieldMax) {
+            E.berat_keluar.classList.add('is-warning'); // ikon amaran kuning: di luar julat, boleh disimpan dengan catatan
             html += alertBox('warning', `<strong>Di luar julat rujukan ${ref.yieldMin}–${ref.yieldMax}%.</strong> Semak berat; jika betul, nyatakan sebab dalam Catatan.`);
         } else {
             html += alertBox('success', `Dalam julat rujukan ${ref.yieldMin}–${ref.yieldMax}%.`);
