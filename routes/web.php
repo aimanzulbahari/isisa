@@ -363,6 +363,103 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Action/Action.php',
         'guard' => 'auth',
     ],
+    // --- Pengurusan Sisa > Kitar Semula (files in MyModules/Waste-Management/Recycling) ---
+    // Peranan modul diperiksa oleh setiap controller (ksRequire dalam KsRules.php).
+    '/Waste-Management/Recycling/Overview' => [
+        'name'  => 'waste-recycling-overview',
+        'file'  => 'MyModules/Waste-Management/Recycling/Overview/Overview.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Receipt' => [
+        'name'  => 'waste-recycling-receipt',
+        'file'  => 'MyModules/Waste-Management/Recycling/Receipt/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Receipt/Form' => [
+        'name'  => 'waste-recycling-receipt-form',
+        'file'  => 'MyModules/Waste-Management/Recycling/Receipt/Form/Form.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Receipt/View' => [
+        'name'  => 'waste-recycling-receipt-view',
+        'file'  => 'MyModules/Waste-Management/Recycling/Receipt/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Output' => [
+        'name'  => 'waste-recycling-output',
+        'file'  => 'MyModules/Waste-Management/Recycling/Output/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Output/Form' => [
+        'name'  => 'waste-recycling-output-form',
+        'file'  => 'MyModules/Waste-Management/Recycling/Output/Form/Form.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Output/View' => [
+        'name'  => 'waste-recycling-output-view',
+        'file'  => 'MyModules/Waste-Management/Recycling/Output/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Compound' => [
+        'name'  => 'waste-recycling-compound',
+        'file'  => 'MyModules/Waste-Management/Recycling/Compound/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Compound/Form' => [
+        'name'  => 'waste-recycling-compound-form',
+        'file'  => 'MyModules/Waste-Management/Recycling/Compound/Form/Form.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Compound/View' => [
+        'name'  => 'waste-recycling-compound-view',
+        'file'  => 'MyModules/Waste-Management/Recycling/Compound/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Report' => [
+        'name'  => 'waste-recycling-report',
+        'file'  => 'MyModules/Waste-Management/Recycling/Report/Report.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Analysis' => [
+        'name'  => 'waste-recycling-analysis',
+        'file'  => 'MyModules/Waste-Management/Recycling/Analysis/Analysis.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Waste' => [
+        'name'  => 'waste-recycling-waste',
+        'file'  => 'MyModules/Waste-Management/Recycling/Waste/Waste.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Map' => [
+        'name'  => 'waste-recycling-map',
+        'file'  => 'MyModules/Waste-Management/Recycling/Map/Map.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Recycling/Reference' => [
+        'name'  => 'waste-recycling-reference',
+        'file'  => 'MyModules/Waste-Management/Recycling/Reference/Reference.php',
+        'guard' => 'auth',
+    ],
+    // Fail Excel Laporan & Prestasi (ReportController.php memeriksa peranan)
+    '/Waste-Management/Recycling/Report/Excel' => [
+        'name'    => 'waste-recycling-report-excel',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Recycling/Report/ReportController.php';
+            ksReportExcel();
+        },
+    ],
+    // Lampiran penerimaan (ViewController.php memeriksa pemilikan rekod)
+    '/Waste-Management/Recycling/Receipt/Document' => [
+        'name'    => 'waste-recycling-receipt-document',
+        'guard'   => 'auth',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Recycling/Receipt/View/ViewController.php';
+            ksReceiptDocument();
+        },
+    ],
     // --- Pengurusan Sisa > Sisa Binaan (files in MyModules/Waste-Management/Constrution-Waste) ---
     '/Waste-Management/Construction-Waste/Overview' => [
         'name'  => 'waste-construction-overview',

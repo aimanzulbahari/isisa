@@ -35,7 +35,8 @@ if (!function_exists('menuRoles')) {
             'waste-food'         => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             'waste-construction' => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             'waste-industrial'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
-            'waste-recycling'    => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            // Kitar Semula: USERS untuk akaun pengusaha (dipautkan dalam ks_pengguna_pengusaha)
+            'waste-recycling'    => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER', 'USERS'],
             'waste-contractor'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             // PENGURUSAN UTAMA
             'wisma'              => ['SUPERADMIN'],
