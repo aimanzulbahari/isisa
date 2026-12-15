@@ -43,11 +43,12 @@ export function initCwSubmitForm() {
         };
     });
 
+    // Tidak sepadan = amaran (boleh dihantar dengan penjelasan), bukan ralat: ikon segi tiga kuning
     function line(ok, text) {
         const p = document.createElement('p');
-        p.className = 'mb-2 d-flex gap-2 ' + (ok ? 'text-success' : 'text-danger');
+        p.className = 'mb-2 d-flex gap-2 ' + (ok ? 'text-success' : 'text-warning-emphasis');
         const i = document.createElement('i');
-        i.className = 'bi ' + (ok ? 'bi-check-circle' : 'bi-exclamation-circle');
+        i.className = 'bi ' + (ok ? 'bi-check-circle' : 'bi-exclamation-triangle-fill');
         i.setAttribute('aria-hidden', 'true');
         const s = document.createElement('span');
         s.textContent = text;
@@ -78,9 +79,11 @@ export function initCwSubmitForm() {
             problems += ok ? 0 : 1;
             lines.push(line(ok, ok ? `Berat ikut jenis sama dengan ikut sumber (${fmt(j.w.total, 2)} tan).` : `Berat ikut jenis (${fmt(j.w.total, 2)} tan) tidak sama dengan ikut sumber (${fmt(s.w.total, 2)} tan).`));
         }
+        totalEl.classList.remove('is-warning');
         if (j.t.all && s.t.all && total !== null) {
             const ok = j.t.total === total && s.t.total === total;
             problems += ok ? 0 : 1;
+            totalEl.classList.toggle('is-warning', !ok);
             lines.push(line(ok, ok ? `Trip ikut jenis dan ikut sumber sama dengan jumlah ${fmt(total, 0)}.` : `Trip ikut jenis (${fmt(j.t.total, 0)}) dan ikut sumber (${fmt(s.t.total, 0)}) tidak sama dengan jumlah (${fmt(total, 0)}).`));
         }
         if (b && b.w.filled && j.w.all) {
