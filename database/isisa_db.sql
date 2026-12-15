@@ -21,6 +21,7 @@
 --   7. Starter maintenance row (needs the Superadmin user)
 --   8. program_basic_info, then program_target_group, program_partnership_agency,
 --      program_objective, program_summary_planning, program_management_info
+-- 
 --
 -- All reference migration files now contain data.
 -- ==========================================================================
@@ -1613,4 +1614,446 @@ PRIMARY KEY (`program_management_info_id`),
     REFERENCES `users` (`users_id`)
     ON UPDATE CASCADE
     ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ==========================================================================
+-- 9. Modul Sisa Industri (PAKSI · MBSA)   (database/industrial_waste_schema.sql)
+--    Perlu dijalankan selepas ref_status, ref_file_type dan users.
+-- ==========================================================================
+
+-- --------------------------------------------------------------------------
+-- 9.1 ref_mbsa_seksyen (Seksyen 1–36 & Seksyen U1–U20)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_mbsa_seksyen` (
+  `ref_mbsa_seksyen_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_mbsa_seksyen_code` VARCHAR(50) NOT NULL,
+  `ref_mbsa_seksyen_description` VARCHAR(100) NOT NULL,
+  `sort_order` SMALLINT UNSIGNED NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`ref_mbsa_seksyen_id`),
+  UNIQUE INDEX `idx_ref_mbsa_seksyen_code` (`ref_mbsa_seksyen_code`),
+  UNIQUE INDEX `idx_ref_mbsa_seksyen_desc` (`ref_mbsa_seksyen_description`),
+  INDEX `idx_ref_mbsa_seksyen_sort` (`sort_order`),
+  INDEX `idx_ref_mbsa_seksyen_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_mbsa_seksyen_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_mbsa_seksyen` (`ref_mbsa_seksyen_code`, `ref_mbsa_seksyen_description`, `sort_order`, `created_by`, `ref_status_id`) VALUES
+  ('SEKSYEN_01', 'Seksyen 1', 1, 1, 1),
+  ('SEKSYEN_02', 'Seksyen 2', 2, 1, 1),
+  ('SEKSYEN_03', 'Seksyen 3', 3, 1, 1),
+  ('SEKSYEN_04', 'Seksyen 4', 4, 1, 1),
+  ('SEKSYEN_05', 'Seksyen 5', 5, 1, 1),
+  ('SEKSYEN_06', 'Seksyen 6', 6, 1, 1),
+  ('SEKSYEN_07', 'Seksyen 7', 7, 1, 1),
+  ('SEKSYEN_08', 'Seksyen 8', 8, 1, 1),
+  ('SEKSYEN_09', 'Seksyen 9', 9, 1, 1),
+  ('SEKSYEN_10', 'Seksyen 10', 10, 1, 1),
+  ('SEKSYEN_11', 'Seksyen 11', 11, 1, 1),
+  ('SEKSYEN_12', 'Seksyen 12', 12, 1, 1),
+  ('SEKSYEN_13', 'Seksyen 13', 13, 1, 1),
+  ('SEKSYEN_14', 'Seksyen 14', 14, 1, 1),
+  ('SEKSYEN_15', 'Seksyen 15', 15, 1, 1),
+  ('SEKSYEN_16', 'Seksyen 16', 16, 1, 1),
+  ('SEKSYEN_17', 'Seksyen 17', 17, 1, 1),
+  ('SEKSYEN_18', 'Seksyen 18', 18, 1, 1),
+  ('SEKSYEN_19', 'Seksyen 19', 19, 1, 1),
+  ('SEKSYEN_20', 'Seksyen 20', 20, 1, 1),
+  ('SEKSYEN_21', 'Seksyen 21', 21, 1, 1),
+  ('SEKSYEN_22', 'Seksyen 22', 22, 1, 1),
+  ('SEKSYEN_23', 'Seksyen 23', 23, 1, 1),
+  ('SEKSYEN_24', 'Seksyen 24', 24, 1, 1),
+  ('SEKSYEN_25', 'Seksyen 25', 25, 1, 1),
+  ('SEKSYEN_26', 'Seksyen 26', 26, 1, 1),
+  ('SEKSYEN_27', 'Seksyen 27', 27, 1, 1),
+  ('SEKSYEN_28', 'Seksyen 28', 28, 1, 1),
+  ('SEKSYEN_29', 'Seksyen 29', 29, 1, 1),
+  ('SEKSYEN_30', 'Seksyen 30', 30, 1, 1),
+  ('SEKSYEN_31', 'Seksyen 31', 31, 1, 1),
+  ('SEKSYEN_32', 'Seksyen 32', 32, 1, 1),
+  ('SEKSYEN_33', 'Seksyen 33', 33, 1, 1),
+  ('SEKSYEN_34', 'Seksyen 34', 34, 1, 1),
+  ('SEKSYEN_35', 'Seksyen 35', 35, 1, 1),
+  ('SEKSYEN_36', 'Seksyen 36', 36, 1, 1),
+  ('SEKSYEN_U01', 'Seksyen U1', 101, 1, 1),
+  ('SEKSYEN_U02', 'Seksyen U2', 102, 1, 1),
+  ('SEKSYEN_U03', 'Seksyen U3', 103, 1, 1),
+  ('SEKSYEN_U04', 'Seksyen U4', 104, 1, 1),
+  ('SEKSYEN_U05', 'Seksyen U5', 105, 1, 1),
+  ('SEKSYEN_U06', 'Seksyen U6', 106, 1, 1),
+  ('SEKSYEN_U07', 'Seksyen U7', 107, 1, 1),
+  ('SEKSYEN_U08', 'Seksyen U8', 108, 1, 1),
+  ('SEKSYEN_U09', 'Seksyen U9', 109, 1, 1),
+  ('SEKSYEN_U10', 'Seksyen U10', 110, 1, 1),
+  ('SEKSYEN_U11', 'Seksyen U11', 111, 1, 1),
+  ('SEKSYEN_U12', 'Seksyen U12', 112, 1, 1),
+  ('SEKSYEN_U13', 'Seksyen U13', 113, 1, 1),
+  ('SEKSYEN_U14', 'Seksyen U14', 114, 1, 1),
+  ('SEKSYEN_U15', 'Seksyen U15', 115, 1, 1),
+  ('SEKSYEN_U16', 'Seksyen U16', 116, 1, 1),
+  ('SEKSYEN_U17', 'Seksyen U17', 117, 1, 1),
+  ('SEKSYEN_U18', 'Seksyen U18', 118, 1, 1),
+  ('SEKSYEN_U19', 'Seksyen U19', 119, 1, 1),
+  ('SEKSYEN_U20', 'Seksyen U20', 120, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 9.2 ref_paksi_business_type (Kod 01 – 46 Jenis Perniagaan / Aktiviti)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_paksi_business_type` (
+  `ref_paksi_business_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_paksi_business_type_code` VARCHAR(10) NOT NULL,
+  `ref_paksi_business_type_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`ref_paksi_business_type_id`),
+  UNIQUE INDEX `idx_ref_paksi_business_code` (`ref_paksi_business_type_code`),
+  UNIQUE INDEX `idx_ref_paksi_business_desc` (`ref_paksi_business_type_description`),
+  INDEX `idx_ref_paksi_business_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_paksi_business_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_paksi_business_type` (`ref_paksi_business_type_code`, `ref_paksi_business_type_description`, `created_by`, `ref_status_id`) VALUES
+  ('01', '01 - INDUSTRI ELEKTRIK', 1, 1),
+  ('02', '02 - INDUSTRI PLASTIK', 1, 1),
+  ('03', '03 - INDUSTRI GETAH', 1, 1),
+  ('04', '04 - INDUSTRI LOGAM', 1, 1),
+  ('05', '05 - INDUSTRI BAHAN KIMIA', 1, 1),
+  ('06', '06 - INDUSTRI MAKANAN', 1, 1),
+  ('07', '07 - INDUSTRI BENGKEL JENTERA', 1, 1),
+  ('08', '08 - INDUSTRI KAYU / PAPAN', 1, 1),
+  ('09', '09 - INDUSTRI KEJURUTERAAN', 1, 1),
+  ('10', '10 - INDUSTRI MINUMAN', 1, 1),
+  ('11', '11 - INDUSTRI PEMBUNGKUSAN', 1, 1),
+  ('12', '12 - TRADING', 1, 1),
+  ('13', '13 - INDUSTRI FARMASI', 1, 1),
+  ('14', '14 - INDUSTRI KACA', 1, 1),
+  ('15', '15 - PAMERAN RUANG PAMERAN', 1, 1),
+  ('16', '16 - INDUSTRI BARANGAN KULIT', 1, 1),
+  ('17', '17 - INDUSTRI BARANGAN BAYI', 1, 1),
+  ('18', '18 - INDUSTRI PEMBINAAN', 1, 1),
+  ('19', '19 - INDUSTRI TEKSTIL', 1, 1),
+  ('20', '20 - MEMBUAT BARANGAN KECANTIKAN', 1, 1),
+  ('21', '21 - INDUSTRI TELEKOMUNIKASI', 1, 1),
+  ('22', '22 - INDUSTRI PERCETAKAN', 1, 1),
+  ('23', '23 - INDUSTRI TEMBAKAU', 1, 1),
+  ('24', '24 - INDUSTRI BAHAN LUSUH', 1, 1),
+  ('25', '25 - INDUSTRI KENDERAAN', 1, 1),
+  ('26', '26 - INDUSTRI PERSIAPAN HASIL DAGING', 1, 1),
+  ('27', '27 - LESEN INDUSTRI KENDERAAN', 1, 1),
+  ('28', '28 - INDUSTRI MEMBUAT KASUT', 1, 1),
+  ('29', '29 - INDUSTRI PERABOT', 1, 1),
+  ('30', '30 - INDUSTRI PENYELIDIKAN', 1, 1),
+  ('31', '31 - INDUSTRI PENGANGKUTAN / KURIOR', 1, 1),
+  ('32', '32 - INDUSTRI PERTANIAN / PENTERNAKAN', 1, 1),
+  ('33', '33 - INDUSTRI KERTAS', 1, 1),
+  ('34', '34 - INDUSTRI MAKANAN HAIWAN', 1, 1),
+  ('35', '35 - INDUSTRI KOMPONEN KENDERAAN', 1, 1),
+  ('36', '36 - INDUSTRI ELEKTRONIK', 1, 1),
+  ('37', '37 - INDUSTRI PERALATAN RUMAHTANGGA', 1, 1),
+  ('38', '38 - PERKHIDMATAN TAYAR', 1, 1),
+  ('39', '39 - INDUSTRI MINYAK / GAS / CECAIR', 1, 1),
+  ('40', '40 - INDUSTRI KONTRAKTOR', 1, 1),
+  ('41', '41 - INDUSTRI PERALATAN PERKHEMAHAN', 1, 1),
+  ('42', '42 - PELBAGAI LESEN INDUSTRI', 1, 1),
+  ('43', '43 - INDUSTRI PERGUDANGAN / LOGISTIK', 1, 1),
+  ('44', '44 - INDUSTRI SIMEN / KONKRIT', 1, 1),
+  ('45', '45 - INDUSTRI KIMPALAN / FABRIKASI', 1, 1),
+  ('46', '46 - LAIN-LAIN INDUSTRI', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 9.3 ref_paksi_waste_type (Jenis Sisa Industri)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_paksi_waste_type` (
+  `ref_paksi_waste_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_paksi_waste_type_code` VARCHAR(50) NOT NULL,
+  `ref_paksi_waste_type_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`ref_paksi_waste_type_id`),
+  UNIQUE INDEX `idx_ref_paksi_waste_code` (`ref_paksi_waste_type_code`),
+  UNIQUE INDEX `idx_ref_paksi_waste_desc` (`ref_paksi_waste_type_description`),
+  INDEX `idx_ref_paksi_waste_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_paksi_waste_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_paksi_waste_type` (`ref_paksi_waste_type_code`, `ref_paksi_waste_type_description`, `created_by`, `ref_status_id`) VALUES
+  ('KERTAS_KADBOD', 'Kertas & Kadbod', 1, 1),
+  ('PLASTIK', 'Plastik Industri / Pembungkusan', 1, 1),
+  ('LOGAM_SKRAP', 'Logam & Besi Skrap', 1, 1),
+  ('KAYU_PALET', 'Kayu & Palet', 1, 1),
+  ('KACA', 'Kaca', 1, 1),
+  ('MAKANAN_ORGANIK', 'Sisa Makanan & Organik', 1, 1),
+  ('TEKSTIL_GETAH', 'Sisa Tekstil & Getah', 1, 1),
+  ('PEPEJAL_AM', 'Sisa Pepejal Industri Am', 1, 1),
+  ('LAIN_LAIN', 'Lain-lain', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 9.4 ref_paksi_collection_freq (Kekerapan Kutipan)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_paksi_collection_freq` (
+  `ref_paksi_collection_freq_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_paksi_collection_freq_code` VARCHAR(50) NOT NULL,
+  `ref_paksi_collection_freq_description` VARCHAR(100) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`ref_paksi_collection_freq_id`),
+  UNIQUE INDEX `idx_ref_paksi_freq_code` (`ref_paksi_collection_freq_code`),
+  UNIQUE INDEX `idx_ref_paksi_freq_desc` (`ref_paksi_collection_freq_description`),
+  INDEX `idx_ref_paksi_freq_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_paksi_freq_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_paksi_collection_freq` (`ref_paksi_collection_freq_code`, `ref_paksi_collection_freq_description`, `created_by`, `ref_status_id`) VALUES
+  ('HARIAN', 'Harian', 1, 1),
+  ('3X_SEMINGGU', '3 Kali Seminggu', 1, 1),
+  ('MINGGUAN', 'Mingguan', 1, 1),
+  ('2_MINGGU', 'Dua Minggu Sekali', 1, 1),
+  ('BULANAN', 'Bulanan', 1, 1),
+  ('ATAS_PERMINTAAN', 'Atas Permintaan', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 9.5 paksi_contractor (Panel Kontraktor Sisa Industri)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paksi_contractor` (
+  `paksi_contractor_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `contractor_reference_no` VARCHAR(50) NOT NULL COMMENT 'cth: PKSI-2026-001',
+  `contractor_name` VARCHAR(255) NOT NULL,
+  `contractor_address` VARCHAR(500) NOT NULL,
+  `ref_mbsa_seksyen_id` INT UNSIGNED NOT NULL,
+  `paksi_appointment_date` DATE NOT NULL COMMENT 'Tarikh lantikan PAKSI',
+  `certificate_file_name` VARCHAR(255) NULL DEFAULT NULL,
+  `certificate_file_path` VARCHAR(255) NULL DEFAULT NULL,
+  `ref_file_type_id` INT UNSIGNED NULL DEFAULT NULL,
+  `file_registration_no` VARCHAR(100) NOT NULL COMMENT 'No. pendaftaran fail',
+  `industrial_license_no` VARCHAR(100) NOT NULL COMMENT 'No. lesen industri',
+  `waste_disposal_license_no` VARCHAR(100) NOT NULL COMMENT 'No. lesen buang sampah',
+  `ssm_no` VARCHAR(100) NOT NULL COMMENT 'No. SSM',
+  `total_lorry` INT UNSIGNED NOT NULL DEFAULT 1,
+  `total_factory` INT UNSIGNED NOT NULL DEFAULT 0,
+  `reporting_officer_name` VARCHAR(150) NOT NULL,
+  `reporting_officer_phone` VARCHAR(30) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`paksi_contractor_id`),
+  UNIQUE INDEX `idx_paksi_contractor_ref` (`contractor_reference_no`),
+  INDEX `idx_paksi_contractor_seksyen` (`ref_mbsa_seksyen_id`),
+  INDEX `idx_paksi_contractor_ssm` (`ssm_no`),
+  INDEX `idx_paksi_contractor_created_by` (`created_by`),
+  INDEX `idx_paksi_contractor_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_paksi_contractor_seksyen`
+    FOREIGN KEY (`ref_mbsa_seksyen_id`) REFERENCES `ref_mbsa_seksyen` (`ref_mbsa_seksyen_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_contractor_file_type`
+    FOREIGN KEY (`ref_file_type_id`) REFERENCES `ref_file_type` (`ref_file_type_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_contractor_created_by`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_contractor_updated_by`
+    FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_contractor_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 9.6 paksi_contractor_lorry (Slot Dinamik No. Plat Lori)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paksi_contractor_lorry` (
+  `paksi_contractor_lorry_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `paksi_contractor_id` BIGINT UNSIGNED NOT NULL,
+  `lorry_plate_no` VARCHAR(30) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`paksi_contractor_lorry_id`),
+  INDEX `idx_paksi_lorry_contractor` (`paksi_contractor_id`),
+  INDEX `idx_paksi_lorry_plate` (`lorry_plate_no`),
+  INDEX `idx_paksi_lorry_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_paksi_lorry_contractor`
+    FOREIGN KEY (`paksi_contractor_id`) REFERENCES `paksi_contractor` (`paksi_contractor_id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_paksi_lorry_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 9.7 paksi_industry (Maklumat Industri di bawah Perkhidmatan PAKSI)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paksi_industry` (
+  `paksi_industry_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `industry_reference_no` VARCHAR(50) NOT NULL COMMENT 'cth: IND-2026-001',
+  `paksi_contractor_id` BIGINT UNSIGNED NOT NULL,
+  `industry_name` VARCHAR(255) NOT NULL,
+  `industry_address` VARCHAR(500) NOT NULL,
+  `ref_mbsa_seksyen_id` INT UNSIGNED NOT NULL,
+  `reporting_date` DATE NOT NULL,
+  `ref_paksi_business_type_id` INT UNSIGNED NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`paksi_industry_id`),
+  UNIQUE INDEX `idx_paksi_industry_ref` (`industry_reference_no`),
+  INDEX `idx_paksi_industry_contractor` (`paksi_contractor_id`),
+  INDEX `idx_paksi_industry_seksyen` (`ref_mbsa_seksyen_id`),
+  INDEX `idx_paksi_industry_business` (`ref_paksi_business_type_id`),
+  INDEX `idx_paksi_industry_created_by` (`created_by`),
+  INDEX `idx_paksi_industry_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_paksi_industry_contractor`
+    FOREIGN KEY (`paksi_contractor_id`) REFERENCES `paksi_contractor` (`paksi_contractor_id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_paksi_industry_seksyen`
+    FOREIGN KEY (`ref_mbsa_seksyen_id`) REFERENCES `ref_mbsa_seksyen` (`ref_mbsa_seksyen_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_industry_business`
+    FOREIGN KEY (`ref_paksi_business_type_id`) REFERENCES `ref_paksi_business_type` (`ref_paksi_business_type_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_industry_created_by`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_industry_updated_by`
+    FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_industry_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 9.8 paksi_waste_report (Rekod Jenis & Kuantiti Sisa Industri)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paksi_waste_report` (
+  `paksi_waste_report_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `report_reference_no` VARCHAR(50) NOT NULL COMMENT 'cth: SISA-2026-001',
+  `paksi_contractor_id` BIGINT UNSIGNED NOT NULL,
+  `paksi_industry_id` BIGINT UNSIGNED NOT NULL,
+  `ref_mbsa_seksyen_id` INT UNSIGNED NOT NULL,
+  `report_date` DATE NOT NULL,
+  `ref_paksi_waste_type_id` INT UNSIGNED NOT NULL,
+  `waste_type_other` VARCHAR(255) NULL DEFAULT NULL,
+  `quantity_metric_ton` DECIMAL(12, 3) NOT NULL COMMENT 'Unit Tan Metrik sahaja',
+  `ref_paksi_collection_freq_id` INT UNSIGNED NOT NULL,
+  `disposal_site_name` VARCHAR(255) NOT NULL,
+  `disposal_site_address` VARCHAR(500) NOT NULL,
+  `remarks` TEXT NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`paksi_waste_report_id`),
+  UNIQUE INDEX `idx_paksi_report_ref` (`report_reference_no`),
+  INDEX `idx_paksi_report_contractor` (`paksi_contractor_id`),
+  INDEX `idx_paksi_report_industry` (`paksi_industry_id`),
+  INDEX `idx_paksi_report_seksyen` (`ref_mbsa_seksyen_id`),
+  INDEX `idx_paksi_report_date` (`report_date`),
+  INDEX `idx_paksi_report_created_by` (`created_by`),
+  INDEX `idx_paksi_report_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_paksi_report_contractor`
+    FOREIGN KEY (`paksi_contractor_id`) REFERENCES `paksi_contractor` (`paksi_contractor_id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_paksi_report_industry`
+    FOREIGN KEY (`paksi_industry_id`) REFERENCES `paksi_industry` (`paksi_industry_id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_paksi_report_seksyen`
+    FOREIGN KEY (`ref_mbsa_seksyen_id`) REFERENCES `ref_mbsa_seksyen` (`ref_mbsa_seksyen_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_report_waste_type`
+    FOREIGN KEY (`ref_paksi_waste_type_id`) REFERENCES `ref_paksi_waste_type` (`ref_paksi_waste_type_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_report_freq`
+    FOREIGN KEY (`ref_paksi_collection_freq_id`) REFERENCES `ref_paksi_collection_freq` (`ref_paksi_collection_freq_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_paksi_report_created_by`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_report_updated_by`
+    FOREIGN KEY (`updated_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_report_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 9.9 paksi_waste_receipt (Slot Dinamik Resit Pelupusan)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `paksi_waste_receipt` (
+  `paksi_waste_receipt_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `paksi_waste_report_id` BIGINT UNSIGNED NOT NULL,
+  `receipt_no` VARCHAR(100) NOT NULL,
+  `receipt_date` DATE NOT NULL,
+  `attachment_file_name` VARCHAR(255) NULL DEFAULT NULL,
+  `attachment_file_path` VARCHAR(255) NULL DEFAULT NULL,
+  `ref_file_type_id` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  PRIMARY KEY (`paksi_waste_receipt_id`),
+  INDEX `idx_paksi_receipt_report` (`paksi_waste_report_id`),
+  INDEX `idx_paksi_receipt_no` (`receipt_no`),
+  INDEX `idx_paksi_receipt_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_paksi_receipt_report`
+    FOREIGN KEY (`paksi_waste_report_id`) REFERENCES `paksi_waste_report` (`paksi_waste_report_id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_paksi_receipt_file_type`
+    FOREIGN KEY (`ref_file_type_id`) REFERENCES `ref_file_type` (`ref_file_type_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_receipt_created_by`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_paksi_receipt_status`
+    FOREIGN KEY (`ref_status_id`) REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
