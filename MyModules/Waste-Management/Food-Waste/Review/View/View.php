@@ -150,6 +150,33 @@ $checkLooks = [
                             <?php endif; ?>
                         </section>
 
+                        <?php if ($view['ack'] !== null): $ack = $view['ack']; ?>
+                            <!-- Pengakuan Kontraktor (URS C3.11): kontraktor mengesahkan berat yang diterima di pusat. Tidak mengubah semakan. -->
+                            <section class="isisa-card p-3 p-md-4" aria-labelledby="ackTitle">
+                                <h3 class="h6 fw-semibold mb-1" id="ackTitle">Pengakuan Kontraktor</h3>
+                                <?php if ($ack['done']): ?>
+                                    <p class="small mb-0 d-flex align-items-start gap-2">
+                                        <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+                                        <span><?= e($ack['contractor']) ?> mengakui berat <?= e($ack['weight']) ?> kg yang diterima di pusat.<?php if ($ack['by'] !== null): ?><br><span class="text-muted"><?= e($ack['by']) ?></span><?php endif; ?></span>
+                                    </p>
+                                <?php else: ?>
+                                    <p class="text-muted small mb-3"><?= e($ack['contractor']) ?> perlu mengesahkan berat <?= e($ack['weight']) ?> kg yang diterima di pusat.</p>
+                                    <?php if ($ack['block'] === null): ?>
+                                        <form method="post" action="<?= e($view['postUrl']) ?>">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
+                                            <button type="submit" name="tindakan" value="ACKNOWLEDGE" class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-center" aria-describedby="ackHelp">
+                                                <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>Akui Penerimaan</span>
+                                            </button>
+                                            <p id="ackHelp" class="form-text mt-2 mb-0">Anda mencuba sebagai <?= e($ack['contractor']) ?>. Pengakuan tidak mengubah semakan rekod ini.</p>
+                                        </form>
+                                    <?php else: ?>
+                                        <p class="small mb-0"><?= e($ack['block']) ?></p>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </section>
+                        <?php endif; ?>
+
                         <!-- Sejarah semakan, kemudian langkah yang belum dibuat -->
                         <?php require dirname(__DIR__, 2) . '/Record/Timeline.php'; ?>
                     </div>

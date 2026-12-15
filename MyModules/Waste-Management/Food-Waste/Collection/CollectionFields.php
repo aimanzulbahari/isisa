@@ -30,11 +30,13 @@
     <div class="col-12 col-md-4">
         <label for="collectionWeight" class="form-label">Berat Sisa Makanan</label>
         <div class="input-group has-validation">
-            <input type="number" class="form-control" id="collectionWeight" name="berat" value="<?= e($val('berat')) ?>" min="0.01" max="<?= FW_COLLECTION_MAX_KG ?>" step="0.01" inputmode="decimal" placeholder="0.00" required aria-describedby="collectionWeightHelp">
+            <input type="number" class="form-control" id="collectionWeight" name="berat" value="<?= e($val('berat')) ?>" min="0.01" max="<?= FW_COLLECTION_MAX_KG ?>" step="0.01" inputmode="decimal" placeholder="0.00" required aria-describedby="collectionWeightHelp collectionWeightNote">
             <span class="input-group-text">kg</span>
             <div class="invalid-feedback">Sila masukkan berat antara 0.01 dan <?= number_format(FW_COLLECTION_MAX_KG) ?> kg.</div>
         </div>
         <div id="collectionWeightHelp" class="form-text">Berat bersih, tanpa tong.</div>
+        <!-- Skrin kecil: panel Semakan Berat berada di bawah butang Hantar, jadi sebab amaran berat dipaparkan di sini juga (diisi oleh fw-collection-form.js) -->
+        <div id="collectionWeightNote" class="small mt-1 d-lg-none" aria-live="polite"></div>
     </div>
     <div class="col-12 col-md-8">
         <div class="form-label" id="collectionMethodLabel">Cara Berat Diperoleh</div>

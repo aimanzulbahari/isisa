@@ -102,6 +102,9 @@ final class FwReviewSampleData
                 case 'ADMIN_EDIT':   // after "Disahkan", by the administrator: stays "Disahkan" (D3)
                     $row = array_replace($row, $entry['values']);
                     break;
+                case 'ACKNOWLEDGE':  // the contractor confirms the received weight (C3.11); review unchanged
+                    $row['acknowledged'] = true;
+                    break;
             }
         }
         $row['version'] = count($log);

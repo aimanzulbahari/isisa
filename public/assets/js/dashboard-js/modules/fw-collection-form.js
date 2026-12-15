@@ -15,6 +15,13 @@ export function initFwCollectionForm() {
     const E = form.elements;
     const contractorBox = document.getElementById('collectionContractor');
     const panel = document.getElementById('collectionCheck');
+    // Skrin kecil: panel di bawah butang Hantar, jadi sebab amaran berat diulang di bawah kotak berat
+    const weightNote = document.getElementById('collectionWeightNote');
+    const setWeightNote = (tone, text) => {
+        if (!weightNote) return;
+        weightNote.className = `small mt-1 d-lg-none ${tone ? 'text-' + tone : ''}`;
+        weightNote.innerHTML = text ? `<i class="bi ${tone === 'danger' ? 'bi-exclamation-circle' : 'bi-exclamation-triangle-fill'}" aria-hidden="true"></i> ${text}` : '';
+    };
 
     const fmt = (n, d = 1) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,6 +49,7 @@ export function initFwCollectionForm() {
         E.berat.setCustomValidity('');
         E.berat.classList.remove('is-warning');
         E.catatan.required = false;
+        setWeightNote('', '');
         if (!p) {
             panel.innerHTML = '<p class="small text-muted mb-0">Pilih premis untuk melihat median kutipannya.</p>';
             return;
@@ -61,6 +69,7 @@ export function initFwCollectionForm() {
             E.catatan.required = true;
             E.berat.classList.add('is-warning'); // ikon amaran kuning, bukan tanda sah hijau
             html += alertBox('warning', `<strong>Berat luar biasa.</strong> ${fmt(w, 2)} kg berbanding median ${fmt(band.median)} kg. Semak salah taip; jika betul, nyatakan sebab dalam Catatan.`);
+            setWeightNote('warning-emphasis', `Luar biasa: median premis ini ${fmt(band.median)} kg. Semak salah taip; jika betul, tulis sebab dalam Catatan.`);
         } else if (band && hasW) {
             html += alertBox('success', 'Berat munasabah untuk premis ini.');
         }
@@ -70,6 +79,7 @@ export function initFwCollectionForm() {
         if (v && hasW && w > v.capacity_kg) {
             E.berat.setCustomValidity('Melebihi kapasiti kenderaan');
             html += alertBox('danger', `<strong>Melebihi kapasiti kenderaan.</strong> ${esc(E.kenderaan.value)} (${esc(v.type)}) membawa sehingga ${fmt(v.capacity_kg, 0)} kg.`);
+            setWeightNote('danger', `Melebihi kapasiti ${esc(E.kenderaan.value)} (${fmt(v.capacity_kg, 0)} kg).`);
         }
 
         // Rekod berganda: amaran sahaja

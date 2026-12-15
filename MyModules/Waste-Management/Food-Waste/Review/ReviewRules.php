@@ -198,3 +198,32 @@ if (!function_exists('fwReviewCheck')) {
         return null;
     }
 }
+
+if (!function_exists('fwAckBlock')) {
+    /**
+     * Why this user cannot acknowledge this receipt now (the contractor's acknowledgement, URS C3.11).
+     *
+     * The contractor confirms the weight the centre received from his / her lorry. It does not
+     * change the review: a receipt is reviewed whether or not it is acknowledged.
+     *
+     * Accounts are not linked to a contractor company yet (future table user_assignment), so for
+     * now only SUPERADMIN can try it. Later: any user of the receipt's contractor company.
+     *
+     * @param  string $role role code (ref_role_code)
+     * @return string|null the reason to show, or null when he / she can
+     */
+    function fwAckBlock(string $role, array $row): ?string
+    {
+        if (($row['type'] ?? '') !== 'RECEIPT') {
+            return 'Hanya rekod penerimaan perlu diakui oleh kontraktor.';
+        }
+        if (!empty($row['acknowledged'])) {
+            return 'Kontraktor sudah memberi pengakuan.';
+        }
+        if ($role !== 'SUPERADMIN') {
+            return 'Menunggu pengakuan daripada ' . ($row['contractor_name'] ?? 'kontraktor') . '.';
+        }
+
+        return null;
+    }
+}

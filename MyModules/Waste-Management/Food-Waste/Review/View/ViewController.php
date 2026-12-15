@@ -39,6 +39,7 @@ if (!function_exists('fwReviewTimeline')) {
             'RETURN'  => ['warning', 'bi-arrow-return-left', 'Dikembalikan untuk pembetulan'],
             'EDIT'       => ['info', 'bi-pencil', 'Disunting dan dihantar semula'],
             'ADMIN_EDIT' => ['info', 'bi-pencil', 'Diubah selepas disahkan'],
+            'ACKNOWLEDGE' => ['success', 'bi-hand-thumbs-up', 'Diakui oleh kontraktor'],
         ];
         $out = [];
         foreach (FwReviewModel::history($row) as $h) {
@@ -133,6 +134,50 @@ if (!function_exists('fwReviewSave')) {
     }
 }
 
+if (!function_exists('fwReceiptAcknowledge')) {
+    /** Handle the "Akui Penerimaan" POST. Stays on the same record. */
+    function fwReceiptAcknowledge(array $row, string $route): never
+    {
+        $id   = (string) $row['reference_no'];
+        $here = routeUrl($route, ['id' => $id]);
+        $versi = is_string($_POST['versi'] ?? null) ? trim($_POST['versi']) : '';
+
+        $error = fwRecordIsCurrent($row, $versi) ? fwAckBlock((string) currentRole(), $row) : FW_RECORD_CHANGED;
+        if ($error !== null) {
+            setFlash('error', $error);
+            redirect($here, 303);
+        }
+
+        // Accounts are not linked to a contractor yet: SUPERADMIN tries it as the receipt's contractor
+        FwReviewModel::acknowledge($row, (int) currentUserId(), userDisplayName(), $row['contractor_name'] . ' (cubaan)');
+        setFlash('success', "{$id} diakui oleh {$row['contractor_name']}.");
+        redirect($here, 303);
+    }
+}
+
+if (!function_exists('fwReceiptAckView')) {
+    /**
+     * The "Pengakuan Kontraktor" box of a receipt, or null for a collection.
+     *
+     * @return array{done:bool,block:?string,contractor:string,weight:string,by:?string}|null
+     */
+    function fwReceiptAckView(array $row): ?array
+    {
+        if ($row['type'] !== 'RECEIPT') {
+            return null;
+        }
+        $entry = FwReviewModel::acknowledgement($row);
+
+        return [
+            'done'       => !empty($row['acknowledged']),
+            'block'      => fwAckBlock((string) currentRole(), $row),
+            'contractor' => (string) $row['contractor_name'],
+            'weight'     => number_format((float) $row['received_kg'], 2),
+            'by'         => $entry === null ? null : fwReviewDateText((string) $entry['at']) . ' · ' . implode(' · ', array_filter([$entry['title'], $entry['user_name']])),
+        ];
+    }
+}
+
 if (!function_exists('handleFwReviewView')) {
     /**
      * Run the record page logic.
@@ -165,6 +210,9 @@ if (!function_exists('handleFwReviewView')) {
 
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (($_POST['tindakan'] ?? '') === 'ACKNOWLEDGE') {
+                fwReceiptAcknowledge($row, $route);
+            }
             fwReviewSave($reviewer, $row, $route);
         }
 
@@ -202,6 +250,7 @@ if (!function_exists('handleFwReviewView')) {
             'reviewer'  => $reviewer,
             'block'     => $block,
             'edit'      => fwReviewEditLink($row, $block),
+            'ack'       => fwReceiptAckView($row),
             'version'   => (string) $row['version'],
             'old'       => is_array($old) && ($old['id'] ?? '') === $id ? (string) $old['catatan'] : null,
             'postUrl'   => routeUrl($route, ['id' => $id]),

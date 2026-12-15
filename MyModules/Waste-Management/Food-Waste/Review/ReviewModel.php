@@ -316,6 +316,38 @@ final class FwReviewModel
     }
 
     /**
+     * Save the contractor's acknowledgement of a receipt that fwAckBlock() has accepted.
+     *
+     * SQL later: UPDATE fw_receipt SET acknowledged_by, acknowledged_at, then audit('UPDATED', ...).
+     */
+    public static function acknowledge(array $row, int $userId, string $userName, string $title): void
+    {
+        FwReviewSampleData::add((string) $row['reference_no'], [
+            'action'    => 'ACKNOWLEDGE',
+            'note'      => '',
+            'at'        => date('Y-m-d H:i'),
+            'user_id'   => $userId,
+            'user_name' => $userName,
+            'title'     => $title,
+        ]);
+    }
+
+    /** When and by whom this session acknowledged the receipt, or null (sample data: not known). */
+    public static function acknowledgement(array $row): ?array
+    {
+        $last = null;
+        foreach (FwReviewSampleData::log((string) $row['reference_no']) as $entry) {
+            if ($entry['action'] === 'ACKNOWLEDGE') {
+                $last = $entry;
+            } elseif (in_array($entry['action'], ['EDIT', 'ADMIN_EDIT'], true) && empty($entry['values']['acknowledged'] ?? true)) {
+                $last = null;   // an edit of the delivery details cleared it
+            }
+        }
+
+        return $last;
+    }
+
+    /**
      * Save an edit that fwEditCheck() has accepted.
      *
      * SQL later, in one transaction: UPDATE fw_collection / fw_receipt (also the status, and clear

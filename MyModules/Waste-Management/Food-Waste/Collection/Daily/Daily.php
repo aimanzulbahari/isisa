@@ -98,7 +98,7 @@ $kg    = static fn(float $v): string => number_format($v, ($v == floor($v)) ? 0 
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-isisa align-middle mb-3">
+                            <table class="table table-isisa table-stack align-middle mb-3">
                                 <thead>
                                     <tr>
                                         <th scope="col">Premis</th>
@@ -118,25 +118,25 @@ $kg    = static fn(float $v): string => number_format($v, ($v == floor($v)) ? 0 
                                                 <div class="fw-medium" id="<?= e($id) ?>Name"><?= e($p['name']) ?></div>
                                                 <div class="small text-muted"><?= e($ref . ' · ' . $p['section']) ?></div>
                                             </td>
-                                            <td class="small"><?= e($p['centre_name']) ?></td>
-                                            <td class="text-end tabular-nums small"><?= $band !== null ? e($kg($band['median'])) . ' kg' : '<span class="text-muted">-</span>' ?></td>
-                                            <td>
+                                            <td class="small" data-label="Pusat Kompos"><?= e($p['centre_name']) ?></td>
+                                            <td class="text-end tabular-nums small" data-label="Median"><?= $band !== null ? e($kg($band['median'])) . ' kg' : '<span class="text-muted">-</span>' ?></td>
+                                            <td data-label="Berat (kg)">
                                                 <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][berat]" value="<?= e($typed($ref, 'berat')) ?>" inputmode="decimal" maxlength="7" pattern="\d{1,4}(\.\d{1,2})?" placeholder="0.00" data-daily-weight aria-labelledby="<?= e($id) ?>Name" aria-describedby="<?= e($id) ?>Check" <?= $first ? 'autofocus' : '' ?>>
                                             </td>
-                                            <td>
+                                            <td data-label="Cara">
                                                 <select class="form-select form-select-sm" name="baris[<?= e($ref) ?>][cara]" aria-label="Cara berat bagi <?= e($p['name']) ?>">
                                                     <?php foreach ($view['methods'] as $code => $label): ?>
                                                         <option value="<?= e($code) ?>" <?= $typed($ref, 'cara', 'WEIGHED') === $code ? 'selected' : '' ?>><?= e($label) ?></option>
                                                     <?php endforeach; ?>
                                                 </select>
                                             </td>
-                                            <td>
+                                            <td data-label="Tong">
                                                 <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][tong]" value="<?= e($typed($ref, 'tong')) ?>" inputmode="numeric" maxlength="3" pattern="\d{1,3}" aria-label="Bilangan tong bagi <?= e($p['name']) ?>">
                                             </td>
-                                            <td>
+                                            <td data-label="Catatan">
                                                 <input type="text" class="form-control form-control-sm" name="baris[<?= e($ref) ?>][catatan]" value="<?= e($typed($ref, 'catatan')) ?>" maxlength="<?= FW_DAILY_NOTE_MAX ?>" placeholder="Jika perlu" data-daily-note aria-label="Catatan bagi <?= e($p['name']) ?>">
                                             </td>
-                                            <td class="small" id="<?= e($id) ?>Check" data-daily-check aria-live="polite">
+                                            <td class="small" data-label="Semakan" id="<?= e($id) ?>Check" data-daily-check aria-live="polite">
                                                 <?php if ($error !== null): ?>
                                                     <span class="text-danger"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <?= e($error) ?></span>
                                                 <?php else: ?>
