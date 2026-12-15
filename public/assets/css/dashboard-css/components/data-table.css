@@ -203,3 +203,70 @@
         min-width: 0;
     }
 }
+
+/* Jadual bertindan pada skrin kecil: setiap baris menjadi kad dan setiap sel memaparkan
+   labelnya sendiri, supaya nama baris (contoh: premis) tidak hilang semasa menatal ke kanan.
+   Penggunaan: <table class="table table-isisa table-stack">, <td data-label="Berat (kg)">.
+   Sel pertama ialah tajuk kad dan tidak perlu data-label. */
+@media (max-width: 767.98px) {
+    .table-stack thead {
+        display: none;
+    }
+
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack tbody tr {
+        border: 1px solid var(--isisa-border);
+        border-radius: var(--isisa-radius-md);
+        padding: 0.75rem 0.875rem;
+        margin-bottom: 0.75rem;
+        background-color: var(--isisa-surface);
+    }
+
+    /* Baris bermasalah: seluruh kad berwarna, bukan setiap sel (Bootstrap mewarnakan sel) */
+    .table-stack tbody tr.table-danger {
+        border-color: #e9a5a5;
+        background-color: #fdf1f1;
+    }
+
+    .table-stack tbody tr.table-danger > td {
+        box-shadow: none;
+        background-color: transparent;
+    }
+
+    .table-stack tbody td.text-end {
+        text-align: left !important;
+    }
+
+    .table-isisa.table-stack tbody td {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: 0.5rem;
+        align-items: center;
+        padding: 0.3rem 0;
+        border-bottom: 0;
+        text-align: left;
+    }
+
+    .table-stack tbody td::before {
+        content: attr(data-label);
+        font-size: 0.8125rem;
+        color: var(--isisa-text-muted);
+    }
+
+    .table-isisa.table-stack tbody td:first-child {
+        display: block;
+        padding: 0 0 0.5rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--isisa-border);
+    }
+
+    .table-stack tbody td:first-child::before {
+        content: none;
+    }
+}
