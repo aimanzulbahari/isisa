@@ -108,7 +108,7 @@
         <?php endif; ?>
 
 
-        <?php if (canSeeAnyMenu('waste-food', 'waste-industrial', 'waste-recycling', 'waste-contractor')): ?>
+        <?php if (canSeeAnyMenu('waste-food', 'waste-industrial', 'waste-recycling', 'waste-contractor') || $contractorMenu): ?>
             <div class="sidebar-section-title">PENGURUSAN SISA</div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-industrial')): ?>
@@ -234,12 +234,27 @@
                 </ul>
             </div>
         <?php endif; ?>
-        <?php if (canSeeMenu('waste-contractor')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+        <?php if ($contractorMenu): ?>
+            <!-- Operasi-Kontraktor (MyModules/Waste-Management/Contractor-Operations): kumpulan menu dengan halaman modul -->
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#contractorSubmenuMobile"
+                role="button"
+                aria-expanded="<?= $contractorOpen ? 'true' : 'false' ?>"
+                aria-controls="contractorSubmenuMobile">
                 <i class="bi bi-truck nav-icon" aria-hidden="true"></i>
                 <span>Operasi-Kontraktor</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $contractorOpen ? ' show' : '' ?>" id="contractorSubmenuMobile">
+                <ul class="submenu-list">
+                    <?php foreach ($contractorLinks as $linkRoute => $linkLabel): ?>
+                        <li><a href="<?= e(routeUrl($linkRoute)) ?>" class="submenu-link<?= $contractorArea === $linkRoute ? ' active' : '' ?>" <?= $contractorArea === $linkRoute ? ' aria-current="' . ($activeRoute === $linkRoute ? 'page' : 'true') . '"' : '' ?>><?= $linkLabel ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         <?php endif; ?>
 
         <?php if (canSeeAnyMenu('wisma', 'role', 'users')): ?>

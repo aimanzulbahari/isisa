@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Operasi-Kontraktor (MyModules/Waste-Management/Contractor-Operations)
+   Gaya tambahan modul. Semua kelas bermula dengan "opk-" supaya tidak
+   mengganggu modul lain. Warna menggunakan pembolehubah portal (base/variables.css).
+   ========================================================================== */
+
+/* --- Nada kad statistik --- */
+.opk .opk-tone-danger .stat-icon-circle { background: #fdecec; color: #b42318; }
+.opk .opk-tone-warning .stat-icon-circle { background: #fff4e0; color: #a15c07; }
+.opk .opk-tone-success .stat-icon-circle { background: var(--isisa-primary-soft); color: var(--isisa-primary); }
+.opk .opk-tone-danger .stat-value { color: #b42318; }
+.opk .stat-value small { font-weight: 500; }
+
+/* --- Tab bahagian laporan bulanan (boleh skrol mendatar) --- */
+.opk-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.opk-tabs .nav-link { white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
+.opk-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #c5ccc6; flex: 0 0 8px; }
+.opk-dot-success { background: var(--isisa-primary); }
+.opk-dot-warning { background: #e3a008; }
+.opk-dot-danger { background: #d92d20; }
+
+/* --- Bar KPI --- */
+.opk-kpiwrap { display: flex; align-items: center; gap: .6rem; min-width: 160px; }
+.opk-kpibar { position: relative; flex: 1; height: 10px; border-radius: 99px; background: #edf1ec; overflow: visible; }
+.opk-kpibar .opk-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+.opk-kpibar em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--isisa-text-main); opacity: .55; }
+.opk-kpibar-ok .opk-fill { background: var(--isisa-primary); }
+.opk-kpibar-warn .opk-fill { background: #e3a008; }
+.opk-kpibar-bad .opk-fill { background: #d92d20; }
+.opk-kpival { font-size: .85rem; min-width: 3.4rem; text-align: right; }
+.opk-kpi-row { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; padding: .55rem 0; border-bottom: 1px dashed var(--isisa-border); }
+.opk-kpi-row:last-child { border-bottom: 0; }
+
+/* --- Borang trip --- */
+.opk-trip-card { border: 1px solid var(--isisa-border); border-radius: var(--isisa-radius-md); padding: .9rem 1rem; margin-bottom: .9rem; background: var(--isisa-surface); }
+.opk-trip-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .6rem; }
+.opk-trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem .8rem; }
+.opk-trip-grid label { display: flex; flex-direction: column; gap: .25rem; font-weight: 500; color: var(--isisa-text-muted); }
+.opk-span2 { grid-column: span 2; }
+.opk-trip-card .trip-sum.text-danger { font-weight: 600; }
+.opk-upload-box { border: 1px dashed var(--isisa-border); border-radius: var(--isisa-radius-md); padding: .85rem; background: var(--isisa-secondary-soft); cursor: pointer; }
+
+/* --- Butiran laporan --- */
+.opk-detail dt { font-weight: 500; color: var(--isisa-text-muted); }
+.opk-detail dd { margin-bottom: .45rem; }
+.opk-row-flag > td { background: #fff7ec !important; }
+.opk-total-row > * { font-weight: 700; background: var(--isisa-secondary-soft) !important; }
+.opk-group-row > th { background: var(--isisa-primary-soft) !important; font-weight: 600; font-size: .82rem; }
+.opk-doc-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .6rem; }
+.opk-doc-item { display: flex; flex-direction: column; gap: .3rem; align-items: center; text-decoration: none; color: inherit; border: 1px solid var(--isisa-border); border-radius: 10px; padding: .4rem; }
+.opk-doc-item img { width: 100%; height: 72px; object-fit: cover; border-radius: 6px; }
+.opk-doc-pdf { height: 72px; width: 100%; display: flex; align-items: center; justify-content: center; gap: .3rem; background: #fdecec; color: #b42318; border-radius: 6px; font-weight: 600; }
+.opk-workflow { list-style: none; display: flex; padding: 0; gap: .35rem; }
+.opk-workflow li { flex: 1; text-align: center; font-size: .75rem; padding: .4rem .25rem; border-radius: 8px; background: #edf1ec; color: var(--isisa-text-muted); }
+.opk-workflow li.on { background: var(--isisa-primary); color: #fff; font-weight: 600; }
+
+/* --- Analisis Pintar --- */
+.opk-findings { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+.opk-finding { border: 1px solid var(--isisa-border); border-left: 4px solid #c5ccc6; border-radius: 10px; padding: .7rem .9rem; }
+.opk-finding.f-tinggi { border-left-color: #d92d20; }
+.opk-finding.f-sederhana { border-left-color: #e3a008; }
+.opk-finding.f-rendah { border-left-color: #2e90fa; }
+.opk-ai-text { white-space: pre-line; }
+
+/* --- Laporan bulanan --- */
+.opk-verify { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.opk-matrix th, .opk-matrix td { white-space: nowrap; }
+.opk-matrix td.opk-zero { color: var(--isisa-text-muted); }
+.opk-stat-input { min-width: 90px; text-align: right; }
+.opk-chart-box { position: relative; height: 300px; }
+.opk-chart-box-sm { position: relative; height: 240px; }
+.opk-list-compact li { padding: .3rem 0; border-bottom: 1px dashed var(--isisa-border); }
+.opk-list-compact li:last-child { border-bottom: 0; }
+
+/* --- Cetak --- */
+@media print {
+    .opk-no-print, .sidebar-desktop, .app-header, .breadcrumb-wrapper, .app-footer, .back-to-top { display: none !important; }
+    .main-container { margin: 0 !important; padding: 0 !important; }
+    .content-area { padding: 0 !important; }
+    .isisa-card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    .animate-in { animation: none !important; opacity: 1 !important; transform: none !important; }
+}

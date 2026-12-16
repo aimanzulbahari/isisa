@@ -124,6 +124,22 @@ return [
     'waste-industrial-form' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Borang Pelaporan']],
     'waste-industrial-records' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Rekod Laporan']],
 
+    // Pengurusan Sisa > Operasi-Kontraktor
+    'waste-contractor-dashboard' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => null], ['label' => 'Dashboard Operasi']],
+    'waste-contractor-report' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Operasi']],
+    'waste-contractor-report-form' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Operasi', 'route' => 'waste-contractor-report'], ['label' => 'Borang Laporan']],
+    'waste-contractor-report-view' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Operasi', 'route' => 'waste-contractor-report'], ['label' => 'Butiran Laporan']],
+    'waste-contractor-kpi' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'KPI & Prestasi']],
+    'waste-contractor-analysis' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Analisis Pintar']],
+    'waste-contractor-reference' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Data Rujukan']],
+    'waste-contractor-monthly' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS']],
+    'waste-contractor-monthly-contractor' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Maklumat Kontraktor']],
+    'waste-contractor-monthly-performance' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Prestasi Kontraktor']],
+    'waste-contractor-monthly-enforcement' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Penguatkuasaan & Operasi']],
+    'waste-contractor-monthly-statistics' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Statistik']],
+    'waste-contractor-monthly-statistics-form' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Kemas Kini Statistik']],
+    'waste-contractor-monthly-disposal' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Operasi-Kontraktor', 'route' => 'waste-contractor-dashboard'], ['label' => 'Laporan Bulanan JKAKS', 'route' => 'waste-contractor-monthly'], ['label' => 'Laporan Pelupusan']],
+
     // Pages from the profile menu in the header (src/layout/header.php)
     'notification' => [$dashboard, ['label' => 'Notifikasi']],
     'accounts' => [$dashboard, ['label' => 'Akaun Saya']],
