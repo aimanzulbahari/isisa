@@ -1,0 +1,2 @@
+-- Program Dan Aktiviti: pengesahan pegawai pelaksana (Bahagian B, B6).
+-- Jadual: `program_confirming_by_implementing_officer`. Lajur dan constraint akan ditambah.
