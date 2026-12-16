@@ -525,13 +525,9 @@ $activityStatus = [$status['COMPLETED'] => 'Selesai', $status['NOT_IMPLEMENTED']
                                     <h3 class="h6 fw-semibold mb-1">B4. Gambar Dan Bukti Pelaksanaan</h3>
                                     <p class="text-muted small mb-3">Muat naik gambar program. Minimum 6 gambar. Ruang bagi setiap gambar: keterangan dan tarikh / masa (jika diperlukan).</p>
 
-                                    <!-- Muat naik berbilang gambar: disimpan apabila "Hantar Laporan" ditekan -->
+                                    <!-- Setiap ruang ada butang pilih sendiri: disimpan apabila "Hantar Laporan" ditekan -->
                                     <?php if (!$locked): ?>
-                                        <div class="mb-3">
-                                            <label for="programPhotos" class="form-label">Muat Naik Gambar</label>
-                                            <input type="file" class="form-control" id="programPhotos" name="photos[]" accept=".jpg,.jpeg,.png" multiple>
-                                            <div class="form-text">Minimum 6 gambar. JPG atau PNG. Maksimum 5 MB setiap gambar. Gambar dimuat naik apabila anda menekan Hantar Laporan.</div>
-                                        </div>
+                                        <div class="form-text mb-3">Tekan Pilih Gambar pada setiap ruang. JPG atau PNG, maksimum 5 MB setiap gambar. Gambar dimuat naik apabila anda menekan Hantar Laporan.</div>
                                     <?php endif; ?>
 
                                     <?php $photoCount = count($view['reportPhotos']); ?>
@@ -557,12 +553,17 @@ $activityStatus = [$status['COMPLETED'] => 'Selesai', $status['NOT_IMPLEMENTED']
                                             </div>
                                         <?php endforeach; ?>
 
-                                        <!-- Ruang untuk gambar baharu (cukupkan 6). new_caption[n] = fail ke-n yang dipilih -->
+                                        <!-- Ruang untuk gambar baharu (6 ruang). photos[n], new_caption[n] dan new_taken_at[n] ialah satu ruang -->
                                         <?php for ($n = 0; !$locked && $n < PROGRAM_PHOTO_MIN; $n++): ?>
                                             <div class="col-12 col-sm-6 col-lg-4" data-photo-slot>
                                                 <div class="border rounded-3 p-2 h-100">
                                                     <div class="rounded-2 overflow-hidden d-flex align-items-center justify-content-center mb-2" style="height: 130px; background: #f3f5f3;" data-photo-preview>
                                                         <i class="bi bi-image text-muted fs-2" aria-hidden="true"></i>
+                                                    </div>
+                                                    <input type="file" class="d-none" name="photos[<?= e((string) $n) ?>]" accept=".jpg,.jpeg,.png" data-photo-file>
+                                                    <div class="d-flex gap-2 mb-2">
+                                                        <button type="button" class="btn btn-sm toolbar-ctl toolbar-ctl-outline flex-grow-1" data-photo-pick><i class="bi bi-upload" aria-hidden="true"></i><span>Pilih Gambar</span></button>
+                                                        <button type="button" class="btn btn-sm toolbar-ctl toolbar-ctl-outline d-none" data-photo-clear aria-label="Buang gambar <?= e($n + 1) ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                                                     </div>
                                                     <input type="text" class="form-control mb-2" name="new_caption[<?= e((string) $n) ?>]" maxlength="255" placeholder="Keterangan gambar <?= e($n + 1) ?>" aria-label="Keterangan gambar <?= e($n + 1) ?>">
                                                     <input type="datetime-local" class="form-control" name="new_taken_at[<?= e((string) $n) ?>]" aria-label="Tarikh dan masa gambar <?= e($n + 1) ?>">
@@ -570,6 +571,9 @@ $activityStatus = [$status['COMPLETED'] => 'Selesai', $status['NOT_IMPLEMENTED']
                                             </div>
                                         <?php endfor; ?>
                                     </div>
+                                    <?php if (!$locked): ?>
+                                        <button type="button" class="btn toolbar-ctl toolbar-ctl-outline mt-3" id="photoAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah Gambar</span></button>
+                                    <?php endif; ?>
                                     <?php if ($locked && $photoCount === 0): ?>
                                         <p class="text-muted small mb-0">Tiada gambar dimuat naik.</p>
                                     <?php endif; ?>
@@ -642,60 +646,126 @@ $activityStatus = [$status['COMPLETED'] => 'Selesai', $status['NOT_IMPLEMENTED']
     <?= jsLibrary('dashboard') ?>
     <!-- Page scripts: type="module" because main.js imports its modules. Must come AFTER the libraries. -->
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
-    <!-- Gambar yang dipilih: papar dalam ruang gambar (tambah ruang jika perlu) dan semak saiz -->
+    <!-- Gambar: setiap ruang ada butang pilih sendiri. Papar pratonton dan semak saiz -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const input = document.getElementById('programPhotos');
-            const grid  = document.getElementById('photoGrid');
-            if (!input || !grid) return;
+            const grid = document.getElementById('photoGrid');
+            const add  = document.getElementById('photoAdd');
+            if (!grid || !add) return;
 
-            const baseSlots = grid.querySelectorAll('[data-photo-slot]').length;
-            const empty     = '<i class="bi bi-image text-muted fs-2" aria-hidden="true"></i>';
+            const empty    = '<i class="bi bi-image text-muted fs-2" aria-hidden="true"></i>';
+            const maxEach  = <?= PROGRAM_PHOTO_BYTES ?>;
+            const maxTotal = 35 * 1024 * 1024;
+            const maxCount = <?= PROGRAM_PHOTO_MAX ?>;
+            const slots    = () => Array.from(grid.querySelectorAll('[data-photo-slot]'));
+            const files    = () => slots().map(s => s.querySelector('[data-photo-file]').files[0]).filter(Boolean);
 
-            const addSlot = function (n) {
-                const label = n + 1;
-                const slot  = document.createElement('div');
+            const addSlot = function () {
+                const n = slots().length, label = n + 1;
+                const slot = document.createElement('div');
                 slot.className = 'col-12 col-sm-6 col-lg-4';
                 slot.setAttribute('data-photo-slot', '');
                 slot.innerHTML = '<div class="border rounded-3 p-2 h-100">'
-                    + '<div class="rounded-2 overflow-hidden d-flex align-items-center justify-content-center mb-2" style="height: 130px; background: #f3f5f3;" data-photo-preview></div>'
+                    + '<div class="rounded-2 overflow-hidden d-flex align-items-center justify-content-center mb-2" style="height: 130px; background: #f3f5f3;" data-photo-preview>' + empty + '</div>'
+                    + '<input type="file" class="d-none" name="photos[' + n + ']" accept=".jpg,.jpeg,.png" data-photo-file>'
+                    + '<div class="d-flex gap-2 mb-2">'
+                    + '<button type="button" class="btn btn-sm toolbar-ctl toolbar-ctl-outline flex-grow-1" data-photo-pick><i class="bi bi-upload" aria-hidden="true"></i><span>Pilih Gambar</span></button>'
+                    + '<button type="button" class="btn btn-sm toolbar-ctl toolbar-ctl-outline d-none" data-photo-clear aria-label="Buang gambar ' + label + '"><i class="bi bi-x-lg" aria-hidden="true"></i></button>'
+                    + '</div>'
                     + '<input type="text" class="form-control mb-2" maxlength="255" name="new_caption[' + n + ']" placeholder="Keterangan gambar ' + label + '" aria-label="Keterangan gambar ' + label + '">'
                     + '<input type="datetime-local" class="form-control" name="new_taken_at[' + n + ']" aria-label="Tarikh dan masa gambar ' + label + '">'
                     + '</div>';
                 grid.appendChild(slot);
             };
 
-            const render = function () {
-                const files = Array.from(input.files);
-                // Buang ruang tambahan, kemudian tambah jika fail lebih daripada ruang
-                grid.querySelectorAll('[data-photo-slot]').forEach((slot, i) => { if (i >= Math.max(baseSlots, files.length)) slot.remove(); });
-                for (let n = grid.querySelectorAll('[data-photo-slot]').length; n < files.length; n++) addSlot(n);
-
-                grid.querySelectorAll('[data-photo-preview]').forEach((box, i) => {
-                    if (!files[i]) { box.innerHTML = empty; return; }
-                    const img = document.createElement('img');
-                    img.onload = () => URL.revokeObjectURL(img.src);
-                    img.src = URL.createObjectURL(files[i]);
-                    img.alt = files[i].name;
-                    img.className = 'w-100 h-100';
-                    img.style.objectFit = 'cover';
-                    box.replaceChildren(img);
-                });
+            // Pratonton ruang: gambar yang dipilih, atau ikon kosong
+            const render = function (slot) {
+                const file = slot.querySelector('[data-photo-file]').files[0];
+                const box  = slot.querySelector('[data-photo-preview]');
+                slot.querySelector('[data-photo-clear]').classList.toggle('d-none', !file);
+                slot.querySelector('[data-photo-pick] span').textContent = file ? 'Tukar Gambar' : 'Pilih Gambar';
+                if (!file) { box.innerHTML = empty; return; }
+                const img = document.createElement('img');
+                img.onload = () => URL.revokeObjectURL(img.src);
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.className = 'w-100 h-100';
+                img.style.objectFit = 'cover';
+                box.replaceChildren(img);
             };
 
-            input.addEventListener('change', function () {
-                const files = Array.from(input.files);
-                // PHP menolak keseluruhan borang jika terlalu besar: semak dahulu di sini
-                if (files.some(f => f.size > <?= PROGRAM_PHOTO_BYTES ?>)
-                    || files.reduce((sum, f) => sum + f.size, 0) > 35 * 1024 * 1024
-                    || files.length > <?= PROGRAM_PHOTO_MAX ?>) {
-                    input.value = '';
-                    toastr?.error('Maksimum 5 MB setiap gambar, 35 MB sekali muat naik dan <?= PROGRAM_PHOTO_MAX ?> gambar.');
-                }
-                render();
+            grid.addEventListener('click', function (e) {
+                const slot = e.target.closest('[data-photo-slot]');
+                if (!slot) return;
+                if (e.target.closest('[data-photo-pick]')) slot.querySelector('[data-photo-file]').click();
+                if (e.target.closest('[data-photo-clear]')) { slot.querySelector('[data-photo-file]').value = ''; render(slot); }
             });
-            // "Set Semula" mengosongkan pilihan fail: kemas kini paparan
-            input.closest('.tab-pane').querySelector('[data-tab-reset]')?.addEventListener('click', () => setTimeout(render));
+
+            grid.addEventListener('change', function (e) {
+                if (!e.target.matches('[data-photo-file]')) return;
+                const slot = e.target.closest('[data-photo-slot]');
+                // PHP menolak keseluruhan borang jika terlalu besar: semak dahulu di sini
+                const all = files();
+                if (all.some(f => f.size > maxEach) || all.reduce((sum, f) => sum + f.size, 0) > maxTotal) {
+                    e.target.value = '';
+                    toastr?.error('Maksimum 5 MB setiap gambar dan 35 MB sekali muat naik.');
+                }
+                render(slot);
+            });
+
+            add.addEventListener('click', function () {
+                if (slots().length >= maxCount) { toastr?.error('Maksimum ' + maxCount + ' gambar.'); return; }
+                addSlot();
+                grid.lastElementChild.querySelector('[data-photo-pick]').focus();
+            });
+
+            // "Set Semula" mengosongkan pilihan fail: kemas kini paparan dan buang ruang tambahan
+            add.closest('.tab-pane').querySelector('[data-tab-reset]')?.addEventListener('click', () => setTimeout(() => {
+                slots().forEach((slot, i) => { if (i >= <?= PROGRAM_PHOTO_MIN ?>) slot.remove(); else render(slot); });
+            }));
+        });
+    </script>
+    <!-- Semak sebelum "Hantar Laporan": isian dan gambar tidak hilang. Pelayan tetap menyemak semula. -->
+    <script>
+        // Didaftarkan sebelum popup pengesahan (confirm-dialogs.js), jadi boleh menahannya
+        document.addEventListener('DOMContentLoaded', function () {
+            const form   = document.getElementById('reportForm');
+            const button = form?.querySelector('button[value="submit_report"]');
+            if (!button) return;
+
+            // [indeks tab, medan untuk difokus, mesej] bagi masalah pertama, atau null
+            const problem = function () {
+                const f      = form.elements;
+                const done   = f.actual_status.value === '<?= (int) $status['COMPLETED'] ?>';
+                const photoInputs = Array.from(document.querySelectorAll('[data-photo-file]'));
+                const photos = photoInputs.filter(i => i.files.length).length;
+
+                if (!f.actual_status.value) return [0, f.actual_status, 'Sila pilih Status Pelaksanaan.'];
+                if (done) {
+                    for (const name of ['actual_date', 'actual_time_start', 'actual_time_end', 'actual_location']) {
+                        if (!f[name].value.trim()) return [0, f[name], 'Sila isi tarikh, masa dan lokasi sebenar.'];
+                    }
+                    if (f.actual_time_end.value <= f.actual_time_start.value) return [0, f.actual_time_end, 'Masa Tamat Sebenar mestilah selepas Masa Mula Sebenar.'];
+                    if (!(Number(f.actual_participants.value) >= 1)) return [0, f.actual_participants, 'Sila isi Jumlah Peserta Sebenar.'];
+                }
+                if (!f.actual_summary.value.trim()) return [1, f.actual_summary, 'Sila isi ringkasan pelaksanaan sebenar.'];
+                if (done && !form.querySelector('[name="objective_achieved"]:checked')) return [2, form.querySelector('[name="objective_achieved"]'), 'Sila pilih Objektif Tercapai.'];
+                if (done && photos < <?= PROGRAM_PHOTO_MIN ?>) return [3, (photoInputs.find(i => !i.files.length)?.closest('[data-photo-slot]') ?? document).querySelector('[data-photo-pick]'), 'Sila pilih sekurang-kurangnya <?= PROGRAM_PHOTO_MIN ?> gambar (sekarang ' + photos + ').'];
+                if (!f.report_declaration.checked) return [4, f.report_declaration, 'Sila tandakan Akuan Pegawai Pelaksana.'];
+                return null;
+            };
+
+            button.addEventListener('click', function (e) {
+                const found = problem();
+                if (!found) return; // lengkap: popup "Hantar Laporan?" diteruskan
+
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const [tab, field, message] = found;
+                document.querySelectorAll('#pageTabs .nav-link')[tab]?.click();
+                field.focus();
+                toastr?.error('Laporan belum dihantar. ' + message);
+            });
         });
     </script>
     <!-- Peratus kehadiran: jumlah sebenar / jumlah sasaran x 100% -->

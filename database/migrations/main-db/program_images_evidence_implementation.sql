@@ -1,0 +1,2 @@
+-- Program Dan Aktiviti: gambar dan bukti pelaksanaan (Bahagian B, B4).
+-- Jadual: `program_images_evidence_implementation`. Lajur dan constraint akan ditambah.
