@@ -104,6 +104,9 @@ return [
     'waste-construction-help' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Bantuan']],
     'waste-food-report' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Laporan Bulanan']],
     'waste-food-report-flow' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Laporan Aliran']],
+    'waste-industrial-dashboard' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => null], ['label' => 'Dashboard Utama']],
+    'waste-industrial-form' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Borang Pelaporan']],
+    'waste-industrial-records' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Industri (PAKSI)', 'route' => 'waste-industrial-dashboard'], ['label' => 'Rekod Laporan']],
 
     // Pages from the profile menu in the header (src/layout/header.php)
     'notification' => [$dashboard, ['label' => 'Notifikasi']],

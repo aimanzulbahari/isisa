@@ -24,3 +24,6 @@ npm-debug.log*
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Kata laluan aplikasi e-mel (jangan commit)
+app-password.key
