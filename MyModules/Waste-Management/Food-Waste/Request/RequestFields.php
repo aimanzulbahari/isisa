@@ -13,6 +13,11 @@ $other = $type === 'OTHERS';
 <!-- Bahagian 1: Pemohon -->
 <h4 class="small fw-semibold text-uppercase text-muted mb-3">Pemohon</h4>
 <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <label for="requestRefNo" class="form-label">ID Permohonan</label>
+        <input type="text" class="form-control" id="requestRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="requestRefNoHelp">
+        <div id="requestRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
+    </div>
     <div class="col-12 col-md-8">
         <label for="requestName" class="form-label">Nama Pemohon</label>
         <input type="text" class="form-control" id="requestName" name="nama_pemohon" value="<?= e($val('nama_pemohon')) ?>" list="requestNameList" maxlength="255" autocomplete="off" required aria-describedby="requestNameHelp">
@@ -21,13 +26,8 @@ $other = $type === 'OTHERS';
                 <option value="<?= e($name) ?>"></option>
             <?php endforeach; ?>
         </datalist>
-        <div id="requestNameHelp" class="form-text">Contoh: Kebun komuniti Seksyen 8. Pilih daripada senarai jika pemohon pernah memohon.</div>
         <div class="invalid-feedback">Sila isi nama pemohon.</div>
-    </div>
-    <div class="col-12 col-md-4">
-        <label for="requestRefNo" class="form-label">ID Permohonan</label>
-        <input type="text" class="form-control" id="requestRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="requestRefNoHelp">
-        <div id="requestRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
+        <div id="requestNameHelp" class="form-text">Contoh: Kebun komuniti Seksyen 8. Pilih daripada senarai jika pemohon pernah memohon.</div>
     </div>
 
     <div class="col-12">

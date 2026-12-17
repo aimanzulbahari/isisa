@@ -40,17 +40,27 @@ final class FwCollectionSampleData
         'BNM 5108' => ['contractor' => 'KT03', 'type' => 'Van', 'capacity_kg' => 1000],
     ];
 
-    /** Days after the collection date to send the record; later is flagged (COLLECTION_DEADLINE_DAYS, D22). Set on "Senarai Rujukan". */
-    public static function deadlineDays(): int
+    /**
+     * Every vehicle, with the changes made on "Senarai Rujukan" (VEHICLES are the starting list).
+     *
+     * @return array<string,array{contractor:string,type:string,capacity_kg:int,active:bool,added:bool}>
+     */
+    public static function vehicles(): array
     {
-        return FwReferenceSampleData::setting('COLLECTION_DEADLINE_DAYS');
+        return FwReferenceSampleData::records('vehicle', self::VEHICLES);
+    }
+
+    /** Days after the collection date to send the record; later is flagged (COLLECTION_DEADLINE_DAYS, D22). Set on "Senarai Rujukan". $date = date of the collection, '' = the limit now. */
+    public static function deadlineDays(string $date = ''): int
+    {
+        return FwReferenceSampleData::setting('COLLECTION_DEADLINE_DAYS', $date);
     }
     public const UNUSUAL_MIN   = 3;   // UNUSUAL_MIN_COUNT (D4)
     public const UNUSUAL_MAD   = 6;   // UNUSUAL_MAD_FACTOR
-    /** Unusual weight: above / below this multiple of the premise median (UNUSUAL_RATIO). Set on "Senarai Rujukan". */
-    public static function unusualRatio(): int
+    /** Unusual weight: above / below this multiple of the premise median (UNUSUAL_RATIO). Set on "Senarai Rujukan". $date = the day the weight was entered, '' = the limit now. */
+    public static function unusualRatio(string $date = ''): int
     {
-        return FwReferenceSampleData::setting('UNUSUAL_RATIO');
+        return FwReferenceSampleData::setting('UNUSUAL_RATIO', $date);
     }
 
     /** @var array<int,array<string,mixed>>|null */
@@ -162,16 +172,33 @@ final class FwCollectionSampleData
     {
         $days = (int) ((strtotime($submitted) - strtotime($date)) / 86400);
 
-        return max(0, $days - self::deadlineDays());
+        return max(0, $days - self::deadlineDays($date));
+    }
+
+    /**
+     * Average weight of the verified collections of each premise (URS C1.7). SQL later: AVG() per premise.
+     *
+     * @return array<string,float> premise => kg
+     */
+    public static function averages(): array
+    {
+        $kg = [];
+        foreach (self::rows() as $r) {
+            if ($r['status'] === 'VERIFIED') {
+                $kg[$r['premise']][] = (float) $r['weight_kg'];
+            }
+        }
+
+        return array_map(static fn (array $w): float => array_sum($w) / count($w), $kg);
     }
 
     /**
      * Median weight of a premise's verified collections, and the band outside which a new
-     * weight is unusual (URS D4). Null when there are fewer than UNUSUAL_MIN verified ones.
+     * weight is unusual (URS D4), with the limit of the day it was entered ('' = now). Null when there are fewer than UNUSUAL_MIN verified ones.
      *
      * @return array{median:float,high:float,low:float,count:int}|null
      */
-    public static function weightBand(string $premise): ?array
+    public static function weightBand(string $premise, string $entered = ''): ?array
     {
         $w = array_column(array_filter(self::rows(), static fn (array $r): bool => $r['premise'] === $premise && $r['status'] === 'VERIFIED'), 'weight_kg');
         if (count($w) < self::UNUSUAL_MIN) {
@@ -185,12 +212,13 @@ final class FwCollectionSampleData
             return $n % 2 ? (float) $a[$m] : ($a[$m - 1] + $a[$m]) / 2;
         };
         $med = $median($w);
+        $ratio = self::unusualRatio($entered);
         $mad = $median(array_map(static fn (float $x): float => abs($x - $med), $w));
 
         return [
             'median' => $med,
-            'high'   => max($med + self::UNUSUAL_MAD * $mad, $med * self::unusualRatio()),
-            'low'    => $med / self::unusualRatio(),
+            'high'   => max($med + self::UNUSUAL_MAD * $mad, $med * $ratio),
+            'low'    => $med / $ratio,
             'count'  => count($w),
         ];
     }

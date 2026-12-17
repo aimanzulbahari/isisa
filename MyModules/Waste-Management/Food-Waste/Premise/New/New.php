@@ -35,6 +35,7 @@ $val = static fn(string $key, string $default = ''): string => (string) ($old[$k
     <?= cssLibrary('dashboard') ?>
     <!-- Page styles: must come AFTER the libraries so they can override them -->
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>

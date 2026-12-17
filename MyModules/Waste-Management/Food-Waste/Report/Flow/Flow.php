@@ -28,6 +28,7 @@ $chart = $view['chart'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -39,6 +40,7 @@ $chart = $view['chart'];
             <?php require SRC_PATH . '/layout/header.php'; ?>
 
             <main class="content-area">
+                <?php $breadcrumbs = breadcrumbTrail(); array_splice($breadcrumbs, -1, 0, [['label' => 'Laporan', 'route' => 'waste-food-report']]); ?>
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
                 <?php require dirname(__DIR__) . '/ReportTop.php'; ?>
 
@@ -59,10 +61,14 @@ $chart = $view['chart'];
                             </nav>
 
                             <form method="get" action="<?= e(routeUrl('waste-food-report-flow')) ?>" class="table-toolbar flex-wrap justify-content-xxl-end">
-                                <label for="reportFrom" class="small fw-semibold">Dari</label>
-                                <input type="date" id="reportFrom" name="from" value="<?= e($view['from']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
-                                <label for="reportTo" class="small fw-semibold">Hingga</label>
-                                <input type="date" id="reportTo" name="to" value="<?= e($view['to']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
+                                <div class="toolbar-date-group">
+                                    <label for="reportFrom" class="small fw-semibold text-nowrap mb-0">Dari</label>
+                                    <input type="date" id="reportFrom" name="from" value="<?= e($view['from']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
+                                </div>
+                                <div class="toolbar-date-group">
+                                    <label for="reportTo" class="small fw-semibold text-nowrap mb-0">Hingga</label>
+                                    <input type="date" id="reportTo" name="to" value="<?= e($view['to']) ?>" max="<?= e($view['today']) ?>" class="form-control toolbar-ctl" required <?= $view['error'] !== '' ? 'aria-describedby="reportError"' : '' ?>>
+                                </div>
                                 <select id="reportCentre" name="centre" class="form-select toolbar-ctl toolbar-select" aria-label="Pusat kompos">
                                     <option value="">Semua Pusat</option>
                                     <?php foreach ($view['centreOptions'] as $code => $label): ?>
@@ -85,10 +91,12 @@ $chart = $view['chart'];
                 </section>
 
                 <?php if ($view['report'] !== null): ?>
+                    <?php require dirname(__DIR__) . '/ReportChangesNote.php'; ?>
+
                     <!-- Kad Statistik -->
                     <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan <?= e($view['report']['period']) ?>">
-                        <?php foreach ($view['cards'] as $i => [$icon, $value, $label]): ?>
-                            <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <?php foreach ($view['cards'] as $i => [$icon, $value, $label, $url]): ?>
+                            <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                                 <div class="isisa-card stat-card d-flex flex-column">
                                     <div class="d-flex align-items-start justify-content-between mb-3">
                                         <div class="stat-icon-circle">
@@ -97,7 +105,7 @@ $chart = $view['chart'];
                                     </div>
                                     <div>
                                         <div class="stat-value tabular-nums mb-1"><?= e($value) ?></div>
-                                        <div class="stat-label"><?= e($label) ?></div>
+                                        <div class="stat-label"><?php if ($url !== ''): ?><a href="<?= e($url) ?>"><?= e($label) ?></a><?php else: ?><?= e($label) ?><?php endif; ?></div>
                                     </div>
                                 </div>
                             </div>
@@ -106,8 +114,8 @@ $chart = $view['chart'];
 
                     <!-- Rumusan dan Carta -->
                     <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="reportSummary">
-                        <h3 class="h6 fw-semibold mb-2" id="reportSummary">Rumusan</h3>
-                        <p class="mb-4"><?= e($view['report']['summary']) ?></p>
+                        <h3 class="h6 fw-semibold mb-1" id="reportSummary">Rumusan</h3>
+                        <p class="small mb-4"><?= e($view['report']['summary']) ?></p>
 
                         <h3 class="h6 fw-semibold mb-3" id="reportChartTitle">Sisa Makanan Dikutip Mengikut <?= e($chart['by']) ?> (kg)</h3>
                         <!-- Data carta: see modules/charts/fw-collection-bar.js -->

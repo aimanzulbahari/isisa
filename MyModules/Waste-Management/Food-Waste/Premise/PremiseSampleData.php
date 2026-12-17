@@ -19,6 +19,7 @@ declare(strict_types=1);
  * contractor and number is made up.
  */
 
+require_once dirname(__DIR__) . '/Record/Format.php';   // dates and percentages as text
 require_once dirname(__DIR__) . '/Record/RecordSampleData.php';
 require_once dirname(__DIR__) . '/Reference/ReferenceSampleData.php';   // lists an administrator can change
 
@@ -60,12 +61,23 @@ final class FwPremiseSampleData
         'NOT_ACTIVE' => ['Tidak aktif', 'neutral'],
     ];
 
-    /** Shah Alam area sections (future table ref_area_section). code => name */
+    /**
+     * Shah Alam area sections (future table ref_area_section). code => name
+     * Every section of the zones in the JKAKS monthly report (FwReportModel::ZONES), and Sungai
+     * Buloh, which is in no zone. A section added here needs a zone there too.
+     */
     public const SECTIONS = [
-        'S02' => 'Seksyen 2', 'S04' => 'Seksyen 4', 'S06' => 'Seksyen 6', 'S07' => 'Seksyen 7',
-        'S09' => 'Seksyen 9', 'S11' => 'Seksyen 11', 'S13' => 'Seksyen 13', 'S15' => 'Seksyen 15',
-        'S16' => 'Seksyen 16', 'S17' => 'Seksyen 17', 'S19' => 'Seksyen 19', 'S20' => 'Seksyen 20',
-        'SGB' => 'Sungai Buloh', 'U13' => 'U13',
+        'S02' => 'Seksyen 2', 'S03' => 'Seksyen 3', 'S04' => 'Seksyen 4', 'S06' => 'Seksyen 6',
+        'S07' => 'Seksyen 7', 'S08' => 'Seksyen 8', 'S09' => 'Seksyen 9', 'S10' => 'Seksyen 10',
+        'S11' => 'Seksyen 11', 'S13' => 'Seksyen 13', 'S15' => 'Seksyen 15', 'S16' => 'Seksyen 16',
+        'S17' => 'Seksyen 17', 'S18' => 'Seksyen 18', 'S19' => 'Seksyen 19', 'S20' => 'Seksyen 20',
+        'S22' => 'Seksyen 22', 'S23' => 'Seksyen 23', 'S24' => 'Seksyen 24', 'S25' => 'Seksyen 25',
+        'S26' => 'Seksyen 26', 'S27' => 'Seksyen 27', 'S28' => 'Seksyen 28', 'S30' => 'Seksyen 30',
+        'S31' => 'Seksyen 31', 'S32' => 'Seksyen 32', 'S33' => 'Seksyen 33', 'S34' => 'Seksyen 34',
+        'S35' => 'Seksyen 35', 'S36' => 'Seksyen 36',
+        'U1' => 'U1', 'U2' => 'U2', 'U3' => 'U3', 'U5' => 'U5', 'U6' => 'U6', 'U8' => 'U8', 'U9' => 'U9', 'U10' => 'U10',
+        'U12' => 'U12', 'U13' => 'U13', 'U16' => 'U16', 'U17' => 'U17', 'U18' => 'U18', 'U19' => 'U19', 'U20' => 'U20',
+        'SGB' => 'Sungai Buloh',
     ];
 
     /** Collection contractors (future table contractor_company). code => name */
@@ -90,7 +102,8 @@ final class FwPremiseSampleData
 
     /**
      * Fixed sample premises. Same fields as the future fw_premise row, with codes
-     * in place of IDs. avg_kg stands in for the average of verified collections (C1.7).
+     * in place of IDs. avg_kg is only used to make the sample collections;
+     * the pages show the real average (FwCollectionSampleData::averages()).
      */
     private const ROWS = [
         ['PRM-000001', 'Pasar Seksyen 6 · gerai sayur dan buah', 'MARKET', '', 'S06', 'KT01', 'PK01', 180, 'ACTIVE', null],
@@ -159,7 +172,7 @@ final class FwPremiseSampleData
         $refNo = self::nextReferenceNo();
         $_SESSION[self::SESSION_KEY][] = $data + [
             'reference_no' => $refNo,
-            'avg_kg'       => 0.0,   // no verified collections yet
+            'avg_kg'       => 0.0,   // only for the sample collections
             'applied_date' => $data['status'] === 'APPLIED' ? date('Y-m-d') : null,
         ];
 

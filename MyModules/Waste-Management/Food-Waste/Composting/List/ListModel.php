@@ -27,15 +27,16 @@ final class FwCompostingListModel
         return FwPremiseSampleData::CENTRES;
     }
 
-    /** Records that match the search and filters. */
-    private static function filtered(string $q, string $centre, string $status): array
+    /** Records that match the search and filters. $from / $to compare the start date (Y-m-d or ''). */
+    private static function filtered(string $q, string $centre, string $status, string $from, string $to): array
     {
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
             FwCompostingSampleData::rows(),
             static fn (array $r): bool =>
-                ($centre === '' || $r['centre'] === $centre)
+                fwInDates((string) $r['start_date'], $from, $to)
+                && ($centre === '' || $r['centre'] === $centre)
                 && ($status === '' || $r['status'] === $status)
                 && ($q === ''
                     || str_contains(mb_strtolower((string) $r['reference_no']), $q)
@@ -43,9 +44,9 @@ final class FwCompostingListModel
         ));
     }
 
-    public static function count(string $q, string $centre, string $status): int
+    public static function count(string $q, string $centre, string $status, string $from, string $to): int
     {
-        return count(self::filtered($q, $centre, $status));
+        return count(self::filtered($q, $centre, $status, $from, $to));
     }
 
     /**
@@ -53,9 +54,9 @@ final class FwCompostingListModel
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, string $centre, string $status, int $limit, int $offset): array
+    public static function search(string $q, string $centre, string $status, string $from, string $to, int $limit, int $offset): array
     {
-        $rows = self::filtered($q, $centre, $status);
+        $rows = self::filtered($q, $centre, $status, $from, $to);
         usort($rows, static fn (array $a, array $b): int => [$b['start_date'], $b['reference_no']] <=> [$a['start_date'], $a['reference_no']]);
 
         return array_map(static fn (array $r): array => $r + [
@@ -86,7 +87,7 @@ final class FwCompostingListModel
     /**
      * Numbers for the statistic cards (all records).
      *
-     * @return array{processing:int,input_kg:float,output_kg:float,yield_pct:?float}
+     * @return array{processing:int,overdue:int,input_kg:float,output_kg:float,yield_pct:?float}
      */
     public static function stats(): array
     {
@@ -97,6 +98,7 @@ final class FwCompostingListModel
 
         return [
             'processing' => count(array_filter($rows, static fn (array $r): bool => $r['status'] === 'COMPOST_PROCESSING')),
+            'overdue'    => count(array_filter($rows, [FwCompostingSampleData::class, 'machineOverdue'])),
             'input_kg'   => array_sum(array_column($rows, 'input_kg')),
             'output_kg'  => $out,
             'yield_pct'  => $in > 0 ? $out / $in * 100 : null,

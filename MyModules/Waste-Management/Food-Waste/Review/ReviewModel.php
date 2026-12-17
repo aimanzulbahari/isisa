@@ -66,7 +66,7 @@ final class FwReviewModel
             $names['premise_name']    = $premise['name'] ?? '-';
             $names['premise_section'] = FwPremiseSampleData::SECTIONS[$premise['section'] ?? ''] ?? '-';
         } else {
-            $names['staff_name'] = FwReceiptSampleData::STAFF[$r['staff']] ?? '-';
+            $names['staff_name'] = FwReceiptSampleData::staffLabels()[$r['staff']] ?? '-';
         }
 
         return array_replace($r, $names);
@@ -163,12 +163,41 @@ final class FwReviewModel
         return $r['type'] === 'COLLECTION' ? self::collectionChecks($r) : self::receiptChecks($r);
     }
 
+    /**
+     * The red checks of a record, as text. Supporting or verifying it then needs a reason.
+     *
+     * @return string[]
+     */
+    public static function flags(array $r): array
+    {
+        return array_column(array_filter(self::checks($r), static fn (array $c): bool => $c['tone'] === 'danger'), 'text');
+    }
+
+    /**
+     * The difference a receipt had before its collections changed, or null when they did not.
+     * Counted from the last time somebody edited or verified the receipt, because that person
+     * has seen the difference as it was then (see Collection/ReceiptDiff.php).
+     */
+    public static function diffBefore(array $r): ?string
+    {
+        $from = null;
+        foreach (FwReviewSampleData::log((string) $r['reference_no']) as $entry) {
+            if ($entry['action'] === 'MATCH') {
+                $from ??= (string) $entry['from'];
+            } elseif (in_array($entry['action'], ['EDIT', 'ADMIN_EDIT', 'VERIFY'], true)) {
+                $from = null;
+            }
+        }
+
+        return $from === FwReceiptSampleData::diffText($r) ? null : $from;
+    }
+
     private static function collectionChecks(array $r): array
     {
         $kg  = static fn (float $n): string => number_format($n, 2) . ' kg';
         $out = [];
 
-        $band = FwCollectionSampleData::weightBand((string) $r['premise']);
+        $band = FwCollectionSampleData::weightBand((string) $r['premise'], (string) $r['submitted']);
         if ($band === null) {
             $out[] = ['tone' => 'info', 'text' => 'Berat belum boleh dibandingkan: premis ini perlu sekurang-kurangnya ' . FwCollectionSampleData::UNUSUAL_MIN . ' kutipan yang disahkan.'];
         } elseif ($r['weight_kg'] > $band['high'] || $r['weight_kg'] < $band['low']) {
@@ -185,7 +214,7 @@ final class FwReviewModel
             ? ['tone' => 'warning', 'text' => 'Mungkin rekod berganda: premis dan tarikh sama dengan ' . implode(', ', array_column($same, 'reference_no')) . '.']
             : ['tone' => 'success', 'text' => 'Tiada kutipan lain bagi premis ini pada tarikh yang sama.'];
 
-        $capacity = FwCollectionSampleData::VEHICLES[$r['vehicle']]['capacity_kg'] ?? null;
+        $capacity = FwCollectionSampleData::vehicles()[$r['vehicle']]['capacity_kg'] ?? null;
         if ($capacity !== null) {
             $out[] = $r['weight_kg'] > $capacity
                 ? ['tone' => 'danger', 'text' => 'Berat melebihi muatan kenderaan (' . number_format($capacity) . ' kg).']
@@ -206,19 +235,28 @@ final class FwReviewModel
     private static function receiptChecks(array $r): array
     {
         $out       = [];
-        $limit     = FwReceiptSampleData::diffPct();
+        $limit     = FwReceiptSampleData::diffPct((string) $r['date']);
         $explained = $r['explanation'] !== '';
         if ($r['diff_pct'] === null) {
             $out[] = $explained
                 ? ['tone' => 'info', 'text' => 'Tiada kutipan untuk dibandingkan. Penjelasan sudah diberi.']
                 : ['tone' => 'danger', 'text' => 'Tiada kutipan untuk dibandingkan dan tiada penjelasan.'];
         } else {
-            $diff  = sprintf('%+.1f%%', $r['diff_pct']);
+            $diff  = fwPct((float) $r['diff_pct']);
             $out[] = match (true) {
                 abs($r['diff_pct']) <= $limit => ['tone' => 'success', 'text' => "Beza dengan kutipan {$diff}, dalam had {$limit}%."],
                 $explained                    => ['tone' => 'info', 'text' => "Beza dengan kutipan {$diff}, melebihi {$limit}%. Penjelasan sudah diberi."],
                 default                       => ['tone' => 'danger', 'text' => "Beza dengan kutipan {$diff}, melebihi {$limit}% dan tiada penjelasan."],
             };
+        }
+
+        $before = self::diffBefore($r);
+        if ($before !== null) {
+            $out[] = [
+                'tone' => FwReceiptSampleData::diffOver($r) ? 'danger' : 'info',
+                'text' => sprintf('Kutipan berubah selepas rekod ini %s: beza dahulu %s, kini %s.',
+                    $r['status'] === 'VERIFIED' ? 'disahkan' : 'dihantar', $before, FwReceiptSampleData::diffText($r)),
+            ];
         }
 
         if ($r['ticket_no'] === '') {
@@ -301,13 +339,29 @@ final class FwReviewModel
         return array_map(static fn (array $event): array => $event + ['changes' => []], $events);
     }
 
-    /** Save a review action that fwReviewCheck() has accepted. */
+    /** Since when the record waits for the next person (Y-m-d): the day it was sent, supported, sent back or corrected. */
+    public static function waitingSince(array $row): string
+    {
+        $steps = array_filter(self::history($row), static fn (array $e): bool => in_array($e['action'], ['SENT', 'SUPPORT', 'RETURN', 'EDIT'], true));
+
+        return substr((string) end($steps)['at'], 0, 10);
+    }
+
+    /** The day the collections of a receipt last changed (action MATCH), Y-m-d. */
+    public static function lastMatch(array $receipt): string
+    {
+        $at = array_column(array_filter(FwReviewSampleData::log((string) $receipt['reference_no']), static fn (array $e): bool => $e['action'] === 'MATCH'), 'at');
+
+        return substr((string) ($at === [] ? $receipt['date'] : end($at)), 0, 10);
+    }
+
+    /** Save a review action that fwReviewCheck() has accepted. $note = what to correct, or why a flagged record is accepted. */
     public static function save(array $reviewer, array $row, string $action, string $note): void
     {
         FwReviewSampleData::add((string) $row['reference_no'], [
             'level'     => $reviewer['level'],
             'action'    => $action,
-            'note'      => $action === 'RETURN' ? $note : '',
+            'note'      => $note,
             'at'        => date('Y-m-d H:i'),
             'user_id'   => $reviewer['user_id'],
             'user_name' => $reviewer['name'],
@@ -362,6 +416,7 @@ final class FwReviewModel
         FwReviewSampleData::add((string) $row['reference_no'], [
             'action'    => $row['status'] === 'VERIFIED' ? 'ADMIN_EDIT' : 'EDIT',
             'values'    => $values,
+            'old'       => array_intersect_key($row, $values),
             'changes'   => $changes,
             'note'      => $note,
             'at'        => date('Y-m-d H:i'),

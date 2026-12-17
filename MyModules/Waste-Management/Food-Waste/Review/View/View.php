@@ -36,6 +36,7 @@ $checkLooks = [
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -88,9 +89,9 @@ $checkLooks = [
                             <h3 class="h6 fw-semibold mb-3" id="checksTitle">Semakan Automatik</h3>
                             <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
                                 <?php foreach ($view['checks'] as $check): [$icon, $word] = $checkLooks[$check['tone']]; ?>
-                                    <li class="d-flex flex-column flex-sm-row align-items-start gap-1 gap-sm-2">
+                                    <li class="d-flex align-items-start gap-2">
                                         <span class="badge-status badge-status-<?= e($check['tone']) ?> flex-shrink-0"><i class="bi <?= e($icon) ?>" aria-hidden="true"></i><?= e($word) ?></span>
-                                        <span class="small pt-sm-1"><?= e($check['text']) ?></span>
+                                        <span class="small pt-1"><?= e($check['text']) ?></span>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
@@ -118,9 +119,26 @@ $checkLooks = [
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?php $approve = array_key_first(FW_REVIEW_ACTIONS[$reviewer['level']]); ?>
-                                <form method="post" action="<?= e($view['postUrl']) ?>" aria-labelledby="actionTitle">
+                                <form method="post" action="<?= e($view['postUrl']) ?>" class="form-isisa" novalidate data-fw-validate aria-labelledby="actionTitle">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
+                                    <?php if ($view['flags'] !== []): ?>
+                                        <!-- Ada semakan automatik bertanda merah: rekod masih boleh diterima, tetapi dengan sebab -->
+                                        <div class="mb-3">
+                                            <div id="approveFlags" class="alert alert-danger small py-2 px-3 mb-3">
+                                                <strong>Semak dahulu:</strong>
+                                                <ul class="mb-0 ps-3">
+                                                    <?php foreach ($view['flags'] as $flag): ?>
+                                                        <li><?= e($flag) ?></li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            </div>
+                                            <label for="approveNote" class="form-label">Kenapa rekod ini boleh diterima?</label>
+                                            <textarea class="form-control" id="approveNote" name="catatan" rows="3" maxlength="<?= FW_REVIEW_NOTE_MAX ?>" required aria-describedby="approveFlags approveNoteHelp"><?= e((string) $view['oldReason']) ?></textarea>
+                                            <div class="invalid-feedback">Nyatakan sebab, atau minta pembetulan.</div>
+                                            <div id="approveNoteHelp" class="form-text">Sebab ini disimpan dalam Perjalanan Rekod.</div>
+                                        </div>
+                                    <?php endif; ?>
                                     <button type="submit" name="tindakan" value="<?= e($approve) ?>" class="btn btn-primary toolbar-ctl w-100 justify-content-center" aria-describedby="approveHelp">
                                         <i class="bi bi-check-lg" aria-hidden="true"></i><span><?= e(FW_REVIEW_ACTIONS[$reviewer['level']][$approve]) ?></span>
                                     </button>

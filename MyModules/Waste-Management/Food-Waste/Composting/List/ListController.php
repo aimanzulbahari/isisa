@@ -13,8 +13,10 @@ declare(strict_types=1);
  * their centre, a zone supervisor only his / her zone.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/ListModel.php';
 require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
+require_once dirname(__DIR__, 2) . '/Record/DateFilter.php';
 
 const FW_COMPOSTING_LIST_PER_PAGE = 10;
 
@@ -24,29 +26,30 @@ if (!function_exists('fwCompostingListRow')) {
      *
      * @return array<string,mixed>
      */
-    function fwCompostingListRow(array $row, string $today): array
+    function fwCompostingListRow(array $row): array
     {
         [$statusName, $badge] = FwCompostingSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
         $yield  = FwCompostingSampleData::yieldPct($row);
-        $outside = FwCompostingSampleData::yieldOutside($yield);
+        $outside = FwCompostingSampleData::yieldOutside($yield, (string) $row['start_date']);
+        $band    = [FwCompostingSampleData::yieldMin((string) $row['start_date']), FwCompostingSampleData::yieldMax((string) $row['start_date'])];
         $flags  = [];
         if ($outside) {
             $flags[] = $row['note'] === ''
-                ? ['warning', sprintf('Kadar hasil di luar %d–%d%%, tiada catatan', FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax())]
-                : ['muted', sprintf('Kadar hasil di luar %d–%d%%, ada catatan', FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax())];
+                ? ['warning', sprintf('Kadar hasil di luar %d–%d%%, tiada catatan', ...$band)]
+                : ['muted', sprintf('Kadar hasil di luar %d–%d%%, ada catatan', ...$band)];
         }
-        // About 24 hours in the machine: after a day, the compost out should have been recorded
-        if ($row['output_kg'] === null && $row['start_date'] < date('Y-m-d', strtotime($today . ' -1 day'))) {
-            $flags[] = ['warning', 'Kompos keluar belum direkod'];
+        $days = FwCompostingSampleData::daysInMachine($row);
+        if (FwCompostingSampleData::machineOverdue($row)) {
+            $flags[] = ['warning', "Sudah {$days} hari dalam mesin, kompos keluar belum direkod"];
         }
 
         $count = count($row['receipts']);
 
         return [
             'ref_no'   => (string) $row['reference_no'],
-            'start'    => date('d M Y', strtotime((string) $row['start_date'])),
-            'end'      => $row['end_date'] !== '' ? 'Siap ' . date('d M Y', strtotime((string) $row['end_date'])) : 'Dalam mesin',
+            'start'    => fwDate('d M Y', (string) $row['start_date']),
+            'end'      => $row['end_date'] !== '' ? 'Siap ' . fwDate('d M Y', (string) $row['end_date']) : 'Dalam mesin',
             'centre'   => (string) $row['centre_name'],
             'machine'  => 'Mesin ' . $row['machine'],
             'from'     => $count . ' penerimaan',
@@ -71,7 +74,7 @@ if (!function_exists('handleFwCompostingList')) {
      */
     function handleFwCompostingList(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $statusOptions = FwCompostingListModel::statusOptions();
         $centreOptions = FwCompostingListModel::centreOptions();
@@ -82,19 +85,21 @@ if (!function_exists('handleFwCompostingList')) {
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $centre = $pick('centre', $centreOptions);
         $status = $pick('status', $statusOptions);
-        $today  = date('Y-m-d');
+        [$from, $to] = fwListDates();
 
-        $page = paginate(FwCompostingListModel::count($q, $centre, $status), currentPage(), FW_COMPOSTING_LIST_PER_PAGE);
-        $rows = FwCompostingListModel::search($q, $centre, $status, $page['per_page'], $page['offset']);
+        $page = paginate(FwCompostingListModel::count($q, $centre, $status, $from, $to), currentPage(), FW_COMPOSTING_LIST_PER_PAGE);
+        $rows = FwCompostingListModel::search($q, $centre, $status, $from, $to, $page['per_page'], $page['offset']);
 
         return [
-            'rows'          => array_map(static fn (array $r): array => fwCompostingListRow($r, $today), $rows),
+            'rows'          => array_map(fwCompostingListRow(...), $rows),
             'waiting'       => FwCompostingListModel::waitingByCentre(),
             'stats'         => FwCompostingListModel::stats(),
             'page'          => $page,
             'statusOptions' => $statusOptions,
             'centreOptions' => $centreOptions,
             'q'             => $q,
+            'from'          => $from,
+            'to'            => $to,
             'centre'        => $centre,
             'status'        => $status,
             'flash'         => pullFlash(),

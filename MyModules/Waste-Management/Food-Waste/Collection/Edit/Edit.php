@@ -34,6 +34,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -77,7 +78,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
                             <h3 class="h6 fw-semibold mb-1" id="collectionCheckTitle">Semakan Berat</h3>
                             <p class="text-muted small mb-3">Dibandingkan dengan kutipan premis yang telah disahkan.</p>
                             <div id="collectionCheck" aria-live="polite">
-                                <p class="small text-muted mb-0">Pilih premis untuk melihat median kutipannya.</p>
+                                <p class="small text-muted mb-0">Pilih premis untuk melihat berat yang biasa dikutip.</p>
                             </div>
                         </aside>
                     </div>

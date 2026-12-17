@@ -31,7 +31,7 @@ if (!function_exists('fwReviewListRow')) {
         return [
             'ref_no'     => (string) $row['reference_no'],
             'type'       => FwReviewModel::TYPES[$row['type']],
-            'date'       => date('d M Y', strtotime((string) $row['date'])),
+            'date'       => fwDate('d M Y', (string) $row['date']),
             'place'      => (string) ($isCollection ? $row['premise_name'] : $row['centre_name']),
             'contractor' => (string) $row['contractor_name'],
             'zone'       => FwReviewSampleData::ZONES[$row['zone'] ?? ''] ?? '-',

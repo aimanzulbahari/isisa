@@ -7,6 +7,8 @@
  * Data rujukan dalam <script type="application/json" id="fwReceiptData">.
  * Pelayan tetap menyemak semula (Receipt/New/NewController.php).
  */
+import { limitOn } from './fw-limits.js';
+
 export function initFwReceiptForm() {
     const form = document.getElementById('fwReceiptForm');
     const dataEl = document.getElementById('fwReceiptData');
@@ -21,7 +23,7 @@ export function initFwReceiptForm() {
     const ticketFeedback = document.getElementById('receiptTicketFeedback');
 
     const fmt = (n, d = 2) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const signed = (n, d) => (n >= 0 ? '+' : '') + fmt(n, d);
+    const signed = (n, d) => { const r = Number(n.toFixed(d)); return (r > 0 ? '+' : r < 0 ? '\u2212' : '') + fmt(Math.abs(n), d); };
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const alertBox = (kind, html) => `<div class="alert alert-${kind} small py-2 px-3 mb-2">${html}</div>`;
     const num = el => (el.value === '' ? null : parseFloat(el.value));
@@ -69,6 +71,7 @@ export function initFwReceiptForm() {
             `<dt class="col-7 fw-normal text-muted">Kutipan ${esc(ref.contractors[E.kontraktor.value] || '')}</dt><dd class="col-5 mb-1">${c.count} rekod</dd>` +
             `<dt class="col-7 fw-normal text-muted">Jumlah kutipan</dt><dd class="col-5 mb-1">${fmt(c.kg)} kg</dd>`;
         let needExplain = false;
+        const limit = limitOn(ref.diffPct, E.tarikh_terima.value);
         if (received !== null && !Number.isNaN(received)) {
             const diff = received - c.kg;
             const pct = c.kg ? diff / c.kg * 100 : null;
@@ -78,11 +81,11 @@ export function initFwReceiptForm() {
             if (!c.count) {
                 needExplain = true;
                 html += alertBox('warning', 'Tiada kutipan kontraktor ini direkod untuk pusat ini pada tarikh ini. Sisa dari mana? <strong>Penjelasan wajib.</strong>');
-            } else if (Math.abs(pct) > ref.diffPct) {
+            } else if (Math.abs(pct) > limit) {
                 needExplain = true;
-                html += alertBox('warning', `<strong>Beza melebihi ${ref.diffPct}%.</strong> Nyatakan penjelasan, contohnya kutipan belum direkod atau timbangan berbeza.`);
+                html += alertBox('warning', `<strong>Beza melebihi ${limit}%.</strong> Nyatakan penjelasan, contohnya kutipan belum direkod atau timbangan berbeza.`);
             } else {
-                html += alertBox('success', `Sepadan dengan kutipan (dalam ${ref.diffPct}%).`);
+                html += alertBox('success', `Sepadan dengan kutipan (dalam ${limit}%).`);
             }
         } else {
             html += '</dl>';
@@ -101,6 +104,11 @@ export function initFwReceiptForm() {
         panel.innerHTML = html;
     }
 
+    // Petugas diisi daripada rekod terakhir: kosongkan jika pusat ditukar, supaya nama yang salah tidak terhantar
+    E.pusat_kompos.addEventListener('change', () => {
+        const { lastCentre, lastStaff } = E.diterima_oleh.dataset;
+        if (lastCentre && E.pusat_kompos.value !== lastCentre && E.diterima_oleh.value === lastStaff) E.diterima_oleh.value = '';
+    });
     E.pusat_kompos.addEventListener('change', pickWaitingContractor);
     E.tarikh_terima.addEventListener('change', pickWaitingContractor);
     form.addEventListener('input', update);

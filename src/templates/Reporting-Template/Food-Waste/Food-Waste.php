@@ -28,8 +28,10 @@ declare(strict_types=1);
             color: #1f2a22;
         }
 
+        /* footer: kaki halaman yang sama pada setiap halaman (htmlpagefooter dalam <body>) */
         @page {
             margin: 12mm;
+            footer: html_fwFooter;
         }
 
         table {
@@ -87,6 +89,23 @@ declare(strict_types=1);
             font-size: 8.5pt;
             font-weight: bold;
             text-align: center;
+        }
+
+        .changed {
+            margin: 0 0 10px;
+            padding: 6px 10px;
+            border: 1px solid #e0b562;
+            background-color: #fef6e7;
+            color: #5c3b06;
+            font-size: 8.5pt;
+        }
+
+        .changed-title {
+            font-weight: bold;
+        }
+
+        .changed-item {
+            margin-top: 3px;
         }
 
         .meta td {
@@ -195,9 +214,9 @@ declare(strict_types=1);
             padding-top: 6px;
         }
 
+        /* Kaki halaman (htmlpagefooter di bawah): pada setiap halaman, jadi tidak pernah jatuh seorang diri ke halaman baharu */
         .footnote {
-            margin-top: 20px;
-            padding-top: 8px;
+            padding-top: 6px;
             border-top: 1px solid #cfd9cc;
             font-size: 7.5pt;
             color: #5c6b60;
@@ -207,6 +226,10 @@ declare(strict_types=1);
 </head>
 
 <body>
+
+    <htmlpagefooter name="fwFooter">
+        <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam.</div>
+    </htmlpagefooter>
 
     <!-- ==================== KEPALA LAPORAN ==================== -->
     <table class="letterhead">
@@ -233,7 +256,19 @@ declare(strict_types=1);
         </tr>
     </table>
 
+    <?php if (($report['changes'] ?? []) !== []): ?>
+        <!-- Pembetulan selepas tempoh laporan (sama seperti di skrin, Report/ReportChangesNote.php) -->
+        <div class="changed">
+            <div class="changed-title"><?= e(FW_REPORT_CHANGED_TITLE) ?></div>
+            <div>Jika laporan ini sudah dihantar, bandingkan semula dengan salinan yang dihantar.</div>
+            <?php foreach ($report['changes'] as $i => $c): ?>
+                <div class="changed-item"><?= $i + 1 ?>. <?= e(fwReportChangeText($c)) ?></div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
     <?php if (($report['summary'] ?? '') !== ''): ?>
+        <div class="section-title">Rumusan</div>
         <p><?= e($report['summary']) ?></p>
     <?php endif; ?>
 
@@ -313,8 +348,6 @@ declare(strict_types=1);
             <?php endforeach; ?>
         </tr>
     </table>
-
-    <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam.</div>
 
 </body>
 

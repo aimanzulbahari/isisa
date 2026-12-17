@@ -18,7 +18,9 @@ final class FwCollectionListModel
     /** @return array<string,string> code => label */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwCollectionSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwCollectionSampleData::STATUSES)
+            + ['NOT_VERIFIED' => 'Belum Disahkan (semua)',   // used by the links in the reports
+                'LATE' => 'Dihantar Lewat'];                // used by "Maklum Balas Tindakan"
     }
 
     /** @return array<string,string> code => name */
@@ -42,11 +44,18 @@ final class FwCollectionListModel
             $r['premise_name']    = $p['name'] ?? '-';
             $r['premise_section'] = FwPremiseSampleData::SECTIONS[$p['section'] ?? ''] ?? '-';
 
-            if (($status !== '' && $r['status'] !== $status)
+            $inStatus = match ($status) {
+                ''             => true,
+                'NOT_VERIFIED' => $r['status'] !== 'VERIFIED',
+                'LATE'         => $r['late_days'] > 0,
+                default        => $r['status'] === $status,
+            };
+            $text = mb_strtolower(implode("\n", [$r['reference_no'], $r['premise_name'], FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '']));
+            if (!$inStatus
                 || ($centre !== '' && $r['centre'] !== $centre)
                 || ($from !== '' && $r['date'] < $from)
                 || ($to !== '' && $r['date'] > $to)
-                || ($q !== '' && !str_contains(mb_strtolower($r['reference_no']), $q) && !str_contains(mb_strtolower($r['premise_name']), $q))) {
+                || ($q !== '' && !str_contains($text, $q))) {
                 continue;
             }
             $rows[] = $r;

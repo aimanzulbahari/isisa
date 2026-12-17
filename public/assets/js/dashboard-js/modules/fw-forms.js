@@ -5,7 +5,17 @@
  * Kumpulan radio: letak <div class="invalid-feedback" data-group-feedback="nama_radio"> selepas kumpulan.
  * Medan "Lain-lain" dikendalikan oleh modules/other-option.js.
  */
+import { initFwFormGuard } from './fw-form-guard.js';
+import { initFwListReturn } from './fw-list-return.js';
+import { initFwOldDate } from './fw-old-date.js';
+
 export function initFwForms() {
+    if (location.pathname.includes('/Waste-Management/Food-Waste/')) {
+        initFwFormGuard();
+        initFwListReturn();
+        initFwOldDate();
+    }
+
     document.querySelectorAll('form[data-fw-validate]').forEach(form => {
         // Bootstrap hanya memaparkan .invalid-feedback yang bersebelahan input; kumpulan radio diurus di sini
         const groupFeedback = () => {

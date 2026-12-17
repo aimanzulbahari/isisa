@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/RecordModel.php';
+require_once dirname(__DIR__, 2) . '/Request/RequestSampleData.php';
 
 if (!function_exists('handleFwStockView')) {
     /**
@@ -23,21 +24,25 @@ if (!function_exists('handleFwStockView')) {
 
         [$typeName, $badge] = FwStockSampleData::TYPES[$row['type']];
         $stock  = FwStockRecordModel::balances()[$row['centre']];
+        $promised = FwRequestSampleData::promised()[$row['centre']];
         $first  = $row['first'];
         $kg     = static fn (float $n): string => number_format($n, 2) . ' kg';
 
         return fwRecordView($area, $row, 'Stok & Agihan') + [
             'type'     => $typeName,
             'badge'    => $badge,
-            'details'  => array_diff_key(fwStockShown($row), ['Jenis Pergerakan' => true]),   // shown as a badge
+            'details'  => array_diff_key(fwStockShown($row), ['Jenis Pergerakan' => true, 'Permohonan' => true]),   // shown as a badge
             'noReceipt' => $row['type'] === 'SALE' && $row['receipt_no'] === '',
+            'sameReceipt' => array_map(static fn (string $id): array => ['id' => $id, 'url' => routeUrl($area . '-view', ['id' => $id])], FwStockSampleData::sameReceipt($row)),
+            'requestNo'  => (string) $row['request_no'],
+            'requestUrl' => $row['request_no'] === '' ? '' : routeUrl('waste-food-request-view', ['id' => $row['request_no']]),
             'centre'   => FwPremiseSampleData::CENTRES[$row['centre']],
             'balance'  => $kg($stock['balance']),
             'stock'    => [
-                'Kompos masuk' => $kg($stock['in']),
+                'Kompos Masuk' => $kg($stock['in']),
                 'Keluar'       => $kg($stock['out']),
                 'Pelarasan'    => $stock['adjusted'] == 0 ? '-' : ($stock['adjusted'] > 0 ? '+' : '−') . $kg(abs($stock['adjusted'])),
-            ],
+            ] + ($promised > 0 ? ['Dijanjikan' => $kg($promised)] : []),
             'centreUrl' => routeUrl($area, ['centre' => $row['centre']]),
             'timeline' => fwRecordTimeline($row, [[
                 ['success', 'bi-box-seam', 'Direkod'],

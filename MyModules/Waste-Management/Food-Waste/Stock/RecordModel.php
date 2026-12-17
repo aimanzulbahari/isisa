@@ -29,10 +29,21 @@ final class FwStockRecordModel
      */
     public static function balances(?array $row = null, array $values = []): array
     {
-        return FwStockSampleData::balances(null, array_map(
+        return FwStockSampleData::balances(null, self::moves($row, $values));
+    }
+
+    /** The same, day by day (FwStockSampleData::daily()). */
+    public static function daily(?array $row = null, array $values = []): array
+    {
+        return FwStockSampleData::daily(null, self::moves($row, $values));
+    }
+
+    private static function moves(?array $row, array $values): array
+    {
+        return array_map(
             static fn (array $m): array => $m['reference_no'] === ($row['reference_no'] ?? null) ? array_replace($m, $values) : $m,
             FwStockSampleData::rows()
-        ));
+        );
     }
 }
 

@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Composting records do not go through the supervisors.
  *
  * GET  shows the form (from ?pusat=, as from "Penerimaan belum dimasukkan ke mesin":
- *      that centre, its first machine and all its waiting receipts are filled in).
+ *      that centre, its first empty machine and all its waiting receipts are filled in).
  * POST reads and checks the form, saves it, then ALWAYS redirects:
  *        - refused: back to the form with a message, keeping what was typed;
  *        - saved:   to "Senarai Pengkomposan" with the new ID.
@@ -20,13 +20,16 @@ declare(strict_types=1);
  * centre, not sent back for correction, not already in another record, and received on or
  * before the start date; net weight above 0; compost out 0 to 5000 kg and not more than the
  * waste put in; finish date needed with the compost out, not before the start, not in the future.
- * A yield outside YIELD_MIN to YIELD_MAX % is only a warning (F3).
+ * A yield outside YIELD_MIN to YIELD_MAX % is only a warning (F3), and so is a machine that had
+ * another batch inside at the same time.
  *
  * TEMPORARY: saving goes to FwCompostingSampleData (session only). When fw_composting exists,
  * also write the audit log: audit('CREATED', FW_COMPOSTING_TABLE, $id, null, $data).
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
+require_once dirname(__DIR__, 2) . '/Report/ReportChanges.php';   // an old record changes a finished report
 
 const FW_COMPOSTING_TABLE  = 'fw_composting';
 const FW_COMPOSTING_MAX_KG = 5000;
@@ -49,7 +52,7 @@ if (!function_exists('fwCompostingRead')) {
             'penerimaan'   => $receipts,
             'berat_keluar' => $field('berat_keluar'),
             'tarikh_siap'  => $field('tarikh_siap'),
-            'catatan'      => mb_substr($field('catatan'), 0, 1000),
+            'catatan'      => mb_substr(str_replace("\r\n", "\n", $field('catatan')), 0, 1000),   // a line break is one character, as the browser counts it
         ];
     }
 }
@@ -117,7 +120,7 @@ if (!function_exists('fwCompostingCheck')) {
                 return "Penerimaan {$id} sudah dimasukkan ke mesin ({$used[$id]}).";
             }
             if ($r['date'] > $start) {
-                return "Penerimaan {$id} diterima pada " . date('d M Y', strtotime($r['date'])) . ', selepas tarikh mula.';
+                return "Penerimaan {$id} diterima pada " . fwDate('d M Y', $r['date']) . ', selepas tarikh mula.';
             }
         }
         $input = fwCompostingInput($data['penerimaan'], $receipts);
@@ -203,6 +206,21 @@ if (!function_exists('fwCompostingFail')) {
     }
 }
 
+if (!function_exists('fwCompostingMachineWarning')) {
+    /** After saving: tell the user when the machine had another batch inside at the same time. */
+    function fwCompostingMachineWarning(array $values, string $refNo): void
+    {
+        $other = FwCompostingSampleData::machineClash($values['machine'], $values['start_date'], $values['end_date'], $refNo);
+        if ($other === null) {
+            return;
+        }
+        $day = static fn (string $d): string => fwDate('d M Y', $d);
+        setFlash('warning', $other['end'] === ''
+            ? "Mesin {$values['machine']} masih berisi {$other['no']} sejak {$day($other['start'])}. Jika sudah siap, isi berat kompos keluar rekod itu. Jika tidak, semak mesin yang dipilih."
+            : "Mesin {$values['machine']} juga digunakan untuk {$other['no']} ({$day($other['start'])} hingga {$day($other['end'])}). Semak mesin dan tarikh.");
+    }
+}
+
 if (!function_exists('fwCompostingSave')) {
     /** Handle the form POST. */
     function fwCompostingSave(array $choices): never
@@ -228,11 +246,13 @@ if (!function_exists('fwCompostingSave')) {
         } else {
             $yield = $output / $input * 100;
             setFlash('success', $message . sprintf(' Kompos keluar %s kg (kadar hasil %.1f%%) ditambah ke stok.', number_format($output, 2), $yield));
-            if (FwCompostingSampleData::yieldOutside($yield) && $data['catatan'] === '') {
+            if (FwCompostingSampleData::yieldOutside($yield, $data['tarikh_mula']) && $data['catatan'] === '') {
                 setFlash('warning', sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%. Semak berat; jika betul, tambah catatan.',
-                    $yield, FwCompostingSampleData::yieldMin(), FwCompostingSampleData::yieldMax()));
+                    $yield, FwCompostingSampleData::yieldMin($data['tarikh_mula']), FwCompostingSampleData::yieldMax($data['tarikh_mula'])));
             }
         }
+        fwCompostingMachineWarning($values, $refNo);
+        fwReportEditMessage('COMPOSTING', $values, $values);
         redirect(routeUrl('waste-food-composting'), 303);
     }
 }
@@ -245,7 +265,7 @@ if (!function_exists('handleFwCompostingNew')) {
      */
     function handleFwCompostingNew(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $choices = [
             'centres'  => FwCompostingNewModel::centreOptions(),
@@ -262,12 +282,14 @@ if (!function_exists('handleFwCompostingNew')) {
         unset($_SESSION['fw_composting_old']);
         $waiting = FwCompostingNewModel::waitingReceipts();
 
-        // Opened from "Penerimaan belum dimasukkan ke mesin": that centre, its first machine, all its receipts
+        // Opened from "Penerimaan belum dimasukkan ke mesin": that centre, its first empty machine, all its receipts
         if ($old === [] && is_string($_GET['pusat'] ?? null) && array_key_exists($_GET['pusat'], $choices['centres'])) {
-            $centre = $_GET['pusat'];
+            $centre   = $_GET['pusat'];
+            $machines = $choices['machines'][$centre] ?? [];
+            $empty    = array_filter($machines, static fn (string $m): bool => FwCompostingSampleData::machineClash($m, date('Y-m-d'), '') === null);
             $old = [
                 'pusat_kompos' => $centre,
-                'mesin'        => $choices['machines'][$centre][0] ?? '',
+                'mesin'        => reset($empty) ?: ($machines[0] ?? ''),
                 'penerimaan'   => array_column(array_filter($waiting, static fn (array $r): bool => $r['centre'] === $centre), 'reference_no'),
             ];
         }

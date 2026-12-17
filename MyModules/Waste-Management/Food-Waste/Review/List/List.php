@@ -32,6 +32,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -56,7 +57,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
 
                         <?php if ($view['tryOptions'] !== []): ?>
                             <!-- Sementara: Superadmin mencuba peranan penyemak (lihat FW_REVIEW_TRY dalam ReviewRules.php) -->
-                            <form method="post" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar justify-content-start mt-2">
+                            <form method="post" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar justify-content-start mt-2" data-fw-no-warn>
                                 <?= csrfField() ?>
                                 <label for="reviewTry" class="fw-semibold">Cuba halaman ini sebagai</label>
                                 <select id="reviewTry" name="cuba_sebagai" class="form-select toolbar-ctl toolbar-select">
@@ -81,7 +82,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                     $icons = ['L1' => 'bi-hourglass-top', 'L2' => 'bi-hourglass-split', 'NEEDS_CORRECTION' => 'bi-arrow-return-left', 'VERIFIED' => 'bi-check2-circle'];
                     $n = 0;
                     foreach ($view['counts'] as $code => $count): $n++; ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $n ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $n ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -149,16 +150,16 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                             </div>
 
                             <div class="table-responsive" role="region" aria-labelledby="reviewTableTitle" tabindex="0">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Tarikh</th>
                                             <th scope="col">Premis / Pusat</th>
                                             <th scope="col" class="text-end">Berat (kg)</th>
                                             <th scope="col">Perlu Perhatian</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -169,17 +170,17 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
-                                                    <a href="<?= e(routeUrl('waste-food-review-view', ['id' => $row['ref_no']])) ?>" class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></a>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
+                                                    <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted text-nowrap"><?= e($row['type']) ?> · <?= e($row['date']) ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Premis / Pusat">
                                                     <div><?= e($row['place']) ?></div>
                                                     <div class="small text-muted"><?= e($row['contractor']) ?> · <span class="text-nowrap"><?= e($row['zone']) ?></span></div>
                                                 </td>
-                                                <td class="text-end"><?= e($row['weight']) ?></td>
-                                                <td style="min-width: 180px;">
+                                                <td class="text-end" data-label="Berat (kg)"><?= e($row['weight']) ?></td>
+                                                <td style="min-width: 180px;" data-label="Perlu Perhatian">
                                                     <?php if ($row['issues'] === []): ?>
                                                         <span class="text-muted">Tiada</span>
                                                     <?php endif; ?>
@@ -189,15 +190,19 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                                                         </div>
                                                     <?php endforeach; ?>
                                                 </td>
-                                                <td>
+                                                <td data-label="Status">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['stage']) ?>
                                                     </span>
                                                 </td>
-                                                <td class="text-center">
-                                                    <a href="<?= e(routeUrl('waste-food-review-view', ['id' => $row['ref_no']])) ?>" class="btn toolbar-ctl toolbar-ctl-outline" aria-label="<?= $row['canReview'] ? 'Semak' : 'Lihat' ?> <?= e($row['ref_no']) ?>">
-                                                        <i class="bi <?= $row['canReview'] ? 'bi-clipboard-check' : 'bi-eye' ?>" aria-hidden="true"></i><span><?= $row['canReview'] ? 'Semak' : 'Lihat' ?></span>
-                                                    </a>
+                                                <td class="text-center" data-label="Tindakan">
+                                                    <?php if ($row['canReview']): ?>
+                                                        <a href="<?= e(routeUrl('waste-food-review-view', ['id' => $row['ref_no']])) ?>" class="btn toolbar-ctl toolbar-ctl-outline" aria-label="Semak <?= e($row['ref_no']) ?>">
+                                                            <i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Semak</span>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <a href="<?= e(routeUrl('waste-food-review-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat rekod <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                                    <?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>

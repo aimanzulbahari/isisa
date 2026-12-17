@@ -27,6 +27,7 @@ $view = handleFwPremiseView();
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -65,7 +66,7 @@ $view = handleFwPremiseView();
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Tindakan: kelulusan permohonan (URS C1.8) dan Sunting. Disemak semula oleh pelayan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold mb-2" id="actionTitle">Tindakan</h3>
+                            <h3 class="h6 fw-semibold mb-1" id="actionTitle">Tindakan</h3>
                             <?php if (!$view['applied']): ?>
                                 <p class="small mb-0"><?= $view['active'] ? 'Premis ini aktif dan boleh dipilih dalam Rekod Kutipan.' : 'Premis ini tidak aktif dan tidak boleh dipilih dalam Rekod Kutipan.' ?></p>
                             <?php elseif ($view['approveBlock'] !== null): ?>

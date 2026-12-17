@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/StockSampleData.php';
+require_once dirname(__DIR__, 2) . '/Request/RequestSampleData.php';   // compost already promised
 
 final class FwStockNewModel
 {
@@ -65,13 +66,38 @@ final class FwStockNewModel
     }
 
     /**
-     * What the page script needs: each centre's stock ($except = the movement being edited).
+     * Each centre's balance day by day, as FwStockSampleData::daily(). $except as in balances().
+     *
+     * @return array<string,array<int,array{0:string,1:float}>>
+     */
+    public static function daily(string $except = ''): array
+    {
+        return FwStockSampleData::daily(null, array_filter(
+            FwStockSampleData::rows(),
+            static fn (array $m): bool => $m['reference_no'] !== $except
+        ));
+    }
+
+    /** Compost each centre has promised to requests that are not handed over yet (kg). */
+    public static function promised(): array
+    {
+        return FwRequestSampleData::promised();
+    }
+
+    /**
+     * What the page script needs: each centre's stock now and day by day, what is promised, and
+     * the receipt numbers already used ($except = the movement being edited).
      *
      * @return array<string,mixed>
      */
     public static function referenceData(string $except = ''): array
     {
-        return ['stock' => self::balances($except)];
+        return [
+            'stock'    => self::balances($except),
+            'days'     => self::daily($except),
+            'promised' => self::promised(),
+            'receipts' => (object) FwStockSampleData::receipts($except),
+        ];
     }
 
     public static function previewReferenceNo(): string

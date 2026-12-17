@@ -16,7 +16,7 @@ $view = handleFwReceiptList();
 
 $stats    = $view['stats'];
 $pg       = $view['page'];
-$filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['contractor'] !== '' || $view['status'] !== '';
+$filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['contractor'] !== '' || $view['status'] !== '' || $view['from'] !== '' || $view['to'] !== '';
 $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received_kg'] * 100 : 0;
 ?>
 <!DOCTYPE html>
@@ -32,6 +32,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -55,13 +56,13 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
                     <?php
                     $cards = [
-                        ['bi-box-arrow-in-down', number_format($stats['received_kg'], 1), 'Berat Diterima (kg)'],
-                        ['bi-x-octagon', number_format($stats['rejected_kg'], 1), 'Berat Ditolak (kg) · ' . number_format($rejPct, 1) . '%'],
+                        ['bi-box-arrow-in-down', number_format($stats['received_kg'], 2), 'Berat Diterima (kg)'],
+                        ['bi-x-octagon', number_format($stats['rejected_kg'], 2), 'Berat Ditolak (kg) · ' . number_format($rejPct, 1) . '%'],
                         ['bi-hourglass', number_format($stats['waiting']), 'Kutipan Belum Diterima'],
                         ['bi-hourglass-split', number_format($stats['under_review']), 'Dalam Semakan'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -87,7 +88,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                 <li class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 py-2 border-top">
                                     <div>
                                         <div class="fw-semibold"><?= e($w['centre_name']) ?> · <?= e($w['contractor_name']) ?></div>
-                                        <div class="small text-muted tabular-nums"><?= e(date('d M Y', strtotime($w['date']))) ?> · <?= e($w['count']) ?> kutipan · <?= e(number_format($w['kg'], 2)) ?> kg</div>
+                                        <div class="small text-muted tabular-nums"><?= e(fwDate('d M Y', $w['date'])) ?> · <?= e($w['count']) ?> kutipan · <?= e(number_format($w['kg'], 2)) ?> kg</div>
                                     </div>
                                     <a class="btn toolbar-ctl toolbar-ctl-outline" href="<?= e(routeUrl('waste-food-receipt-new', ['pusat' => $w['centre'], 'kontraktor' => $w['contractor'], 'tarikh' => $w['date']])) ?>">
                                         <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Penerimaan</span>
@@ -131,6 +132,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                             <option value="<?= e($code) ?>" <?= $code === $view['status'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <?php $fwDateOf = 'tarikh terima'; require dirname(__DIR__, 2) . '/Record/DateInputs.php'; ?>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>
@@ -146,10 +148,10 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Tarikh</th>
                                             <th scope="col">Pusat Kompos</th>
                                             <th scope="col">Kontraktor / No. Tiket</th>
@@ -157,7 +159,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                             <th scope="col" class="text-end">Ditolak (kg)</th>
                                             <th scope="col" class="text-end">Beza Kutipan</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -168,28 +170,28 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
                                                     <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted"><?= e($row['date']) ?></div>
                                                 </td>
-                                                <td><?= e($row['centre']) ?></td>
-                                                <td>
+                                                <td data-label="Pusat Kompos"><?= e($row['centre']) ?></td>
+                                                <td data-label="Kontraktor / No. Tiket">
                                                     <div><?= e($row['contractor']) ?></div>
                                                     <div class="small text-muted text-nowrap"><?= e($row['ticket'] !== '' ? $row['ticket'] : 'Tiada tiket') ?></div>
                                                 </td>
-                                                <td class="text-end"><?= e($row['received']) ?></td>
-                                                <td class="text-end"><?= e($row['rejected']) ?></td>
-                                                <td class="text-end<?= $row['diffOff'] ? ' text-danger fw-semibold' : '' ?>"><?= e($row['diff']) ?></td>
-                                                <td>
+                                                <td class="text-end" data-label="Diterima (kg)"><?= e($row['received']) ?></td>
+                                                <td class="text-end" data-label="Ditolak (kg)"><?= e($row['rejected']) ?></td>
+                                                <td class="text-end<?= $row['diffOff'] ? ' text-danger fw-semibold' : '' ?>" data-label="Beza Kutipan"><?= e($row['diff']) ?></td>
+                                                <td data-label="Status">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['status']) ?>
                                                     </span>
                                                     <?php foreach ($row['flags'] as [$tone, $text]): ?>
-                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted' : 'text-' . e($tone) ?>"><?= e($text) ?></div>
+                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted' : 'text-' . e($tone === 'warning' ? 'warning-emphasis' : $tone) ?>"><?= e($text) ?></div>
                                                     <?php endforeach; ?>
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Tindakan">
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('waste-food-receipt-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat penerimaan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                                         <?php if ($row['can_edit']): ?>

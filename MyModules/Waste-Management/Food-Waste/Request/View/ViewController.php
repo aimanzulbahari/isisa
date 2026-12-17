@@ -17,6 +17,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/New/NewController.php';
+require_once dirname(__DIR__, 2) . '/Stock/New/NewController.php';   // fwStockDateCheck()
 require_once dirname(__DIR__) . '/RecordModel.php';
 
 if (!function_exists('fwRequestDoneCheck')) {
@@ -24,9 +25,10 @@ if (!function_exists('fwRequestDoneCheck')) {
      * Check the weight and date typed to mark a request Selesai.
      *
      * @param array<string,array{balance:float}> $stock each centre's stock
+     * @param array<string,array<int,array{0:string,1:float}>> $days each centre's stock day by day
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwRequestDoneCheck(array $data, array $row, array $stock, string $today): ?string
+    function fwRequestDoneCheck(array $data, array $row, array $stock, array $days, string $today): ?string
     {
         $centres = FwPremiseSampleData::CENTRES;
         if (!array_key_exists($data['pusat_kompos'], $centres)) {
@@ -44,7 +46,48 @@ if (!function_exists('fwRequestDoneCheck')) {
             return sprintf('Berat (%s kg) melebihi baki stok %s (%s kg).', number_format($kg, 2), $centres[$data['pusat_kompos']], number_format(max(0.0, $balance), 2));
         }
 
-        return null;
+        return fwStockDateCheck($centres[$data['pusat_kompos']], $days[$data['pusat_kompos']] ?? [], $data['tarikh_diagih'], $kg);
+    }
+}
+
+if (!function_exists('fwRequestCentres')) {
+    /**
+     * The supplying centres to choose from, with what each can still give. At Mohon: the balance
+     * less what is promised to other requests. At Hantar: the balance (the limit for the weight).
+     *
+     * @return array<string,string> centre => label
+     */
+    function fwRequestCentres(array $row, array $stock, array $promised): array
+    {
+        $kg  = static fn (float $n): string => number_format(max(0.0, $n), 2) . ' kg';
+        $out = [];
+        foreach (FwPremiseSampleData::CENTRES as $code => $name) {
+            $free = round($stock[$code]['balance'] - $promised[$code], 2);
+            $out[$code] = $row['status'] === 'REQUEST_NEW'
+                ? sprintf('%s: %s%s', $name, $kg($free), $free < (float) $row['quantity_kg'] ? ', tidak cukup' : '')
+                : sprintf('%s (baki %s%s)', $name, $kg($stock[$code]['balance']), $promised[$code] > 0 ? ', ' . $kg($promised[$code]) . ' dijanjikan kepada permohonan lain' : '');
+        }
+
+        return $out;
+    }
+}
+
+if (!function_exists('fwRequestShort')) {
+    /** At Hantar: the message when the supplying centre may not have enough, or ''. */
+    function fwRequestShort(array $row, array $stock, array $promised): string
+    {
+        if ($row['status'] !== 'REQUEST_SENT') {
+            return '';
+        }
+        $balance = $stock[$row['centre']]['balance'];
+        $others  = $promised[$row['centre']];
+        if (round($balance - $others, 2) >= (float) $row['quantity_kg']) {
+            return '';
+        }
+
+        return sprintf('Stok %s mungkin tidak cukup: baki %s kg%s. Tunggu kompos baharu, atau pilih pusat lain semasa menandakan Selesai.',
+            FwPremiseSampleData::CENTRES[$row['centre']], number_format(max(0.0, $balance), 2),
+            $others > 0 ? ', dan ' . number_format($others, 2) . ' kg sudah dijanjikan kepada permohonan lain' : '');
     }
 }
 
@@ -70,14 +113,14 @@ if (!function_exists('fwRequestStep')) {
             setFlash('success', "Permohonan {$id} kini Hantar, dibekalkan oleh {$centres[$centre]}.");
         } elseif ($action === 'DONE' && $row['status'] === 'REQUEST_SENT') {
             $data  = ['pusat_kompos' => fwRecordField('pusat_kompos'), 'berat_diagih' => fwRecordField('berat_diagih'), 'tarikh_diagih' => fwRecordField('tarikh_diagih')];
-            $error = fwRequestDoneCheck($data, $row, FwRequestRecordModel::balances(), date('Y-m-d'));
+            $error = fwRequestDoneCheck($data, $row, FwRequestRecordModel::balances(), FwRequestRecordModel::daily(), date('Y-m-d'));
             if ($error !== null) {
                 fwEditRefuse($here, $error, $id, $data, '');
             }
 
             // SQL later: both in ONE transaction, with the balance checked again inside it
             $kg      = round((float) $data['berat_diagih'], 2);
-            $stockNo = FwRequestRecordModel::createDistribution([
+            $move    = [
                 'centre'          => $data['pusat_kompos'],
                 'date'            => $data['tarikh_diagih'],
                 'type'            => 'FREE_DISTRIBUTION',
@@ -91,7 +134,8 @@ if (!function_exists('fwRequestStep')) {
                 'created_by'      => currentUserId(),
                 'created_by_name' => userDisplayName(),
                 'created_at'      => date('Y-m-d H:i'),
-            ]);
+            ];
+            $stockNo = FwRequestRecordModel::createDistribution($move);
             fwRecordSave($row, 'DONE', [
                 'status'         => 'REQUEST_DONE',
                 'centre'         => $data['pusat_kompos'],
@@ -100,6 +144,7 @@ if (!function_exists('fwRequestStep')) {
                 'delivered_date' => $data['tarikh_diagih'],
             ], 'fwRequestDetails');
             setFlash('success', sprintf('Permohonan %s selesai. Agihan percuma %s kg direkod dalam Stok & Agihan (%s).', $id, number_format($kg, 2), $stockNo));
+            fwReportEditMessage('STOCK', $move, $move);
         } else {
             setFlash('error', 'Tindakan tidak sah bagi status permohonan ini.');
         }
@@ -115,7 +160,7 @@ if (!function_exists('fwRequestStart')) {
         $who   = $first['created_by_name'] !== '' ? (string) $first['created_by_name'] : 'Petugas pusat';
         $start = [[['success', 'bi-inbox', 'Mohon: permohonan direkod'], $first['created_at'] ?: (string) $first['date'], $who]];
         if (in_array($first['status'], ['REQUEST_SENT', 'REQUEST_DONE'], true)) {
-            $start[] = [['info', 'bi-truck', 'Hantar: pusat pembekal dipilih'], '', $who];
+            $start[] = [['success', 'bi-truck', 'Hantar: pusat pembekal dipilih'], '', $who];
         }
         if ($first['status'] === 'REQUEST_DONE') {
             $start[] = [['success', 'bi-check2-circle', 'Selesai: kompos diserahkan'], (string) $first['delivered_date'], $who];
@@ -144,13 +189,10 @@ if (!function_exists('handleFwRequestView')) {
         // ---------- Normal page view ----------
         [$statusName, $badge] = FwRequestSampleData::STATUSES[$row['status']];
         $stock   = FwRequestRecordModel::balances();
+        $promised = FwRequestRecordModel::promisedToOthers($row);
         $open    = $row['status'] !== 'REQUEST_DONE';
         $hide    = ['Status' => true] + ($row['status'] === 'REQUEST_DONE' ? [] : ['Berat Diagih' => true, 'Tarikh Diagih' => true])
             + ($row['centre'] === '' ? ['Pusat Pembekal' => true] : []);
-        $centres = [];
-        foreach (FwPremiseSampleData::CENTRES as $code => $name) {
-            $centres[$code] = sprintf('%s (baki %s kg)', $name, number_format(max(0.0, $stock[$code]['balance']), 2));
-        }
 
         return array_replace(fwRecordView($area, $row, 'Permohonan Kompos'), ['mayEdit' => $open && fwCanEdit($row)]) + [
             'status'    => $row['status'],
@@ -159,7 +201,8 @@ if (!function_exists('handleFwRequestView')) {
             'details'   => array_diff_key(fwRequestDetails($row), $hide),
             'late'      => $open && $row['needed_date'] < date('Y-m-d'),
             'mayAct'    => fwCanEdit($row),
-            'centres'   => $centres,
+            'short'     => fwRequestShort($row, $stock, $promised),
+            'centres'   => fwRequestCentres($row, $stock, $promised),
             'old'       => fwEditOld((string) $row['reference_no'])['data'] + [
                 'pusat_kompos'  => (string) $row['centre'],
                 'berat_diagih'  => number_format((float) $row['quantity_kg'], 2, '.', ''),

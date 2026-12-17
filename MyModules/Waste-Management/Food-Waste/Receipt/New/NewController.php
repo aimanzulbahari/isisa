@@ -8,7 +8,8 @@ declare(strict_types=1);
  * weight is compared with that contractor's collections to the centre on the same date.
  *
  * GET  shows the form (filled in from ?pusat=&kontraktor=&tarikh= when opened from
- *      "Kutipan belum diterima").
+ *      "Kutipan belum diterima"; otherwise the centre and staff of this user's last receipt,
+ *      until sign-out. Later the staff member comes from the sign-in itself).
  * POST reads and checks the form, saves it, then ALWAYS redirects:
  *        - refused: back to the form with a message, keeping what was typed;
  *        - saved:   to "Senarai Penerimaan" with the new ID.
@@ -17,7 +18,8 @@ declare(strict_types=1);
  * received 0.01 to 5000 kg; rejected not more than received, with at least one reason
  * ("Lain-lain" needs text); a weighbridge ticket cannot be used twice at a centre;
  * an explanation is required when the received weight differs from the collections by more
- * than RECEIPT_DIFF_PCT, or when there are no collections to match.
+ * than RECEIPT_DIFF_PCT, or when there are no collections to match; a date far in the past must
+ * be confirmed (Record/OldDate.php).
  *
  * Not yet: photos at the centre (C3.10, optional). They need file storage like the
  * Helpdesk attachments (storage/ + a download route).
@@ -26,7 +28,9 @@ declare(strict_types=1);
  * also write the audit log: audit('CREATED', FW_RECEIPT_TABLE, $id, null, $data).
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
+require_once dirname(__DIR__, 2) . '/Record/OldDate.php';
 
 const FW_RECEIPT_TABLE  = 'fw_receipt';
 const FW_RECEIPT_MAX_KG = 5000;
@@ -46,13 +50,14 @@ if (!function_exists('fwReceiptRead')) {
             'pusat_kompos'  => $field('pusat_kompos'),
             'kontraktor'    => $field('kontraktor'),
             'tarikh_terima' => $field('tarikh_terima'),
+            'tarikh_lama'   => $field('tarikh_lama'),
             'diterima_oleh' => $field('diterima_oleh'),
             'no_tiket'      => mb_substr(preg_replace('/\s+/u', ' ', $field('no_tiket')) ?? '', 0, 50),
             'berat_terima'  => $field('berat_terima'),
             'berat_tolak'   => $field('berat_tolak'),
             'sebab'         => $reasons,
             'sebab_lain'    => mb_substr($field('sebab_lain'), 0, 255),
-            'penjelasan'    => mb_substr($field('penjelasan'), 0, 1000),
+            'penjelasan'    => mb_substr(str_replace("\r\n", "\n", $field('penjelasan')), 0, 1000),   // a line break is one character, as the browser counts it
         ];
     }
 }
@@ -86,6 +91,9 @@ if (!function_exists('fwReceiptCheck')) {
             && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
         if (!$validDate || $date > $today) {
             return 'Sila pilih tarikh diterima yang sah (bukan tarikh akan datang).';
+        }
+        if (($error = fwOldDateCheck($date, $today, $data['tarikh_lama'], (string) ($editing['date'] ?? ''))) !== null) {
+            return $error;
         }
         if (!array_key_exists($data['pusat_kompos'], $choices['centres'])) {
             return 'Sila pilih pusat kompos.';
@@ -143,8 +151,9 @@ if (!function_exists('fwReceiptCheck')) {
                 return "Tiada kutipan {$contractorName} ke pusat ini pada tarikh ini: penjelasan wajib.";
             }
             $diff = ($received - $matched['kg']) / $matched['kg'] * 100;
-            if (abs($diff) > FwReceiptSampleData::diffPct()) {
-                return sprintf('Beza dengan kutipan %+.1f%% melebihi %d%%: penjelasan wajib.', $diff, FwReceiptSampleData::diffPct());
+            $limit = FwReceiptSampleData::diffPct($data['tarikh_terima']);
+            if (abs($diff) > $limit) {
+                return sprintf('Beza dengan kutipan %s melebihi %d%%: penjelasan wajib.', fwPct($diff), $limit);
             }
         }
 
@@ -199,10 +208,31 @@ if (!function_exists('fwReceiptSave')) {
             'created_by_name' => userDisplayName(),
         ]);
 
+        // Offered again on the next receipt (see fwReceiptLast)
+        $_SESSION['fw_receipt_last'] = ['user' => currentUserId(), 'pusat_kompos' => $data['pusat_kompos'], 'diterima_oleh' => $data['diterima_oleh']];
+
         $matched = FwReceiptNewModel::collectedTo($data['pusat_kompos'], $data['tarikh_terima'], $data['kontraktor']);
         setFlash('success', "Penerimaan berjaya direkod dan dihantar untuk semakan. ID: {$refNo}"
             . ($matched['count'] > 0 ? '. Dipadankan dengan ' . $matched['count'] . ' kutipan (' . number_format($matched['kg'], 2) . ' kg).' : '.'));
         redirect(routeUrl('waste-food-receipt'), 303);
+    }
+}
+
+if (!function_exists('fwReceiptLast')) {
+    /**
+     * The centre and staff of this user's last receipt in this session, or [] when there is
+     * none, when a choice is no longer offered, or when the form was opened for another centre.
+     */
+    function fwReceiptLast(array $choices, string $centre): array
+    {
+        $last = $_SESSION['fw_receipt_last'] ?? null;
+        if (!is_array($last) || $last['user'] !== currentUserId()
+            || !isset($choices['centres'][$last['pusat_kompos']], $choices['staff'][$last['diterima_oleh']])
+            || ($centre !== '' && $centre !== $last['pusat_kompos'])) {
+            return [];
+        }
+
+        return ['pusat_kompos' => $last['pusat_kompos'], 'diterima_oleh' => $last['diterima_oleh']];
     }
 }
 
@@ -214,7 +244,7 @@ if (!function_exists('handleFwReceiptNew')) {
      */
     function handleFwReceiptNew(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $choices = [
             'centres'     => FwReceiptNewModel::centreOptions(),
@@ -232,6 +262,8 @@ if (!function_exists('handleFwReceiptNew')) {
         $old = $_SESSION['fw_receipt_old'] ?? [];
         unset($_SESSION['fw_receipt_old']);
 
+        $last = [];
+
         // Opened from "Kutipan belum diterima": fill in the centre, contractor and date
         if ($old === []) {
             $q = static fn (string $key, array $options): string =>
@@ -242,6 +274,8 @@ if (!function_exists('handleFwReceiptNew')) {
                 'kontraktor'    => $q('kontraktor', $choices['contractors']),
                 'tarikh_terima' => $date,
             ]);
+            $last = fwReceiptLast($choices, $old['pusat_kompos'] ?? '');
+            $old += $last;
         }
 
         return $choices + [
@@ -250,6 +284,7 @@ if (!function_exists('handleFwReceiptNew')) {
             'refData'    => FwReceiptNewModel::referenceData() + ['today' => date('Y-m-d')],
             'today'      => date('Y-m-d'),
             'old'        => is_array($old) ? $old : [],
+            'last'       => $last,
             'flash'      => pullFlash(),
         ];
     }

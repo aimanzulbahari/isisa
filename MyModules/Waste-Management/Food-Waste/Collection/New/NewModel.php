@@ -42,10 +42,15 @@ final class FwCollectionNewModel
         return $out;
     }
 
-    /** @return array<string,array{contractor:string,type:string,capacity_kg:int}> */
-    public static function vehicleOptions(): array
+    /**
+     * The vehicles offered in the forms: the active ones, plus $keep (the vehicle of a record being edited).
+     *
+     * @param string[] $keep
+     * @return array<string,array{contractor:string,type:string,capacity_kg:int}>
+     */
+    public static function vehicleOptions(array $keep = []): array
     {
-        return FwCollectionSampleData::VEHICLES;
+        return array_filter(FwCollectionSampleData::vehicles(), static fn (array $v, string $no): bool => $v['active'] || in_array($no, $keep, true), ARRAY_FILTER_USE_BOTH);
     }
 
     /** @return array<string,string> */
@@ -102,7 +107,21 @@ final class FwCollectionNewModel
             }
         }
 
-        return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay];
+        // Receipts already recorded: a new collection changes their difference. Not for an edit: its
+        // page already says which receipt it is compared with.
+        $receipts = [];
+        foreach ($except === '' ? FwReceiptSampleData::rows() : [] as $r) {
+            $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = [
+                'no'        => (string) $r['reference_no'],
+                'received'  => (float) $r['received_kg'],
+                'collected' => (float) $r['collected_kg'],
+                'verified'  => $r['status'] === 'VERIFIED',
+            ];
+        }
+
+        return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay,
+            'receipts' => $receipts, 'diffPct' => FwReferenceSampleData::periods('RECEIPT_DIFF_PCT'),
+            'deadlineDays' => FwReferenceSampleData::periods('COLLECTION_DEADLINE_DAYS')];
     }
 
     public static function previewReferenceNo(): string

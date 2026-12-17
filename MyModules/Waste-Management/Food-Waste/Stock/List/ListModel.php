@@ -12,6 +12,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/StockSampleData.php';
+require_once dirname(__DIR__, 2) . '/Request/RequestSampleData.php';   // compost already promised
 
 final class FwStockListModel
 {
@@ -27,15 +28,16 @@ final class FwStockListModel
         return FwPremiseSampleData::CENTRES;
     }
 
-    /** Movements that match the search and filters. */
-    private static function filtered(string $q, string $centre, string $type): array
+    /** Movements that match the search and filters. $from / $to compare the date (Y-m-d or ''). */
+    private static function filtered(string $q, string $centre, string $type, string $from, string $to): array
     {
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
             FwStockSampleData::rows(),
             static fn (array $r): bool =>
-                ($centre === '' || $r['centre'] === $centre)
+                fwInDates((string) $r['date'], $from, $to)
+                && ($centre === '' || $r['centre'] === $centre)
                 && ($type === '' || $r['type'] === $type)
                 && ($q === '' || str_contains(mb_strtolower(implode(' ', [
                     $r['reference_no'], $r['recipient'], $r['receipt_no'], $r['note'], $r['request_no'],
@@ -43,23 +45,24 @@ final class FwStockListModel
         ));
     }
 
-    public static function count(string $q, string $centre, string $type): int
+    public static function count(string $q, string $centre, string $type, string $from, string $to): int
     {
-        return count(self::filtered($q, $centre, $type));
+        return count(self::filtered($q, $centre, $type, $from, $to));
     }
 
     /**
-     * One page of movements, newest first, with the centre name.
+     * One page of movements, newest first, with the centre name and other sales with the same receipt.
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, string $centre, string $type, int $limit, int $offset): array
+    public static function search(string $q, string $centre, string $type, string $from, string $to, int $limit, int $offset): array
     {
-        $rows = self::filtered($q, $centre, $type);
+        $rows = self::filtered($q, $centre, $type, $from, $to);
         usort($rows, static fn (array $a, array $b): int => [$b['date'], $b['reference_no']] <=> [$a['date'], $a['reference_no']]);
 
         return array_map(static fn (array $r): array => $r + [
-            'centre_name' => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
+            'centre_name'  => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
+            'same_receipt' => FwStockSampleData::sameReceipt($r),
         ], array_slice($rows, $offset, $limit));
     }
 
@@ -67,13 +70,14 @@ final class FwStockListModel
      * Stock of every centre (SQL later: compost out per facility from fw_composting, plus and
      * minus fw_stock_movement per facility).
      *
-     * @return array<int,array{centre:string,centre_name:string,in:float,out:float,adjusted:float,balance:float,last:string}>
+     * @return array<int,array{centre:string,centre_name:string,in:float,out:float,adjusted:float,balance:float,last:string,promised:float}>
      */
     public static function byCentre(): array
     {
-        $out = [];
+        $out      = [];
+        $promised = FwRequestSampleData::promised();
         foreach (FwStockSampleData::balances() as $code => $s) {
-            $out[] = ['centre' => $code, 'centre_name' => FwPremiseSampleData::CENTRES[$code] ?? '-'] + $s;
+            $out[] = ['centre' => $code, 'centre_name' => FwPremiseSampleData::CENTRES[$code] ?? '-', 'promised' => $promised[$code]] + $s;
         }
 
         return $out;

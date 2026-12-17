@@ -27,6 +27,7 @@ $view = handleFwReference();
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -45,7 +46,7 @@ $view = handleFwReference();
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span class="me-auto">Perubahan di halaman ini disimpan dalam sesi sahaja dan hilang apabila log keluar. Nilai asal ialah cadangan sehingga JKAKS menetapkannya.</span>
                     <?php if ($view['log'] !== []): ?>
-                        <form method="post" action="<?= e($view['self']) ?>" class="flex-shrink-0">
+                        <form method="post" action="<?= e($view['self']) ?>" class="flex-sm-shrink-0">
                             <?= csrfField() ?>
                             <input type="hidden" name="tindakan" value="RESET">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">Buang semua perubahan</button>
@@ -60,7 +61,7 @@ $view = handleFwReference();
                             <?= csrfField() ?>
                             <input type="hidden" name="tindakan" value="SETTINGS">
                             <h3 class="h6 fw-semibold mb-1">Had Semakan</h3>
-                            <p class="text-muted small mb-3">Nilai yang digunakan oleh semakan borang dan tanda dalam senarai. Perubahan berkuat kuasa serta-merta.</p>
+                            <p class="text-muted small mb-3">Nilai yang digunakan oleh semakan borang dan tanda dalam senarai. Had baharu digunakan untuk rekod bertarikh hari ini dan seterusnya. Rekod dan laporan lama kekal dengan had lama.</p>
 
                             <div class="form-isisa">
                                 <div class="row g-3 mb-3">
@@ -91,7 +92,7 @@ $view = handleFwReference();
 
                     <!-- Sejarah perubahan (jadual audits kelak) -->
                     <div class="col-12 col-lg-4">
-                        <aside class="isisa-card p-3 p-md-4 animate-in delay-2 h-100" aria-labelledby="refLogTitle">
+                        <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="refLogTitle">
                             <h3 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h3>
                             <p class="text-muted small mb-3">Siapa mengubah apa dan bila.</p>
                             <?php if ($view['log'] === []): ?>
@@ -100,8 +101,8 @@ $view = handleFwReference();
                                 <ol class="list-unstyled small mb-0 d-flex flex-column gap-3">
                                     <?php foreach (array_slice($view['log'], 0, 15) as $entry): ?>
                                         <li>
-                                            <div class="text-muted"><?= e(date('d M Y, H:i', strtotime($entry['at']) ?: time())) ?> · <?= e($entry['user_name']) ?></div>
-                                            <div><span class="fw-semibold"><?= e($entry['list'] === 'settings' ? 'Had Semakan' : FwReferenceSampleData::LISTS[$entry['list']][0]) ?>:</span> <?= e($entry['what']) ?></div>
+                                            <div class="text-muted"><?= e(fwDate('d M Y, H:i', $entry['at'])) ?> · <?= e($entry['user_name']) ?></div>
+                                            <div><span class="fw-semibold"><?= e(FwReferenceSampleData::title($entry['list'])) ?>:</span> <?= e($entry['what']) ?></div>
                                             <?php if (($entry['note'] ?? '') !== ''): ?><div class="text-muted fst-italic">"<?= e($entry['note']) ?>"</div><?php endif; ?>
                                         </li>
                                     <?php endforeach; ?>
@@ -115,10 +116,10 @@ $view = handleFwReference();
                         <div class="col-12">
                             <section class="isisa-card p-3 p-md-4 animate-in delay-<?= min($delay++, 6) ?> h-100" id="<?= e($listId) ?>" aria-labelledby="<?= e($listId) ?>Title">
                                 <h3 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($list['title']) ?></h3>
-                                <p class="text-muted small mb-3">Pilihan dalam <?= e($list['usedIn']) ?>. Item tidak dipadam: item yang dimatikan tidak lagi ditawarkan, tetapi rekod lama kekal.</p>
+                                <p class="text-muted small mb-3">Pilihan dalam <?= e($list['usedIn']) ?>. Item tidak dipadam: item yang dimatikan tidak lagi ditawarkan, tetapi rekod lama kekal.<?= $list['advice'] !== '' ? ' ' . e($list['advice']) : '' ?></p>
 
-                                <div class="table-responsive">
-                                    <table class="table table-isisa align-middle mb-3">
+                                <div class="table-responsive form-isisa">
+                                    <table class="table table-isisa table-stack fw-table fw-list align-middle mb-3">
                                         <thead>
                                             <tr>
                                                 <th scope="col">Nama</th>
@@ -130,22 +131,22 @@ $view = handleFwReference();
                                         <tbody>
                                             <?php foreach ($list['items'] as $code => $item): $formId = 'ref-' . $key . '-' . $code; ?>
                                                 <tr>
-                                                    <td>
+                                                    <td class="fw-title">
                                                         <input type="text" class="form-control form-control-sm" style="min-width: 10rem;" form="<?= e($formId) ?>" name="nama" value="<?= e($item['label']) ?>" minlength="2" maxlength="<?= FW_REFERENCE_LABEL_MAX ?>" required aria-label="Nama bagi <?= e($item['label']) ?>">
                                                     </td>
-                                                    <td class="text-end tabular-nums"><?= (int) ($list['uses'][$code] ?? 0) ?></td>
-                                                    <td>
-                                                        <span class="badge-status badge-status-<?= $item['active'] ? 'success' : 'neutral' ?>"><?= $item['active'] ? 'Aktif' : 'Dimatikan' ?></span>
+                                                    <td class="text-end tabular-nums" data-label="Rekod"><?= (int) ($list['uses'][$code] ?? 0) ?></td>
+                                                    <td data-label="Status">
+                                                        <span class="badge-status badge-status-<?= $item['active'] ? 'success' : 'neutral' ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= $item['active'] ? 'Aktif' : 'Dimatikan' ?></span>
                                                         <?php if ($item['added']): ?><span class="d-block small text-muted">ditambah</span><?php endif; ?>
                                                     </td>
-                                                    <td class="text-end">
+                                                    <td class="text-end fw-full" data-label="Tindakan">
                                                         <div class="d-inline-flex gap-1">
                                                             <form id="<?= e($formId) ?>" method="post" action="<?= e($view['self']) ?>">
                                                                 <?= csrfField() ?>
                                                                 <input type="hidden" name="tindakan" value="RENAME">
                                                                 <input type="hidden" name="senarai" value="<?= e($key) ?>">
                                                                 <input type="hidden" name="kod" value="<?= e($code) ?>">
-                                                                <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="Simpan nama" aria-label="Simpan nama <?= e($item['label']) ?>"><i class="bi bi-check2" aria-hidden="true"></i><span class="d-none d-md-inline">Simpan</span></button>
+                                                                <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="Simpan nama" aria-label="Simpan nama <?= e($item['label']) ?>"><i class="bi bi-check2" aria-hidden="true"></i><span>Simpan</span></button>
                                                             </form>
                                                             <?php if ($code !== 'OTHERS'): ?>
                                                                 <form method="post" action="<?= e($view['self']) ?>">
@@ -154,7 +155,7 @@ $view = handleFwReference();
                                                                     <input type="hidden" name="senarai" value="<?= e($key) ?>">
                                                                     <input type="hidden" name="kod" value="<?= e($code) ?>">
                                                                     <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="<?= $item['active'] ? 'Matikan' : 'Hidupkan' ?>" aria-label="<?= $item['active'] ? 'Matikan' : 'Hidupkan' ?> <?= e($item['label']) ?>">
-                                                                        <i class="bi <?= $item['active'] ? 'bi-eye-slash' : 'bi-eye' ?>" aria-hidden="true"></i><span class="d-none d-md-inline"><?= $item['active'] ? 'Matikan' : 'Hidupkan' ?></span>
+                                                                        <i class="bi <?= $item['active'] ? 'bi-eye-slash' : 'bi-eye' ?>" aria-hidden="true"></i><span><?= $item['active'] ? 'Matikan' : 'Hidupkan' ?></span>
                                                                     </button>
                                                                 </form>
                                                             <?php endif; ?>
@@ -166,13 +167,129 @@ $view = handleFwReference();
                                     </table>
                                 </div>
 
-                                <form method="post" action="<?= e($view['self']) ?>" class="d-flex flex-column flex-sm-row gap-2">
+                                <form method="post" action="<?= e($view['self']) ?>" class="form-isisa d-flex flex-column flex-sm-row gap-2">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="tindakan" value="ADD">
                                     <input type="hidden" name="senarai" value="<?= e($key) ?>">
                                     <label for="<?= e($listId) ?>New" class="visually-hidden">Nama item baharu bagi <?= e($list['title']) ?></label>
                                     <input type="text" class="form-control" id="<?= e($listId) ?>New" name="nama" value="<?= e($list['newLabel']) ?>" minlength="2" maxlength="<?= FW_REFERENCE_LABEL_MAX ?>" required placeholder="Item baharu">
                                     <button type="submit" class="btn btn-primary toolbar-ctl flex-shrink-0"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah</span></button>
+                                </form>
+                            </section>
+                        </div>
+                    <?php endforeach; ?>
+
+                    <!-- Kenderaan dan mesin (jadual vehicle dan fw_compost_machine kelak): ada maklumat selain nama -->
+                    <?php foreach ($view['records'] as $kind => $rec): $listId = 'senarai-' . $kind; $isVehicle = $kind === 'vehicle'; $add = $rec['old']; ?>
+                        <div class="col-12">
+                            <section class="isisa-card p-3 p-md-4 animate-in delay-<?= min($delay++, 6) ?>" id="<?= e($listId) ?>" aria-labelledby="<?= e($listId) ?>Title">
+                                <h3 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($rec['title']) ?></h3>
+                                <p class="text-muted small mb-3">Pilihan dalam <?= e($rec['usedIn']) ?>. <?= e($rec['advice']) ?></p>
+
+                                <div class="table-responsive form-isisa">
+                                    <table class="table table-isisa table-stack fw-table fw-list align-middle mb-3">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col"><?= $isVehicle ? 'No. Pendaftaran' : 'Mesin' ?></th>
+                                                <th scope="col"><?= $isVehicle ? 'Kontraktor' : 'Pusat Kompos' ?></th>
+                                                <?php if ($isVehicle): ?>
+                                                    <th scope="col">Jenis</th>
+                                                    <th scope="col" style="width: 110px;">Kapasiti (kg)</th>
+                                                <?php endif; ?>
+                                                <th scope="col" class="text-end" style="width: 70px;">Rekod</th>
+                                                <th scope="col" style="width: 100px;">Status</th>
+                                                <th scope="col" class="text-end">Tindakan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($rec['items'] as $code => $item): $formId = 'ref-' . $kind . '-' . preg_replace('/[^A-Za-z0-9]/', '', (string) $code); ?>
+                                                <tr>
+                                                    <td class="fw-title tabular-nums"><?= e((string) $code) ?></td>
+                                                    <td data-label="<?= $isVehicle ? 'Kontraktor' : 'Pusat Kompos' ?>"><?= e($isVehicle ? ($view['contractors'][$item['contractor']] ?? $item['contractor']) : ($view['centres'][$item['centre']] ?? $item['centre'])) ?></td>
+                                                    <?php if ($isVehicle): ?>
+                                                        <td data-label="Jenis">
+                                                            <input type="text" class="form-control form-control-sm" style="min-width: 6.5rem;" form="<?= e($formId) ?>" name="jenis" value="<?= e((string) $item['type']) ?>" minlength="2" maxlength="50" required aria-label="Jenis kenderaan <?= e((string) $code) ?>">
+                                                        </td>
+                                                        <td data-label="Kapasiti (kg)">
+                                                            <input type="number" class="form-control form-control-sm tabular-nums" form="<?= e($formId) ?>" name="kapasiti" value="<?= (int) $item['capacity_kg'] ?>" min="<?= $view['capacity'][0] ?>" max="<?= $view['capacity'][1] ?>" step="1" inputmode="numeric" required aria-label="Kapasiti <?= e((string) $code) ?> dalam kg">
+                                                        </td>
+                                                    <?php endif; ?>
+                                                    <td class="text-end tabular-nums" data-label="Rekod"><?= (int) ($rec['uses'][$code] ?? 0) ?></td>
+                                                    <td data-label="Status">
+                                                        <span class="badge-status badge-status-<?= $item['active'] ? 'success' : 'neutral' ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= $item['active'] ? 'Aktif' : 'Dimatikan' ?></span>
+                                                        <?php if ($item['added']): ?><span class="d-block small text-muted">ditambah</span><?php endif; ?>
+                                                    </td>
+                                                    <td class="text-end fw-full" data-label="Tindakan">
+                                                        <div class="d-inline-flex gap-1">
+                                                            <?php if ($isVehicle): ?>
+                                                                <form id="<?= e($formId) ?>" method="post" action="<?= e($view['self']) ?>">
+                                                                    <?= csrfField() ?>
+                                                                    <input type="hidden" name="tindakan" value="EDIT_RECORD">
+                                                                    <input type="hidden" name="jenis_rekod" value="<?= e($kind) ?>">
+                                                                    <input type="hidden" name="kod" value="<?= e((string) $code) ?>">
+                                                                    <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="Simpan" aria-label="Simpan <?= e((string) $code) ?>"><i class="bi bi-check2" aria-hidden="true"></i><span>Simpan</span></button>
+                                                                </form>
+                                                            <?php endif; ?>
+                                                            <form method="post" action="<?= e($view['self']) ?>">
+                                                                <?= csrfField() ?>
+                                                                <input type="hidden" name="tindakan" value="TOGGLE_RECORD">
+                                                                <input type="hidden" name="jenis_rekod" value="<?= e($kind) ?>">
+                                                                <input type="hidden" name="kod" value="<?= e((string) $code) ?>">
+                                                                <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="<?= $item['active'] ? 'Matikan' : 'Hidupkan' ?>" aria-label="<?= $item['active'] ? 'Matikan' : 'Hidupkan' ?> <?= e((string) $code) ?>">
+                                                                    <i class="bi <?= $item['active'] ? 'bi-eye-slash' : 'bi-eye' ?>" aria-hidden="true"></i><span><?= $item['active'] ? 'Matikan' : 'Hidupkan' ?></span>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <form method="post" action="<?= e($view['self']) ?>" class="form-isisa row g-2 align-items-end">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="tindakan" value="ADD_RECORD">
+                                    <input type="hidden" name="jenis_rekod" value="<?= e($kind) ?>">
+                                    <div class="col-12 col-sm-6 <?= $isVehicle ? 'col-lg-3' : 'col-lg-4' ?>">
+                                        <label for="<?= e($listId) ?>Code" class="form-label"><?= $isVehicle ? 'No. Pendaftaran' : 'Kod Mesin' ?></label>
+                                        <input type="text" class="form-control" id="<?= e($listId) ?>Code" name="kod" value="<?= e((string) ($add['kod'] ?? '')) ?>" maxlength="12" required placeholder="<?= $isVehicle ? 'Contoh: BPK 4821' : 'Contoh: M11' ?>" autocapitalize="characters">
+                                    </div>
+                                    <?php if ($isVehicle): ?>
+                                        <div class="col-12 col-sm-6 col-lg-3">
+                                            <label for="<?= e($listId) ?>Owner" class="form-label">Kontraktor</label>
+                                            <select class="form-select" id="<?= e($listId) ?>Owner" name="pemilik" required>
+                                                <option value="">Pilih kontraktor</option>
+                                                <?php foreach ($view['contractors'] as $c => $label): ?>
+                                                    <option value="<?= e($c) ?>" <?= ($add['pemilik'] ?? '') === $c ? 'selected' : '' ?>><?= e($label) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-lg-2">
+                                            <label for="<?= e($listId) ?>Type" class="form-label">Jenis</label>
+                                            <input type="text" class="form-control" id="<?= e($listId) ?>Type" name="jenis" value="<?= e((string) ($add['jenis'] ?? '')) ?>" minlength="2" maxlength="50" required placeholder="Contoh: Lori tong">
+                                        </div>
+                                        <div class="col-12 col-sm-6 col-lg-2">
+                                            <label for="<?= e($listId) ?>Capacity" class="form-label">Kapasiti</label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control" id="<?= e($listId) ?>Capacity" name="kapasiti" value="<?= e((string) ($add['kapasiti'] ?? '')) ?>" min="<?= $view['capacity'][0] ?>" max="<?= $view['capacity'][1] ?>" step="1" inputmode="numeric" required>
+                                                <span class="input-group-text">kg</span>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <div class="col-12 col-sm-6 col-lg-5">
+                                            <label for="<?= e($listId) ?>Centre" class="form-label">Pusat Kompos</label>
+                                            <select class="form-select" id="<?= e($listId) ?>Centre" name="pusat" required>
+                                                <option value="">Pilih pusat kompos</option>
+                                                <?php foreach ($view['centres'] as $c => $label): ?>
+                                                    <option value="<?= e($c) ?>" <?= ($add['pusat'] ?? '') === $c ? 'selected' : '' ?>><?= e($label) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="col-12 <?= $isVehicle ? 'col-lg-2' : 'col-lg-3' ?>">
+                                        <button type="submit" class="btn btn-primary toolbar-ctl w-100 justify-content-center"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah</span></button>
+                                    </div>
                                 </form>
                             </section>
                         </div>
