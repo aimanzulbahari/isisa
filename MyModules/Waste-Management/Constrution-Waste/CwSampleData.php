@@ -13,10 +13,16 @@ declare(strict_types=1);
  * January to September are treated as imported and locked. October is waiting for PPKP. Every
  * month after October up to last month has no report yet.
  *
+ * From November 2026 a month's figures come from McSynergy's trip file (CwTripFile.php): the record
+ * keeps the file's name and size in 'trip_file', and its trips are kept apart (trips(), saveTrips()).
+ *
  * TEMPORARY: what users do is kept in the session ($_SESSION['cw_report']) on top of the seed.
  * WHEN THE TABLES ARE READY: one row per month in a table such as cw_monthly_report (month,
  * step, status, submitted_at, attachment, explanation, ...), with cw_report_figure (type or
- * source, tonnes, trips, original value), cw_report_material, cw_observation and cw_report_log.
+ * source, tonnes, trips, original value), cw_report_material, cw_report_summary and cw_report_log.
+ *
+ * PPKP's summary for the committee (see CwSummary.php) is in 'summary'. September has a made-up one,
+ * so the committee report has one to show.
  */
 
 final class CwSampleData
@@ -24,7 +30,7 @@ final class CwSampleData
     public const FACILITY = 'MRF Sisa Binaan, Pusat Ekonomi Kitaran Seksyen U1';
     public const OPERATOR = 'McSynergy';
 
-    /** The report is due within this many days after the month ends (the flow chart's "7 hari"; to confirm). */
+    /** The report is due within this many days after the month ends: on or before the 7th (JKAKS, 17 Dec 2026). */
     public const DAYS_TO_SUBMIT = 7;
 
     /** Waste types (committee paper section J). */
@@ -75,8 +81,17 @@ final class CwSampleData
     /** Made-up breakdown of what left the MRF, 45 t more than was received that month. */
     private const MATERIAL_EXAMPLE = ['2026-08', ['BATU' => 780.00, 'BESI' => 18.00, 'PLASTIK' => 6.00, 'KOTAK' => 9.00, 'KAYU' => 62.00, 'LUPUS' => 140.00]];
 
+    /** Made-up PPKP summary for September (figures from SEED). */
+    private const SUMMARY_EXAMPLE = ['2026-09', [
+        'text'    => 'Pada bulan September 2026, MRF menerima 1,040.00 tan sisa binaan daripada 490 trip, naik 7.2% berbanding Ogos 2026 (970.00 tan). Sisa P&P 655.00 tan (63%), sisa industri 325.00 tan (31%) dan sisa kayu 60.00 tan (6%). Lebih separuh berat (580.00 tan, 56%) datang dari luar Shah Alam. (Rumusan contoh, angka rekaan.)',
+        'issues'  => 'Sisa dari luar Shah Alam kekal melebihi separuh berat diterima. (Contoh.)',
+        'actions' => 'McSynergy diminta menyatakan kawasan asal bagi setiap trip mulai Oktober 2026. (Contoh.)',
+        'by'      => 'PPKP', 'at' => '2026-10-09 15:20', 'edits' => 0,
+    ]];
+
     private const FIRST_MONTH = '2026-01';
     private const KEY = 'cw_report';
+    private const TRIPS_KEY = 'cw_trip';   // month => the trips of its uploaded trip file
 
     /** Every month from January 2026 to last month, oldest first. @return array<string,array<string,mixed>> */
     public static function all(): array
@@ -107,7 +122,26 @@ final class CwSampleData
 
     public static function reset(): void
     {
-        unset($_SESSION[self::KEY]);
+        unset($_SESSION[self::KEY], $_SESSION[self::TRIPS_KEY], $_SESSION['cw_reference']);   // cw_reference: Senarai Rujukan changes (CwReference)
+    }
+
+    /**
+     * The trips of a month's uploaded trip file (see CwTrips.php), or [] when none was uploaded.
+     * WHEN THE TABLES ARE READY: the rows of cw_trip for that month.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function trips(string $ym): array
+    {
+        $saved = $_SESSION[self::TRIPS_KEY][$ym] ?? [];
+
+        return is_array($saved) ? $saved : [];
+    }
+
+    /** Keep the trips of a month's trip file (replaces the earlier ones). */
+    public static function saveTrips(string $ym, array $trips): void
+    {
+        $_SESSION[self::TRIPS_KEY][$ym] = array_values($trips);
     }
 
     public static function nextMonth(string $ym): string
@@ -121,7 +155,7 @@ final class CwSampleData
         $blank = [
             'month' => $ym, 'step' => 0, 'draft' => false, 'returned' => false, 'note' => '', 'verified' => false, 'imported' => false, 'amended' => false,
             'trips' => null, 'types' => null, 'sources' => null, 'original' => null, 'materials' => null, 'materials_example' => false,
-            'submitted_at' => null, 'attachment' => null, 'explanation' => '', 'observations' => [], 'recon' => null, 'log' => [], 'version' => 'seed',
+            'submitted_at' => null, 'attachment' => null, 'trip_file' => null, 'corrections' => [], 'explanation' => '', 'summary' => null, 'recon' => null, 'log' => [], 'version' => 'seed',
         ];
         if (!isset(self::SEED[$ym])) {
             return $blank;
@@ -140,8 +174,10 @@ final class CwSampleData
         } else {
             $rec['submitted_at'] = '2026-11-05 10:14';
             $rec['attachment']   = ['name' => 'Laporan MRF McSynergy Okt 2026.pdf', 'size' => 2_450_000];
-            $rec['observations'] = [['date' => '2026-10-14', 'trips' => 31, 'note' => 'Cerapan di pintu masuk MRF, 9:00 pagi hingga 12:00 tengah hari (contoh)', 'files' => 'IMG-20261014-WA0012.jpg', 'by' => 'PPKP', 'at' => '2026-10-14 12:30']];
             $rec['log'] = [['what' => 'Laporan dihantar', 'who' => self::OPERATOR, 'at' => '2026-11-05 10:14']];
+        }
+        if ($ym === self::SUMMARY_EXAMPLE[0]) {
+            $rec['summary'] = self::SUMMARY_EXAMPLE[1];
         }
         if (self::MATERIAL_EXAMPLE[0] === $ym) {
             $rec['materials']         = self::MATERIAL_EXAMPLE[1];

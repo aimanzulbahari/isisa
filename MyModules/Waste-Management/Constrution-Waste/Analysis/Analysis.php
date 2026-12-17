@@ -16,7 +16,7 @@ $view = handleCwAnalysis();
 $c    = $view['choices'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -126,6 +126,38 @@ $c    = $view['choices'];
                             </div>
                             <?php endif; ?>
                         </div>
+
+                        <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anAreaTitle">
+                            <h3 class="h6 fw-semibold mb-1" id="anAreaTitle">Mengikut Kawasan</h3>
+                            <p class="text-muted small mb-3">Daripada fail trip <?= e(CwSampleData::OPERATOR) ?>, jadi hanya bagi bulan yang dihantar dengan fail trip.</p>
+                            <?php if ($view['areaMonths'] === []): ?>
+                                <p class="small text-muted mb-0">Tiada bulan dengan fail trip dalam tempoh ini.</p>
+                            <?php else: ?>
+                                <div class="table-responsive">
+                                    <table class="table table-isisa align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Bulan</th>
+                                                <?php foreach (CwReference::areas() as [$name]): ?><th scope="col" class="text-end"><?= e($name) ?> (tan)</th><?php endforeach; ?>
+                                                <th scope="col" class="text-end">Tidak Dinyatakan (%)</th>
+                                                <th scope="col" class="text-end">Trip Panel MBSA</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="tabular-nums">
+                                            <?php foreach ($view['areaMonths'] as $m): $td = $m['areas']['TD']['kg'] ?? 0; $over = $td / max(1, $m['kg']) * 100 > CwReference::limit('UNSTATED_PCT'); ?>
+                                                <tr>
+                                                    <th scope="row" class="fw-normal"><a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $m['r']['month'], 'tab' => 'kawasan'])) ?>"><?= e(cwMonthName($m['r']['month'])) ?></a></th>
+                                                    <?php foreach (array_keys(CwReference::areas()) as $code): ?><td class="text-end"><?= e(cwTonnes(($m['areas'][$code]['kg'] ?? 0) / 1000)) ?></td><?php endforeach; ?>
+                                                    <td class="text-end<?= $over ? ' text-warning-emphasis fw-semibold' : '' ?>"><?= e(cwPercent((float) $td, (float) $m['kg'])) ?></td>
+                                                    <td class="text-end"><?= e(cwInt($m['panelTrips'])) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p class="small text-muted mt-2 mb-0">Shah Alam termasuk panel MBSA dan bukan panel. Peratus tidak dinyatakan melebihi <?= CwReference::limit('UNSTATED_PCT') ?>% ditandakan.</p>
+                            <?php endif; ?>
+                        </section>
 
                         <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anTrendTitle">
                             <h3 class="h6 fw-semibold mb-3" id="anTrendTitle">Perubahan Bulan ke Bulan</h3>

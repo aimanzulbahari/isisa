@@ -6,11 +6,44 @@ declare(strict_types=1);
  * Used by the month page, Ringkasan, Laporan Jawatankuasa and its PDF, so all show the same thing.
  */
 
-require_once dirname(__DIR__) . '/CwAnalysis.php';
+require_once dirname(__DIR__) . '/CwSummary.php';
 
 const CW_BREAKDOWN_HEAD = ['types' => 'Jenis sisa', 'sources' => 'Sumber sisa'];
 
 if (!function_exists('cwMonthTable')) {
+    /** Weight by area from the trip file (see cwTripAreasOf), biggest first. Unstated area last. */
+    function cwAreaTable(array $areas): string
+    {
+        $rows = $areas['areas'];
+        usort($rows, static fn (array $a, array $b): int => [$a['code'] === 'TD', -$a['kg']] <=> [$b['code'] === 'TD', -$b['kg']]);
+        $html  = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Kawasan</th>'
+            . '<th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th></tr></thead><tbody class="tabular-nums">';
+        $trips = 0;
+        foreach ($rows as $a) {
+            $trips += $a['trips'];
+            $html  .= '<tr><th scope="row" class="fw-normal">' . e($a['name']) . ($a['inside'] ? ' (panel dan bukan panel)' : '') . '</th><td class="text-end">' . e(cwInt($a['trips'])) . '</td>'
+                . '<td class="text-end">' . e(cwTonnes($a['kg'] / 1000)) . '</td><td class="text-end">' . cwPercent((float) $a['kg'], (float) $areas['kg']) . '</td></tr>';
+        }
+
+        return $html . '</tbody><tfoot><tr class="fw-semibold tabular-nums"><td>Jumlah</td><td class="text-end">' . e(cwInt($trips)) . '</td><td class="text-end">' . e(cwTonnes($areas['kg'] / 1000)) . '</td><td></td></tr></tfoot></table></div>';
+    }
+
+    /** PPKP's summary (see CwSummary.php): main points, then issues and proposed actions when written. */
+    function cwSummaryHtml(array $s, string $headTag = 'h4', string $headClass = 'small fw-semibold mb-1', string $textClass = 'small mb-3'): string
+    {
+        $html = '';
+        foreach (['text' => 'Perkara Utama', 'issues' => 'Isu dan Pemerhatian', 'actions' => 'Cadangan Tindakan'] as $key => $label) {
+            if (($s[$key] ?? '') === '') {
+                continue;
+            }
+            $html .= '<' . $headTag . ' class="' . e($headClass) . '">' . e($label) . '</' . $headTag . '>'
+                . '<p class="' . e($textClass) . '">' . nl2br(e($s[$key])) . '</p>';
+        }
+
+        return $html;
+    }
+
+
     /**
      * One month by type or source: trips, tonnes, share and the year so far.
      * When a figure was corrected, McSynergy's original is shown under the name.

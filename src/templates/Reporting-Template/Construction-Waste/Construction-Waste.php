@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Templat PDF (A4) bagi Laporan Jawatankuasa Sisa Binaan: bahagian J (jenis sisa) dan K (sumber sisa).
+ * Templat PDF (A4) bagi Laporan Jawatankuasa Sisa Binaan: bahagian J (jenis sisa), K (sumber sisa,
+ * dengan pecahan kawasan jika ada fail trip) dan L (rumusan PPKP).
  *
  * Diisi oleh MyModules/Waste-Management/Constrution-Waste/Committee/CommitteeController.php (cwCommitteePdf).
  * Pemboleh ubah: $report (see cwCommitteeReport), $logo.
@@ -13,7 +14,7 @@ declare(strict_types=1);
  */
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -159,6 +160,16 @@ declare(strict_types=1);
             page-break-before: always;
         }
 
+        .summary h4 {
+            margin: 8px 0 2px;
+            font-size: 9pt;
+        }
+
+        .summary p {
+            margin: 0 0 6px;
+            text-align: justify;
+        }
+
         .note {
             margin: 4px 0 0;
             font-size: 8pt;
@@ -223,6 +234,9 @@ declare(strict_types=1);
     <?php if ($report['open'] !== []): ?>
         <div class="sample">DRAF. Belum dikunci: <?= e(implode(', ', $report['open'])) ?>.</div>
     <?php endif; ?>
+    <?php if ($report['noSummary']): ?>
+        <div class="sample">DRAF. Rumusan PPKP belum ditulis.</div>
+    <?php endif; ?>
 
     <table class="meta">
         <tr>
@@ -249,8 +263,23 @@ declare(strict_types=1);
             <?php if ($report['open'] !== []): ?>
                 <div class="note">* Belum dikunci; angka mungkin berubah.</div>
             <?php endif; ?>
+            <?php if ($s['key'] === 'sources' && $report['areas'] !== null): ?>
+                <div class="sub-title">Mengikut Kawasan, <?= e($report['name']) ?> (daripada fail trip)</div>
+                <?= cwAreaTable($report['areas']) ?>
+            <?php endif; ?>
         </div>
     <?php endforeach; ?>
+
+    <!-- ==================== L. RUMUSAN PPKP ==================== -->
+    <div class="section-title" style="margin-top: 14px;">L. Rumusan PPKP bagi bulan <?= e($report['name']) ?></div>
+    <div class="summary">
+        <?php if ($report['summary'] !== null): ?>
+            <?= cwSummaryHtml($report['summary'], 'h4', '', '') ?>
+            <div class="note"><?= e(cwSummaryByline($report['summary'])) ?></div>
+        <?php else: ?>
+            <p><?= $report['noSummary'] ? 'Belum ditulis.' : 'Tiada rumusan dalam rekod yang diimport.' ?></p>
+        <?php endif; ?>
+    </div>
     <?php if ($report['amended'] !== []): ?>
         <div class="note">Angka asal telah dipinda: <?= e(implode(', ', $report['amended'])) ?>.</div>
     <?php endif; ?>

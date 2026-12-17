@@ -162,6 +162,7 @@
                     <li><a href="<?= e(routeUrl('waste-construction-committee')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-committee' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-committee' ? ' aria-current="' . ($activeRoute === 'waste-construction-committee' ? 'page' : 'true') . '"' : '' ?>>Laporan Jawatankuasa</a></li>
                     <li><a href="<?= e(routeUrl('waste-construction-analysis')) ?>" class="submenu-link<?= $constructionArea === 'waste-construction-analysis' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-analysis' ? ' aria-current="' . ($activeRoute === 'waste-construction-analysis' ? 'page' : 'true') . '"' : '' ?>>Analisis</a></li>
                     <li aria-hidden="true"><hr class="my-2 me-3 opacity-25"></li>
+                    <li><a href="<?= e(routeUrl('waste-construction-reference')) ?>" class="submenu-link small<?= $constructionArea === 'waste-construction-reference' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-reference' ? ' aria-current="' . ($activeRoute === 'waste-construction-reference' ? 'page' : 'true') . '"' : '' ?>>Senarai Rujukan</a></li>
                     <li><a href="<?= e(routeUrl('waste-construction-help')) ?>" class="submenu-link small<?= $constructionArea === 'waste-construction-help' ? ' active' : '' ?>" <?= $constructionArea === 'waste-construction-help' ? ' aria-current="' . ($activeRoute === 'waste-construction-help' ? 'page' : 'true') . '"' : '' ?>>Bantuan</a></li>
                 </ul>
             </div>

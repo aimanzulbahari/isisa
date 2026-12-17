@@ -5,8 +5,8 @@ declare(strict_types=1);
  * OverviewController: the logic of "Ringkasan" (Overview.php), the first page of Sisa Binaan.
  *
  * Shows the two latest monthly reports with their status, what the user has to do now, the
- * number of things to follow up, the figures of one month (choice in the URL: bulan) and the
- * year's chart.
+ * number of things to follow up, the figures of one month (choice in the URL: bulan), its weight
+ * by area when it has a trip file, PPKP's summary for the committee, and the year's chart.
  */
 
 require_once dirname(__DIR__) . '/Shared/Figures.php';
@@ -56,6 +56,8 @@ if (!function_exists('handleCwOverview')) {
                 ['bi-bricks', cwTonnes((float) $r['types']['PNP'][0]), 'Tan sisa P&P', $share($r['types']['PNP'], $types)],
                 ['bi-tree', cwTonnes((float) $r['types']['KAYU'][0]), 'Tan sisa kayu', $share($r['types']['KAYU'], $types)],
             ],
+            'areas'   => cwTripAreasOf($r),
+            'summary' => cwSummaryOf($r),
             'chart'   => cwChartData($all, $year, 'types'),
             'flash'   => pullFlash(),
         ];

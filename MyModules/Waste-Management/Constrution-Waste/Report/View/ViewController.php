@@ -5,23 +5,38 @@ declare(strict_types=1);
  * ViewController: the logic of "Rekod Bulanan" (View.php), one month's MRF report.
  *
  * Shows the six steps, the checks made when the report was sent, the reconciliation, the figures
- * by waste type and by source (month and year so far), what left the MRF, PPKP's observations
+ * by waste type and by source (month and year so far), what left the MRF, PPKP's summary for the
+ * committee (CwSummary.php)
  * and the record's history. The next step is a POST (tindakan), checked here again:
  *
  *   step 1 PPKP        TERIMA (accept) | KEMBALI (return to McSynergy, note required)
- *   step 2 PPKP        CERAPAN (add an observation) | REKOD (record it; goes to PPKP Kanan)
+ *   step 2 PPKP        RUMUSAN (write the summary) | REKOD (record it, summary required; goes to PPKP Kanan)
+ *   step 3 PPKP Kanan  RUMUSAN (edit the summary)
  *   step 3 PPKP Kanan  SEMAK (checked) | BETUL (correct figures, reason required) | KEMBALI
+ *   steps 1 to 3       BETUL_TRIP (correct or remove one trip of a month with a trip file, reason
+ *                      required; old values kept, figures worked out again) by whoever's turn it is
  *   step 4 PPKP Kanan  REKON (run the reconciliation)
  *   step 5 PPKP Kanan  SAH (verify; each failed check needs an explanation) | KUNCI (lock)
  *   step 6 Pentadbir   BUKA (reopen to step 3, reason required)
  *
  * A form opened before somebody else changed the record is refused (versi).
+ *
+ * A month with a trip file also has tabs (?tab=): Ringkasan, Senarai Trip, Harian, Panel, Kawasan.
  */
 
 require_once dirname(__DIR__, 2) . '/Shared/Figures.php';
+require_once dirname(__DIR__, 2) . '/CwTripFile.php';
+require_once dirname(__DIR__, 2) . '/CwSummary.php';
 
 const CW_REASON_MIN = 5;
-const CW_OBS_FILE_MAX = 5 * 1024 * 1024;
+const CW_TRIPS_PER_PAGE = 50;
+const CW_VIEW_TABS = [
+    'ringkasan' => ['Ringkasan', 'bi-clipboard-data'],
+    'trip'      => ['Senarai Trip', 'bi-truck'],
+    'harian'    => ['Harian', 'bi-calendar3'],
+    'panel'     => ['Panel', 'bi-people'],
+    'kawasan'   => ['Kawasan', 'bi-geo-alt'],
+];
 
 if (!function_exists('cwViewNote')) {
     /** A required note of CW_REASON_MIN to CW_NOTE_MAX characters, or null with a flash message. */
@@ -38,48 +53,39 @@ if (!function_exists('cwViewNote')) {
         return $note;
     }
 
-    /** Add an observation (step 2). @return string|null error */
-    function cwViewObservation(array &$r, array $actor): ?string
+    /**
+     * Save PPKP's summary for the committee (step 2 by PPKP, step 3 by PPKP Kanan).
+     *
+     * @return string|null error; null when saved
+     */
+    function cwViewSummary(array &$r, array $actor): ?string
     {
-        $date  = is_string($_POST['tarikh'] ?? null) ? $_POST['tarikh'] : '';
-        $trips = is_string($_POST['trip'] ?? null) ? trim($_POST['trip']) : '';
-        $note  = is_string($_POST['catatan'] ?? null) ? trim($_POST['catatan']) : '';
-        $first = $r['month'] . '-01';
-        $last  = date('Y-m-t', strtotime($first));
+        $get    = static fn (string $k): string => is_string($_POST[$k] ?? null) ? trim(str_replace("\r\n", "\n", $_POST[$k])) : '';
+        $text   = $get('rumusan');
+        $issues = $get('isu');
+        $acts   = $get('cadangan');
+        $_SESSION['cw_view_old'] = ['rumusan' => mb_substr($text, 0, CW_SUMMARY_MAX), 'isu' => mb_substr($issues, 0, CW_SUMMARY_PART_MAX), 'cadangan' => mb_substr($acts, 0, CW_SUMMARY_PART_MAX)];
 
         $error = match (true) {
-            preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1 || $date < $first || $date > $last => 'Tarikh cerapan mesti dalam bulan ' . cwMonthName($r['month']) . '.',
-            preg_match('/^\d{1,4}$/', $trips) !== 1                                              => 'Bilangan trip dicerap mesti nombor bulat.',
-            mb_strlen($note) > 500                                                               => 'Catatan terlalu panjang (maksimum 500 aksara).',
-            default                                                                              => null,
+            mb_strlen($text) < CW_SUMMARY_MIN || mb_strlen($text) > CW_SUMMARY_MAX => sprintf('Rumusan mesti antara %d dan %s aksara.', CW_SUMMARY_MIN, number_format(CW_SUMMARY_MAX)),
+            mb_strlen($issues) > CW_SUMMARY_PART_MAX                                => sprintf('Isu dan pemerhatian terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)),
+            mb_strlen($acts) > CW_SUMMARY_PART_MAX                                  => sprintf('Cadangan tindakan terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)),
+            default                                                                 => null,
         };
         if ($error !== null) {
-            $_SESSION['cw_view_old'] = ['tarikh' => $date, 'trip' => $trips, 'catatan' => mb_substr($note, 0, 500)];
-
             return $error;
         }
+        unset($_SESSION['cw_view_old']);
 
-        // Attachments (photos or WhatsApp files): checked, but only their names are kept (sample data)
-        $names = [];
-        $files = $_FILES['lampiran_cerapan'] ?? null;
-        if (is_array($files) && is_array($files['name'] ?? null)) {
-            foreach ($files['name'] as $i => $name) {
-                if (($files['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-                    continue;
-                }
-                $ext = strtolower(pathinfo((string) $name, PATHINFO_EXTENSION));
-                if ($files['error'][$i] !== UPLOAD_ERR_OK || (int) $files['size'][$i] > CW_OBS_FILE_MAX || !in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
-                    $_SESSION['cw_view_old'] = ['tarikh' => $date, 'trip' => $trips, 'catatan' => $note];
-
-                    return 'Lampiran mesti gambar (JPG, PNG) atau PDF, maksimum 5 MB setiap satu.';
-                }
-                $names[] = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string) $name)) ?? 'fail', 0, 80);
-            }
+        $before = cwSummaryOf($r);
+        if ($before !== null && $before['text'] === $text && ($before['issues'] ?? '') === $issues && ($before['actions'] ?? '') === $acts) {
+            return 'Tiada perubahan pada rumusan.';
         }
-
-        $r['observations'][] = ['date' => $date, 'trips' => (int) $trips, 'note' => $note, 'files' => implode(', ', $names), 'by' => $actor['title'], 'at' => date('Y-m-d H:i')];
-        usort($r['observations'], static fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
-        cwLog($r, 'Cerapan ditambah (' . cwDate($date) . ', ' . (int) $trips . ' trip)', $actor);
+        $now = date('Y-m-d H:i');
+        $r['summary'] = $before === null
+            ? ['text' => $text, 'issues' => $issues, 'actions' => $acts, 'by' => $actor['title'], 'at' => $now, 'edits' => 0]
+            : array_replace($before, ['text' => $text, 'issues' => $issues, 'actions' => $acts, 'edits' => (int) ($before['edits'] ?? 0) + 1, 'edited_by' => $actor['title'], 'edited_at' => $now]);
+        cwLog($r, $before === null ? 'Rumusan PPKP untuk jawatankuasa ditulis' : 'Rumusan PPKP dikemas kini', $actor);
 
         return null;
     }
@@ -134,6 +140,128 @@ if (!function_exists('cwViewNote')) {
         return null;
     }
 
+    /**
+     * Correct or remove one trip (steps 1 to 3). The trip's old values are kept in the record's
+     * corrections and history; the month's figures are worked out again from the trips.
+     *
+     * @return string|null error; null when saved
+     */
+    function cwViewTripCorrect(array &$r, array $actor): ?string
+    {
+        $id     = is_string($_POST['trip'] ?? null) ? $_POST['trip'] : '';
+        $trips  = CwSampleData::trips($r['month']);
+        $index  = array_search($id, array_column($trips, 'id'), true);
+        if ($index === false) {
+            return 'Trip tidak dijumpai.';
+        }
+        $before = $trips[$index];
+        $remove = ($_POST['padam'] ?? '') === '1';
+        $reason = is_string($_POST['sebab'] ?? null) ? trim($_POST['sebab']) : '';
+        $type   = is_string($_POST['jenis'] ?? null) ? $_POST['jenis'] : '';
+        $area   = is_string($_POST['kawasan'] ?? null) ? $_POST['kawasan'] : '';
+        $weight = is_string($_POST['berat'] ?? null) ? str_replace([',', ' '], '', $_POST['berat']) : '';
+        $remark = is_string($_POST['catatan'] ?? null) ? CwReference::key($_POST['catatan']) : '';
+        $_SESSION['cw_view_old'] = ['trip' => compact('id', 'type', 'area', 'weight', 'remark', 'reason') + ['remove' => $remove]];
+
+        $min = CwReference::limit('TRIP_KG_MIN');
+        $max = CwReference::limit('TRIP_KG_MAX');
+        $error = match (true) {
+            !$remove && !isset(CwReference::TYPES[$type])                            => 'Pilih jenis sisa.',
+            !$remove && !isset(CwReference::areas()[$area])                            => 'Pilih kawasan.',
+            !$remove && (preg_match('/^\d{1,6}$/', $weight) !== 1 || (int) $weight < $min || (int) $weight > $max) => sprintf('Berat mesti nombor bulat antara %s dan %s kg.', number_format($min), number_format($max)),
+            mb_strlen($remark) > 100                                                 => 'Nama syarikat terlalu panjang (maksimum 100 aksara).',
+            mb_strlen($reason) < CW_REASON_MIN || mb_strlen($reason) > CW_NOTE_MAX   => sprintf('Sebab pembetulan mesti antara %d dan %d aksara.', CW_REASON_MIN, CW_NOTE_MAX),
+            default                                                                  => null,
+        };
+        if ($error !== null) {
+            return $error;
+        }
+
+        $label = static fn (array $t): array => [
+            'jenis'   => CwReference::TYPES[$t['type']][0],
+            'kawasan' => CwReference::areas()[$t['area']][0],
+            'berat'   => number_format($t['kg']) . ' kg',
+            'syarikat' => $t['remark'] !== '' ? $t['remark'] : '-',
+        ];
+        if ($remove) {
+            array_splice($trips, $index, 1);
+            $after = null;
+            $what  = 'Trip ' . $id . ' (' . cwDate($before['date']) . ', ' . $before['plate'] . ', ' . number_format($before['kg']) . ' kg) dibuang';
+        } else {
+            $after = array_replace($before, ['type' => $type, 'area' => $area, 'kg' => (int) $weight, 'remark' => $remark]);
+            $after = array_replace($after, cwTripSource($after));
+            $changes = [];
+            foreach ($label($after) as $key => $new) {
+                $old = $label($before)[$key];
+                if ($old !== $new) {
+                    $changes[] = "{$key} {$old} → {$new}";
+                }
+            }
+            if ($changes === []) {
+                return 'Tiada perubahan pada trip ini.';
+            }
+            $trips[$index] = $after;
+            $what = 'Trip ' . $id . ' dibetulkan: ' . implode(', ', $changes);
+        }
+        unset($_SESSION['cw_view_old']);
+
+        $figures = cwTripFigures(cwTripTotals($trips));
+        $r['trips']   = $figures['trips'];
+        $r['types']   = $figures['types'];
+        $r['sources'] = $figures['sources'];
+        $r['amended'] = true;
+        $r['corrections'][] = ['id' => $id, 'before' => $before, 'after' => $after, 'reason' => $reason, 'who' => $actor['title'], 'at' => date('Y-m-d H:i')];
+        cwLog($r, $what . '. Sebab: ' . $reason, $actor);
+        CwSampleData::saveTrips($r['month'], $trips);
+
+        return null;
+    }
+
+    /**
+     * The trips of the Senarai Trip tab after the search and filters, and the page asked for.
+     *
+     * @return array{rows:list<array<string,mixed>>,total:int,page:int,pages:int,filters:array<string,string>}
+     */
+    function cwViewTripList(array $trips, array $get): array
+    {
+        $f = [];
+        foreach (['q', 'jenis', 'sumber', 'kawasan', 'tarikh'] as $key) {
+            $f[$key] = is_string($get[$key] ?? null) ? trim($get[$key]) : '';
+        }
+        $q = CwReference::key($f['q']);
+        $rows = array_values(array_filter($trips, static function (array $t) use ($f, $q): bool {
+            return ($q === '' || str_contains($t['id'] . ' ' . $t['plate'] . ' ' . $t['remark'], $q))
+                && ($f['jenis'] === '' || $t['type'] === $f['jenis'])
+                && ($f['sumber'] === '' || $t['source'] === $f['sumber'])
+                && ($f['kawasan'] === '' || $t['area'] === $f['kawasan'])
+                && ($f['tarikh'] === '' || $t['date'] === $f['tarikh']);
+        }));
+        $pages = max(1, (int) ceil(count($rows) / CW_TRIPS_PER_PAGE));
+        $page  = min($pages, max(1, (int) ($get['ms'] ?? 1)));
+
+        return ['rows' => array_slice($rows, ($page - 1) * CW_TRIPS_PER_PAGE, CW_TRIPS_PER_PAGE), 'total' => count($rows), 'page' => $page, 'pages' => $pages, 'filters' => $f];
+    }
+
+    /** Panel contractors this month against last month (when last month has a trip file). @return array{rows:list<array<string,mixed>>,previous:?string} */
+    function cwViewPanel(array $r, array $totals): array
+    {
+        $prevYm   = date('Y-m', strtotime($r['month'] . '-01 -1 month'));
+        $prev     = CwSampleData::find($prevYm);
+        $hasPrev  = $prev !== null && ($prev['trip_file'] ?? null) !== null;
+        $prevTot  = $hasPrev ? cwTripTotals(CwSampleData::trips($prevYm))['panels'] : [];
+        $rows = [];
+        foreach (CwReference::panel() as $code => [$name, $active]) {
+            $now = $totals['panels'][$code] ?? ['trips' => 0, 'kg' => 0];
+            $was = $prevTot[$code] ?? ['trips' => 0, 'kg' => 0];
+            if (!$active && $now['trips'] === 0 && $was['trips'] === 0) {
+                continue;
+            }
+            $rows[] = ['code' => $code, 'name' => $name, 'active' => $active, 'now' => $now, 'was' => $hasPrev ? $was : null];
+        }
+
+        return ['rows' => $rows, 'previous' => $hasPrev ? cwMonthName($prevYm) : null];
+    }
+
     function cwViewSave(array $r, array $actor): never
     {
         $back   = routeUrl('waste-construction-report-view', ['bulan' => $r['month']]);
@@ -149,7 +277,10 @@ if (!function_exists('cwViewNote')) {
             redirect($back, 303);
         }
 
-        $allowed = [1 => ['TERIMA', 'KEMBALI'], 2 => ['CERAPAN', 'REKOD'], 3 => ['SEMAK', 'BETUL', 'KEMBALI'], 4 => ['REKON'], 5 => ['SAH', 'KUNCI'], 6 => ['BUKA']];
+        $allowed = [1 => ['TERIMA', 'KEMBALI', 'BETUL_TRIP'], 2 => ['RUMUSAN', 'REKOD', 'BETUL_TRIP'], 3 => ['SEMAK', 'BETUL', 'KEMBALI', 'BETUL_TRIP', 'RUMUSAN'], 4 => ['REKON'], 5 => ['SAH', 'KUNCI'], 6 => ['BUKA']];
+        if (($action === 'BETUL' && ($r['trip_file'] ?? null) !== null) || ($action === 'BETUL_TRIP' && ($r['trip_file'] ?? null) === null)) {
+            $allowed = [];   // a month with a trip file is corrected trip by trip; one without, figure by figure
+        }
         if (!in_array($action, $allowed[$r['step']] ?? [], true)) {
             setFlash('error', 'Tindakan tidak sah untuk langkah ini.');
             redirect($back, 303);
@@ -175,17 +306,21 @@ if (!function_exists('cwViewNote')) {
                 $msg = "Laporan {$month} dikembalikan kepada " . CwSampleData::OPERATOR . ' untuk pembetulan.';
                 break;
 
-            case 'CERAPAN':
-                $error = cwViewObservation($r, $actor);
+            case 'RUMUSAN':
+                $error = cwViewSummary($r, $actor);
                 if ($error !== null) {
                     setFlash('error', $error);
-                    redirect($back . '#cerapan', 303);
+                    redirect(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'rumusan' => 1]) . '#rumusan', 303);
                 }
                 CwSampleData::save($r);
-                setFlash('success', 'Cerapan ditambah.');
-                redirect($back . '#cerapan', 303);
+                setFlash('success', 'Rumusan disimpan. Ia akan dimuatkan dalam laporan jawatankuasa (bahagian L).');
+                redirect($back . '#rumusan', 303);
 
             case 'REKOD':
+                if (cwSummaryOf($r) === null) {
+                    setFlash('error', 'Tulis rumusan PPKP untuk jawatankuasa dahulu, kemudian rekod laporan.');
+                    redirect(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'rumusan' => 1]) . '#rumusan', 303);
+                }
                 $r['step'] = 3;
                 cwLog($r, 'Laporan direkod dalam sistem', $actor);
                 $msg = "Laporan {$month} direkod. PPKP Kanan akan menyemaknya.";
@@ -206,6 +341,17 @@ if (!function_exists('cwViewNote')) {
                 CwSampleData::save($r);
                 setFlash('success', 'Pembetulan disimpan. Nilai asal ' . CwSampleData::OPERATOR . ' dikekalkan dalam sejarah.');
                 redirect($back, 303);
+
+            case 'BETUL_TRIP':
+                $tripBack = routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'tab' => 'trip']);
+                $error = cwViewTripCorrect($r, $actor);
+                if ($error !== null) {
+                    setFlash('error', $error);
+                    redirect(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'tab' => 'trip', 'betul_trip' => (string) ($_POST['trip'] ?? '')]) . '#betul-trip', 303);
+                }
+                CwSampleData::save($r);
+                setFlash('success', 'Trip ' . $_POST['trip'] . (($_POST['padam'] ?? '') === '1' ? ' dibuang' : ' dibetulkan') . '. Jumlah bulan ini dikira semula; nilai asal dikekalkan dalam sejarah.');
+                redirect($tripBack, 303);
 
             case 'REKON':
                 $items      = cwReconChecks($r, CwSampleData::all());
@@ -303,7 +449,31 @@ if (!function_exists('handleCwReportView')) {
 
         $mayAct = cwMayAct($r, $actor);
 
+        // Tabs of a month with a trip file
+        $trips  = ($r['trip_file'] ?? null) !== null ? CwSampleData::trips($month) : [];
+        $tab    = $trips !== [] && is_string($_GET['tab'] ?? null) && isset(CW_VIEW_TABS[$_GET['tab']]) ? $_GET['tab'] : 'ringkasan';
+        $totals = $trips !== [] ? cwTripTotals($trips) : null;
+        $mayFixTrip = $trips !== [] && $mayAct && in_array($r['step'], [1, 2, 3], true);
+        $fixId  = $mayFixTrip && is_string($_GET['betul_trip'] ?? null) ? $_GET['betul_trip'] : '';
+        $fixing = null;
+        foreach ($fixId !== '' ? $trips : [] as $t) {
+            if ($t['id'] === $fixId) {
+                $fixing = $t;
+                break;
+            }
+        }
+
         return [
+            'summary'    => cwSummaryOf($r),
+            'maySummary' => $mayAct && in_array($r['step'], [2, 3], true),
+            'summaryDraft' => $mayAct && in_array($r['step'], [2, 3], true) && cwHasData($r) ? cwSummaryDraft($r, CwSampleData::all()) : '',
+            'trips'      => $trips,
+            'totals'     => $totals,
+            'tab'        => $tab,
+            'tripList'   => $tab === 'trip' ? cwViewTripList($trips, $_GET) : null,
+            'panel'      => $tab === 'panel' && $totals !== null ? cwViewPanel($r, $totals) : null,
+            'mayFixTrip' => $mayFixTrip,
+            'fixing'     => $fixing,
             'r'          => $r,
             'status'     => cwStatus($r),
             'actor'      => $actor,
@@ -311,7 +481,7 @@ if (!function_exists('handleCwReportView')) {
             'hasData'    => cwHasData($r),
             'checks'     => cwHasData($r) ? cwSubmitChecks($r) : [],
             'all'        => $all,
-            'correcting' => $mayAct && $r['step'] === 3 && ($_GET['betul'] ?? '') === '1',
+            'correcting' => $mayAct && $r['step'] === 3 && ($_GET['betul'] ?? '') === '1' && ($r['trip_file'] ?? null) === null,
             'old'        => is_array($old) ? $old : [],
             'submitUrl'  => routeUrl('waste-construction-report-submit', ['bulan' => $month]),
             'postUrl'    => routeUrl('waste-construction-report-view', ['bulan' => $month]),

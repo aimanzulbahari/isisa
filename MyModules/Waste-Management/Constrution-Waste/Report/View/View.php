@@ -49,6 +49,16 @@ $returnForm = static function () use ($view, $r, $old): string {
         . '<button type="submit" class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-center"><i class="bi bi-arrow-return-left" aria-hidden="true"></i><span>Kembalikan</span></button></form></details>';
 };
 
+/** The way to correct trips (steps 1 to 3 of a month with a trip file): the Senarai Trip tab. */
+$tripFixLink = static function () use ($view, $r): string {
+    if (!$view['mayFixTrip']) {
+        return '';
+    }
+
+    return '<a href="' . e(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'tab' => 'trip'])) . '" class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-center mt-2"><i class="bi bi-pencil" aria-hidden="true"></i><span>Betulkan Trip</span></a>'
+        . '<p class="form-text mt-2 mb-0">Pilih trip dalam Senarai Trip. Sebab wajib dan jumlah dikira semula.</p>';
+};
+
 /** A one-button step form. */
 $stepButton = static function (string $action, string $icon, string $label) use ($view, $r): string {
     return '<form method="post" action="' . e($view['postUrl']) . '">' . csrfField()
@@ -57,7 +67,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
 };
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -101,6 +111,9 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                 <?php endif; ?>
                             </section>
                         <?php else: ?>
+
+                            <?php if ($view['trips'] !== []): require __DIR__ . '/TripTabs.php'; endif; ?>
+                            <?php if ($view['tab'] === 'ringkasan'): ?>
 
                             <?php if ($view['correcting']): $b = $old['betul'] ?? null; ?>
                                 <!-- Pembetulan oleh PPKP Kanan (langkah 3): sebab wajib, nilai asal dikekalkan -->
@@ -185,51 +198,49 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                 </section>
                             <?php endif; ?>
 
-                            <section class="isisa-card p-3 p-md-4" id="cerapan" aria-labelledby="cwObsTitle">
-                                <h3 class="h6 fw-semibold mb-1" id="cwObsTitle">Cerapan PPKP</h3>
-                                <p class="text-muted small mb-3">Kiraan trip yang dilihat sendiri oleh PPKP di MRF, dengan gambar atau fail WhatsApp sebagai bukti.</p>
-                                <?php if ($r['observations'] === []): ?>
-                                    <p class="small text-muted mb-0">Tiada cerapan.</p>
-                                <?php else: ?>
-                                    <div class="table-responsive">
-                                        <table class="table table-isisa align-middle mb-0">
-                                            <thead><tr><th scope="col">Tarikh</th><th scope="col" class="text-end">Trip Dicerap</th><th scope="col">Catatan</th><th scope="col">Lampiran</th></tr></thead>
-                                            <tbody class="tabular-nums">
-                                                <?php foreach ($r['observations'] as $o): ?>
-                                                    <tr><td class="text-nowrap"><?= e(cwDate($o['date'])) ?></td><td class="text-end"><?= e(cwInt((int) $o['trips'])) ?></td><td class="small"><?= e($o['note'] !== '' ? $o['note'] : '—') ?></td><td class="small text-break"><?= e($o['files'] !== '' ? $o['files'] : '—') ?></td></tr>
-                                                <?php endforeach; ?>
-                                            </tbody>
-                                        </table>
-                                    </div>
+                            <?php $sum = $view['summary']; $sOld = isset($old['rumusan']) ? $old : null; ?>
+                            <section class="isisa-card p-3 p-md-4" id="rumusan" style="scroll-margin-top: 5rem;" aria-labelledby="cwSumTitle">
+                                <h3 class="h6 fw-semibold mb-1" id="cwSumTitle">Rumusan PPKP untuk Jawatankuasa</h3>
+                                <p class="text-muted small mb-3">Ringkasan laporan <?= e(CwSampleData::OPERATOR) ?> bulan ini oleh PPKP, untuk Mesyuarat Jawatankuasa Kebersihan &amp; Pengindahan Bandar. Ia dimuatkan dalam laporan jawatankuasa sebagai bahagian L.</p>
+                                <?php if ($sum !== null): ?>
+                                    <?= cwSummaryHtml($sum) ?>
+                                    <p class="small text-muted mb-0"><?= e(cwSummaryByline($sum)) ?><?= (int) ($sum['edits'] ?? 0) > 0 ? ' Perubahan dalam Sejarah Rekod.' : '' ?></p>
+                                <?php elseif ($r['imported']): ?>
+                                    <p class="small text-muted mb-0">Tiada rumusan dalam rekod yang diimport.</p>
+                                <?php elseif ($step < 2): ?>
+                                    <p class="small text-muted mb-0">PPKP menulis rumusan selepas laporan diterima.</p>
+                                <?php elseif (!$view['maySummary']): ?>
+                                    <p class="small text-muted mb-0">Rumusan belum ditulis.</p>
                                 <?php endif; ?>
 
-                                <?php if ($view['mayAct'] && $step === 2): ?>
-                                    <form method="post" enctype="multipart/form-data" action="<?= e($view['postUrl']) ?>#cerapan" class="form-isisa border-top pt-3 mt-3">
-                                        <?= csrfField() ?>
-                                        <input type="hidden" name="versi" value="<?= e($r['version']) ?>">
-                                        <input type="hidden" name="tindakan" value="CERAPAN">
-                                        <div class="row g-2">
-                                            <div class="col-12 col-md-4">
-                                                <label for="cwObsDate" class="form-label small">Tarikh Cerapan</label>
-                                                <input type="date" id="cwObsDate" name="tarikh" value="<?= e((string) ($old['tarikh'] ?? '')) ?>" min="<?= e($r['month']) ?>-01" max="<?= e(date('Y-m-t', strtotime($r['month'] . '-01'))) ?>" class="form-control" required>
+                                <?php if ($view['maySummary']): $fromDraft = $sum === null && $sOld === null; ?>
+                                    <details class="<?= $sum !== null ? 'border-top pt-3 mt-3' : '' ?>" <?= $sum === null || $sOld !== null || ($_GET['rumusan'] ?? '') === '1' ? 'open' : '' ?>>
+                                        <summary class="small fw-semibold"><?= $sum === null ? 'Tulis Rumusan' : 'Ubah Rumusan' ?></summary>
+                                        <form method="post" action="<?= e($view['postUrl']) ?>" class="form-isisa mt-3" novalidate>
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="versi" value="<?= e($r['version']) ?>">
+                                            <input type="hidden" name="tindakan" value="RUMUSAN">
+                                            <div class="mb-3">
+                                                <label for="cwSumText" class="form-label">Perkara Utama</label>
+                                                <textarea id="cwSumText" name="rumusan" rows="7" maxlength="<?= CW_SUMMARY_MAX ?>" class="form-control" required aria-describedby="cwSumTextHelp"><?= e((string) ($sOld['rumusan'] ?? $sum['text'] ?? $view['summaryDraft'])) ?></textarea>
+                                                <div id="cwSumTextHelp" class="form-text"><?= $fromDraft ? 'Draf awal disediakan oleh sistem daripada angka bulan ini. Semak, ubah dan tambah apa yang perlu diketahui jawatankuasa. ' : '' ?><?= CW_SUMMARY_MIN ?> hingga <?= number_format(CW_SUMMARY_MAX) ?> aksara.</div>
                                             </div>
-                                            <div class="col-12 col-md-3">
-                                                <label for="cwObsTrips" class="form-label small">Trip Dicerap</label>
-                                                <input type="number" id="cwObsTrips" name="trip" value="<?= e((string) ($old['trip'] ?? '')) ?>" min="0" max="9999" step="1" inputmode="numeric" class="form-control" required>
+                                            <div class="mb-3">
+                                                <label for="cwSumIssues" class="form-label">Isu dan Pemerhatian (Pilihan)</label>
+                                                <textarea id="cwSumIssues" name="isu" rows="3" maxlength="<?= CW_SUMMARY_PART_MAX ?>" class="form-control" placeholder="Contoh: kawasan asal tidak dinyatakan bagi banyak trip."><?= e((string) ($sOld['isu'] ?? $sum['issues'] ?? '')) ?></textarea>
                                             </div>
-                                            <div class="col-12 col-md-5">
-                                                <label for="cwObsFiles" class="form-label small">Lampiran (gambar atau PDF)</label>
-                                                <input type="file" id="cwObsFiles" name="lampiran_cerapan[]" accept="image/jpeg,image/png,application/pdf" multiple class="form-control">
+                                            <div class="mb-3">
+                                                <label for="cwSumActions" class="form-label">Cadangan Tindakan (Pilihan)</label>
+                                                <textarea id="cwSumActions" name="cadangan" rows="3" maxlength="<?= CW_SUMMARY_PART_MAX ?>" class="form-control" placeholder="Contoh: minta McSynergy menyatakan kawasan asal bagi setiap trip."><?= e((string) ($sOld['cadangan'] ?? $sum['actions'] ?? '')) ?></textarea>
                                             </div>
-                                            <div class="col-12">
-                                                <label for="cwObsNote" class="form-label small">Catatan</label>
-                                                <input type="text" id="cwObsNote" name="catatan" value="<?= e((string) ($old['catatan'] ?? '')) ?>" maxlength="500" class="form-control" placeholder="Contoh: di pintu masuk MRF, 9 pagi hingga 12 tengah hari">
+                                            <div class="d-flex justify-content-end pt-3 border-top">
+                                                <button type="submit" class="btn btn-primary toolbar-ctl"><i class="bi bi-save" aria-hidden="true"></i><span>Simpan Rumusan</span></button>
                                             </div>
-                                        </div>
-                                        <button type="submit" class="btn toolbar-ctl toolbar-ctl-outline mt-3"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah Cerapan</span></button>
-                                    </form>
+                                        </form>
+                                    </details>
                                 <?php endif; ?>
                             </section>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
 
@@ -274,20 +285,31 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                 <?php elseif ($step === 1): ?>
                                     <p class="small">Semak keputusan semakan, penjelasan dan laporan PDF, kemudian terima atau kembalikan.</p>
                                     <?= $stepButton('TERIMA', 'bi-check2', 'Terima Laporan') ?>
+                                    <?= $tripFixLink() ?>
                                     <?= $returnForm() ?>
 
                                 <?php elseif ($step === 2): ?>
-                                    <p class="small">Tambah cerapan jika ada (di bahagian Cerapan PPKP), kemudian rekod laporan dalam sistem.</p>
-                                    <?= $stepButton('REKOD', 'bi-database-check', 'Rekod dalam Sistem') ?>
+                                    <?php if ($view['summary'] === null): ?>
+                                        <p class="small">Tulis rumusan PPKP untuk jawatankuasa dahulu. Sistem menyediakan draf daripada angka bulan ini.</p>
+                                        <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month']])) ?>#rumusan" class="btn btn-primary toolbar-ctl w-100 justify-content-center"><i class="bi bi-pencil-square" aria-hidden="true"></i><span>Tulis Rumusan</span></a>
+                                    <?php else: ?>
+                                        <p class="small">Rumusan sudah ditulis. Rekod laporan dalam sistem untuk disemak oleh PPKP Kanan.</p>
+                                        <?= $stepButton('REKOD', 'bi-database-check', 'Rekod dalam Sistem') ?>
+                                    <?php endif; ?>
+                                    <?= $tripFixLink() ?>
 
                                 <?php elseif ($step === 3): ?>
-                                    <p class="small">Semak angka. Pembetulan memerlukan sebab dan nilai asal <?= e(CwSampleData::OPERATOR) ?> dikekalkan.</p>
+                                    <p class="small">Semak angka dan rumusan PPKP (boleh diubah). Pembetulan memerlukan sebab dan nilai asal <?= e(CwSampleData::OPERATOR) ?> dikekalkan.</p>
                                     <?= $stepButton('SEMAK', 'bi-check2-square', 'Semakan Selesai') ?>
-                                    <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'betul' => 1])) ?>#pembetulan" class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-center mt-2"><i class="bi bi-pencil" aria-hidden="true"></i><span>Buat Pembetulan</span></a>
+                                    <?php if ($view['trips'] !== []): ?>
+                                        <?= $tripFixLink() ?>
+                                    <?php else: ?>
+                                        <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'betul' => 1])) ?>#pembetulan" class="btn toolbar-ctl toolbar-ctl-outline w-100 justify-content-center mt-2"><i class="bi bi-pencil" aria-hidden="true"></i><span>Buat Pembetulan</span></a>
+                                    <?php endif; ?>
                                     <?= $returnForm() ?>
 
                                 <?php elseif ($step === 4): ?>
-                                    <p class="small">Sistem membandingkan angka dalam laporan ini dengan cerapan, bulan sebelumnya dan jumlah terkumpul.</p>
+                                    <p class="small">Sistem menyemak angka bulan ini, bahan keluar dari MRF, jumlah terkumpul dan perbandingan dengan bulan biasa.</p>
                                     <?= $stepButton('REKON', 'bi-arrow-left-right', 'Jalankan Rekonsiliasi') ?>
 
                                 <?php elseif ($step === 5 && !$r['verified']): $failed = array_filter($r['recon']['items'] ?? [], static fn(array $c): bool => $c['ok'] === false); ?>
@@ -337,6 +359,11 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                     <dt class="col-5 fw-normal text-muted">Jumlah trip</dt><dd class="col-7 tabular-nums"><?= e(cwInt($r['trips'])) ?></dd>
                                     <dt class="col-5 fw-normal text-muted">Berat diterima</dt><dd class="col-7 tabular-nums"><?= e(cwTonnes(cwSum($r, 'types'))) ?> tan</dd>
                                     <dt class="col-5 fw-normal text-muted">Kemudahan</dt><dd class="col-7"><?= e(CwSampleData::FACILITY) ?></dd>
+                                    <?php if (($r['trip_file'] ?? null) !== null): ?>
+                                        <dt class="col-5 fw-normal text-muted">Fail trip</dt><dd class="col-7 text-break"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> <?= e($r['trip_file']['name']) ?> <span class="text-muted">(<?= e(cwInt($r['trip_file']['count'])) ?> trip)</span></dd>
+                                    <?php elseif (cwHasData($r)): ?>
+                                        <dt class="col-5 fw-normal text-muted">Fail trip</dt><dd class="col-7 text-muted">Tiada (angka bulanan sahaja)</dd>
+                                    <?php endif; ?>
                                     <?php if ($r['attachment'] !== null): ?>
                                         <dt class="col-5 fw-normal text-muted">Laporan PDF</dt><dd class="col-7 text-break mb-0"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> <?= e($r['attachment']['name']) ?> <span class="text-muted">(<?= e(number_format($r['attachment']['size'] / 1048576, 1)) ?> MB)</span></dd>
                                     <?php endif; ?>

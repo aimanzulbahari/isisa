@@ -16,7 +16,7 @@ $view = handleCwCommittee();
 $rep  = $view['report'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -47,7 +47,7 @@ $rep  = $view['report'];
                     <div class="table-head">
                         <div>
                             <h2 class="h6 fw-semibold mb-1" id="cmTitle">Laporan Sisa Binaan: <?= e($rep['name']) ?></h2>
-                            <p class="text-muted small mb-0">Bahagian J dan K bagi Mesyuarat Jawatankuasa Kebersihan &amp; Pengindahan Bandar.</p>
+                            <p class="text-muted small mb-0">Bahagian J, K dan L bagi Mesyuarat Jawatankuasa Kebersihan &amp; Pengindahan Bandar.</p>
                         </div>
                         <form method="get" action="<?= e(routeUrl('waste-construction-committee')) ?>" class="table-toolbar">
                             <label for="cmMonth" class="small fw-semibold">Bulan</label>
@@ -68,6 +68,12 @@ $rep  = $view['report'];
                             <span><strong>Draf.</strong> Belum dikunci: <?= e(implode(', ', $rep['open'])) ?>. Kunci rekod sebelum laporan dibentangkan.</span>
                         </div>
                     <?php endif; ?>
+                    <?php if ($rep['noSummary']): ?>
+                        <div class="alert alert-warning small d-flex align-items-start gap-2 mt-3 mb-0" role="note">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <span><strong>Rumusan PPKP belum ditulis</strong> bagi <?= e($rep['name']) ?>. <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $rep['month']])) ?>#rumusan">Buka rekod bulan itu</a>.</span>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($rep['amended'] !== []): ?>
                         <p class="small text-muted mt-3 mb-0">Angka asal telah dipinda: <?= e(implode(', ', $rep['amended'])) ?>. Sebabnya ada dalam sejarah rekod bulan itu.</p>
                     <?php endif; ?>
@@ -81,8 +87,24 @@ $rep  = $view['report'];
                         <?= cwChart($s['chart'], 'Carta bar: ' . $s['chartTitle']) ?>
                         <h4 class="small fw-semibold mt-4 mb-2">Jumlah Keseluruhan Mengikut Bulan, <?= e($rep['year']) ?></h4>
                         <?= cwYearTable($rep['all'], $rep['year'], $s['key'], $rep['month']) ?>
+                        <?php if ($s['key'] === 'sources' && $rep['areas'] !== null): ?>
+                            <h4 class="small fw-semibold mt-4 mb-2">Mengikut Kawasan, <?= e($rep['name']) ?> (daripada fail trip)</h4>
+                            <?= cwAreaTable($rep['areas']) ?>
+                        <?php endif; ?>
                     </section>
                 <?php endforeach; ?>
+
+                <section class="isisa-card p-3 p-md-4" aria-labelledby="cmSecL">
+                    <h3 class="h6 fw-semibold mb-3" id="cmSecL">L. Rumusan PPKP bagi bulan <?= e($rep['name']) ?></h3>
+                    <?php if ($rep['summary'] !== null): ?>
+                        <?= cwSummaryHtml($rep['summary']) ?>
+                        <p class="small text-muted mb-0"><?= e(cwSummaryByline($rep['summary'])) ?></p>
+                    <?php elseif ($rep['noSummary']): ?>
+                        <p class="small text-muted mb-0">Belum ditulis. PPKP menulis rumusan dalam rekod bulan itu sebelum laporan direkod.</p>
+                    <?php else: ?>
+                        <p class="small text-muted mb-0">Tiada rumusan dalam rekod yang diimport.</p>
+                    <?php endif; ?>
+                </section>
             </main>
 
             <?php require SRC_PATH . '/layout/footer.php'; ?>
