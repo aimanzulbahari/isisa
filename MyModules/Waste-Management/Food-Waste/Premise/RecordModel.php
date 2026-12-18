@@ -4,11 +4,12 @@ declare(strict_types=1);
 /**
  * FwPremiseRecordModel: data of one premise, for its Lihat and Sunting pages.
  *
- * TEMPORARY: reads the sample data instead of the database. Keep the method names and return
- * shapes when rewriting them as SQL (fw_premise, fw_collection; audits for the history).
+ * The premise comes from fw_premise (Premise/PremiseData.php), its history from audits.
+ * Its collections still come from the sample data (until phase 3).
  */
 
-require_once __DIR__ . '/PremiseSampleData.php';
+require_once dirname(__DIR__) . '/Record/Format.php';
+require_once __DIR__ . '/PremiseData.php';
 require_once dirname(__DIR__) . '/Record/RecordPages.php';
 
 final class FwPremiseRecordModel
@@ -16,9 +17,9 @@ final class FwPremiseRecordModel
     /** One premise by its ID, or null. */
     public static function find(string $referenceNo): ?array
     {
-        $row = array_column(FwPremiseSampleData::rows(), null, 'reference_no')[$referenceNo] ?? null;
+        $row = FwPremiseData::find($referenceNo);
 
-        return $row === null ? null : array_replace($row, ['avg_kg' => FwCollectionSampleData::averages()[$referenceNo] ?? 0.0]);
+        return $row === null ? null : array_replace($row, ['avg_kg' => FwCollectionData::averages()[$referenceNo] ?? 0.0]);
     }
 
     /**
@@ -48,11 +49,11 @@ if (!function_exists('fwPremiseDetails')) {
     {
         return [
             'Nama Premis'        => (string) $r['name'],
-            'Jenis Premis'       => (FwPremiseSampleData::typeLabels()[$r['type']] ?? '-') . ($r['type_other'] !== '' ? ' (' . $r['type_other'] . ')' : ''),
-            'Seksyen'            => FwPremiseSampleData::SECTIONS[$r['section']] ?? '-',
-            'Kontraktor Kutipan' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
-            'Pusat Kompos'       => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
-            'Status'             => FwPremiseSampleData::STATUSES[$r['status']][0] ?? '-',
+            'Jenis Premis'       => (FwPremiseData::typeLabels()[$r['type']] ?? '-') . ($r['type_other'] !== '' ? ' (' . $r['type_other'] . ')' : ''),
+            'Seksyen'            => FwReferenceData::sections()[$r['section']] ?? '-',
+            'Kontraktor Kutipan' => FwReferenceData::contractors()[$r['contractor']] ?? '-',
+            'Pusat Kompos'       => FwReferenceData::centres()[$r['centre']] ?? '-',
+            'Status'             => FwPremiseData::STATUSES[$r['status']][0] ?? '-',
             'Tarikh Mohon'       => $r['applied_date'] ? fwReviewDateText((string) $r['applied_date']) : '-',
             'Purata Kutipan'     => $r['avg_kg'] > 0 ? number_format((float) $r['avg_kg'], 2) . ' kg' : '-',   // C1.7
         ];

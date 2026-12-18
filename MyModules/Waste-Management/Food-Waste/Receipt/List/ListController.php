@@ -28,14 +28,14 @@ if (!function_exists('fwReceiptListRow')) {
      */
     function fwReceiptListRow(array $row): array
     {
-        [$statusName, $badge] = FwCollectionSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
+        [$statusName, $badge] = FwCollectionData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
         $diff = $row['diff_pct'] === null ? 'tiada kutipan' : fwPct((float) $row['diff_pct']);
         $flags = [];
         if ($row['ticket_twice']) {
             $flags[] = ['danger', 'Tiket timbang berganda'];
         }
-        if (FwReceiptSampleData::diffOver($row) && $row['explanation'] === '') {
+        if (FwReceiptData::diffOver($row) && $row['explanation'] === '') {
             $flags[] = ['warning', 'Beza dengan kutipan, tiada penjelasan'];
         }
         if (!$row['acknowledged']) {
@@ -51,7 +51,7 @@ if (!function_exists('fwReceiptListRow')) {
             'received'   => number_format((float) $row['received_kg'], 2),
             'rejected'   => number_format((float) $row['rejected_kg'], 2),
             'diff'       => $diff,
-            'diffOff'    => FwReceiptSampleData::diffOver($row),
+            'diffOff'    => FwReceiptData::diffOver($row),
             'flags'      => $flags,
             'status'     => $statusName,
             'badge'      => $badge,

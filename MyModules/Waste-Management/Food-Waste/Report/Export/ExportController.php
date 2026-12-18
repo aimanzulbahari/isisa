@@ -128,7 +128,9 @@ if (!function_exists('fwReportSpreadsheet')) {
 
         $write(1, 1, $report['title'] . ': ' . $report['period']);
         $bold(1, 1);
-        $write(1, 2, FW_REPORT_SAMPLE_NOTE);
+        if (FwReferenceData::sampleNote() !== null) {
+            $write(1, 2, FwReferenceData::sampleNote());   // only while the made-up records are in the database
+        }
         $row    = 4;
         $widest = 1;
 

@@ -49,14 +49,15 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'review'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Review/ReviewSampleData.php) -->
+                <?php $fwSampleNote = FwReferenceData::sampleNote(); ?>
+                <?php if ($fwSampleNote !== null || $view['tryOptions'] !== []): ?>
                 <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <div class="flex-grow-1">
-                        <p class="mb-0">Data contoh. Semakan yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</p>
+                        <?php if ($fwSampleNote !== null): ?><p class="mb-0"><?= e($fwSampleNote) ?></p><?php endif; ?>
 
                         <?php if ($view['tryOptions'] !== []): ?>
-                            <!-- Sementara: Superadmin mencuba peranan penyemak (lihat FW_REVIEW_TRY dalam ReviewRules.php) -->
+                            <!-- Sementara: Superadmin mencuba peranan penyemak (lihat fwReviewTryOptions dalam ReviewRules.php) -->
                             <form method="post" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar justify-content-start mt-2" data-fw-no-warn>
                                 <?= csrfField() ?>
                                 <label for="reviewTry" class="fw-semibold">Cuba halaman ini sebagai</label>
@@ -71,6 +72,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <?php if ($reviewer['level'] === 1 && $reviewer['zone'] === null): ?>
                     <div class="alert alert-danger small mb-4" role="alert">Akaun anda belum dipautkan dengan mana-mana zon, jadi tiada rekod dipaparkan. Sila hubungi pentadbir.</div>

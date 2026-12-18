@@ -60,17 +60,17 @@ if (!function_exists('fwStockBalanceCheck')) {
             $balance = $after[$centre]['balance'];
             if ($balance < 0 && $balance < $now[$centre]['balance']) {
                 return sprintf('Tidak boleh disimpan: stok %s akan kurang %s kg daripada yang sudah dikeluarkan. Betulkan rekod stok lain dahulu.',
-                    FwPremiseSampleData::CENTRES[$centre], number_format(-$balance, 2));
+                    FwReferenceData::centres()[$centre], number_format(-$balance, 2));
             }
         }
 
         $now   = FwStockRecordModel::daily();
         $after = FwStockRecordModel::daily($row, $values);
         foreach (array_unique([$row['centre'], $values['centre']]) as $centre) {
-            $lowest = FwStockSampleData::lowest($after[$centre]);
-            if ($lowest < 0 && $lowest < FwStockSampleData::lowest($now[$centre])) {
+            $lowest = FwStockData::lowest($after[$centre]);
+            if ($lowest < 0 && $lowest < FwStockData::lowest($now[$centre])) {
                 return sprintf('Tidak boleh disimpan: dengan tarikh dan berat ini, stok %s pernah kurang %s kg daripada yang sudah dikeluarkan. Betulkan rekod stok lain dahulu.',
-                    FwPremiseSampleData::CENTRES[$centre], number_format(-$lowest, 2));
+                    FwReferenceData::centres()[$centre], number_format(-$lowest, 2));
             }
         }
 

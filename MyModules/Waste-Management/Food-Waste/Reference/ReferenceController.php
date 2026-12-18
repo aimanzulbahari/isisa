@@ -9,39 +9,28 @@ declare(strict_types=1);
  *     berat luar biasa); a reason is required for every change;
  *   - three lists used by the forms: Jenis Premis, Sebab Ditolak, Jenis Pemohon. An item can be
  *     added, renamed, switched off or on again. Items are never deleted, so old records keep
- *     their label; a switched-off item is only no longer offered in new forms.
+ *     their label; a switched-off item is only no longer offered in new forms;
+ *   - which zone each supervisor's account (role REVIEWER) reviews (Review/ZoneData.php).
  *
  * GET  shows the page. POST does one action (field "tindakan") and ALWAYS redirects back.
  * Flash messages show only fixed text and numbers, never what was typed (toastr shows HTML).
  *
- * TEMPORARY: changes go to FwReferenceSampleData (session only). When the tables exist, write
- * them there and in the audits table: audit('UPDATED', 'fw_setting' / 'ref_fw_...', $id, $old, $new).
+ * Changes are saved in the tables (Reference/ReferenceData.php), each with an audit() row. How many
+ * records use an item still counts the sample receipts, collections, composting batches and
+ * requests for the lists those pages use (until they use their tables, phase 3 and 5).
  */
 
-// The sample data of the pages that use the lists (each loads ReferenceSampleData.php)
+// The pages that use the lists (each loads Reference/ReferenceData.php)
 require_once dirname(__DIR__) . '/Access.php';
-require_once dirname(__DIR__) . '/Request/RequestSampleData.php';
-require_once dirname(__DIR__) . '/Composting/CompostingSampleData.php';
-require_once dirname(__DIR__) . '/Collection/CollectionSampleData.php';
+require_once dirname(__DIR__) . '/Request/RequestData.php';
+require_once dirname(__DIR__) . '/Composting/CompostingData.php';
+require_once dirname(__DIR__) . '/Collection/CollectionData.php';
+require_once dirname(__DIR__) . '/Review/ZoneData.php';
 
 const FW_REFERENCE_LABEL_MAX = 100;
 const FW_REFERENCE_NOTE_MAX  = 500;
 const FW_REFERENCE_CAPACITY_MIN = 100;     // kg a vehicle can carry
 const FW_REFERENCE_CAPACITY_MAX = 20000;
-
-if (!function_exists('fwReferenceDefaults')) {
-    /** The default items of each list (from the pages that use them). */
-    function fwReferenceDefaults(string $list): array
-    {
-        return match ($list) {
-            'premise_type'   => FwPremiseSampleData::TYPES,
-            'reject_reason'  => FwReceiptSampleData::REJECT_REASONS,
-            'applicant_type' => FwRequestSampleData::APPLICANT_TYPES,
-            'centre_staff'   => FwReceiptSampleData::STAFF,
-            default          => [],
-        };
-    }
-}
 
 if (!function_exists('fwReferenceUses')) {
     /**
@@ -53,21 +42,21 @@ if (!function_exists('fwReferenceUses')) {
     {
         $count = [];
         if ($list === 'premise_type') {
-            foreach (FwPremiseSampleData::rows() as $r) {
+            foreach (FwPremiseData::rows() as $r) {
                 $count[$r['type']] = ($count[$r['type']] ?? 0) + 1;
             }
         } elseif ($list === 'reject_reason') {
-            foreach (FwReceiptSampleData::rows() as $r) {
+            foreach (FwReceiptData::rows() as $r) {
                 foreach ((array) ($r['reasons'] ?? []) as $code) {
                     $count[$code] = ($count[$code] ?? 0) + 1;
                 }
             }
         } elseif ($list === 'centre_staff') {
-            foreach (FwReceiptSampleData::rows() as $r) {
+            foreach (FwReceiptData::rows() as $r) {
                 $count[$r['staff']] = ($count[$r['staff']] ?? 0) + 1;
             }
         } elseif ($list === 'applicant_type') {
-            foreach (FwRequestSampleData::rows() as $r) {
+            foreach (FwRequestData::rows() as $r) {
                 $count[$r['applicant_type']] = ($count[$r['applicant_type']] ?? 0) + 1;
             }
         }
@@ -113,9 +102,9 @@ if (!function_exists('fwReferenceSaveSettings')) {
     /** Checks and saves the limits. Returns the message to show. */
     function fwReferenceSaveSettings(): array
     {
-        $now    = FwReferenceSampleData::settings();
+        $now    = FwReferenceData::settings();
         $values = [];
-        foreach (FwReferenceSampleData::SETTINGS as $key => [$label, , $min, $max]) {
+        foreach (FwReferenceData::SETTINGS as $key => [$label, , $min, $max]) {
             $raw = is_string($_POST['had'][$key] ?? null) ? trim($_POST['had'][$key]) : '';
             if (!preg_match('/^\d{1,3}$/', $raw) || (int) $raw < $min || (int) $raw > $max) {
                 return ['error', sprintf('%s mesti nombor bulat antara %d dan %d.', $label, $min, $max), $_POST];
@@ -138,11 +127,11 @@ if (!function_exists('fwReferenceSaveSettings')) {
 
         $parts = [];
         foreach ($changed as $key => $value) {
-            [$label, , , , $unit] = FwReferenceSampleData::SETTINGS[$key];
+            [$label, , , , $unit] = FwReferenceData::SETTINGS[$key];
             $unit    = in_array($unit, ['%', '×'], true) ? $unit : ' ' . $unit;
             $parts[] = sprintf('%s: %d%s kepada %d%s', $label, $now[$key], $unit, $value, $unit);
         }
-        FwReferenceSampleData::setSettings($changed, implode('; ', $parts), mb_substr($note, 0, FW_REFERENCE_NOTE_MAX));
+        FwReferenceData::setSettings($changed, implode('; ', $parts), mb_substr($note, 0, FW_REFERENCE_NOTE_MAX));
 
         return ['success', sprintf('%d had dikemas kini untuk rekod bertarikh hari ini dan seterusnya. Rekod dan laporan lama tidak berubah.', count($changed)), null];
     }
@@ -153,11 +142,11 @@ if (!function_exists('fwReferenceSaveItem')) {
     function fwReferenceSaveItem(string $action): array
     {
         $list = is_string($_POST['senarai'] ?? null) ? $_POST['senarai'] : '';
-        if (!isset(FwReferenceSampleData::LISTS[$list])) {
+        if (!isset(FwReferenceData::LISTS[$list])) {
             return ['error', 'Senarai tidak dikenali.', null];
         }
-        $title = FwReferenceSampleData::LISTS[$list][0];
-        $items = FwReferenceSampleData::items($list, fwReferenceDefaults($list));
+        $title = FwReferenceData::LISTS[$list][0];
+        $items = FwReferenceData::items($list);
         $code  = is_string($_POST['kod'] ?? null) ? $_POST['kod'] : '';
 
         if ($action === 'ADD') {
@@ -165,7 +154,7 @@ if (!function_exists('fwReferenceSaveItem')) {
             if ($error !== null) {
                 return ['error', $title . ': ' . $error, ['senarai' => $list, 'nama' => $label]];
             }
-            FwReferenceSampleData::setItem($list, fwReferenceCode($label, $items), ['label' => $label, 'active' => true, 'added' => true], 'Ditambah: ' . $label);
+            FwReferenceData::setItem($list, fwReferenceCode($label, $items), ['label' => $label, 'active' => true, 'added' => true], 'Ditambah: ' . $label);
 
             return ['success', $title . ': item baharu ditambah dan kini ditawarkan dalam borang.', null];
         }
@@ -183,7 +172,7 @@ if (!function_exists('fwReferenceSaveItem')) {
             if ($label === $item['label']) {
                 return ['info', 'Nama tidak berubah.', null];
             }
-            FwReferenceSampleData::setItem($list, $code, ['label' => $label], sprintf('Dinamakan semula: %s kepada %s', $item['label'], $label));
+            FwReferenceData::setItem($list, $code, ['label' => $label], sprintf('Dinamakan semula: %s kepada %s', $item['label'], $label));
 
             return ['success', $title . ': nama dikemas kini. Rekod lama turut memaparkan nama baharu.', null];
         }
@@ -198,7 +187,7 @@ if (!function_exists('fwReferenceSaveItem')) {
                 return ['error', $title . ': sekurang-kurangnya satu item' . (isset($items['OTHERS']) ? ' selain Lain-lain' : '') . ' mesti aktif.', null];
             }
         }
-        FwReferenceSampleData::setItem($list, $code, ['active' => !$item['active']], ($item['active'] ? 'Dimatikan: ' : 'Dihidupkan semula: ') . $item['label']);
+        FwReferenceData::setItem($list, $code, ['active' => !$item['active']], ($item['active'] ? 'Dimatikan: ' : 'Dihidupkan semula: ') . $item['label']);
 
         return ['success', $item['active']
             ? $title . ': item dimatikan. Ia tidak lagi ditawarkan dalam borang baharu; rekod lama kekal.'
@@ -207,10 +196,10 @@ if (!function_exists('fwReferenceSaveItem')) {
 }
 
 if (!function_exists('fwReferenceRecords')) {
-    /** Every vehicle or machine (RECORDS), with the changes of this session. */
+    /** Every vehicle or machine (RECORDS), active or not. */
     function fwReferenceRecords(string $kind): array
     {
-        return $kind === 'vehicle' ? FwCollectionSampleData::vehicles() : FwCompostingSampleData::machines();
+        return $kind === 'vehicle' ? FwCollectionData::vehicles() : FwCompostingData::machines();
     }
 }
 
@@ -219,7 +208,7 @@ if (!function_exists('fwReferenceRecordUses')) {
     function fwReferenceRecordUses(string $kind): array
     {
         $count = [];
-        $rows  = $kind === 'vehicle' ? FwCollectionSampleData::rows() : FwCompostingSampleData::rows();
+        $rows  = $kind === 'vehicle' ? FwCollectionData::rows() : FwCompostingData::rows();
         $field = $kind === 'vehicle' ? 'vehicle' : 'machine';
         foreach ($rows as $r) {
             $count[(string) $r[$field]] = ($count[(string) $r[$field]] ?? 0) + 1;
@@ -251,10 +240,10 @@ if (!function_exists('fwReferenceSaveRecord')) {
     function fwReferenceSaveRecord(string $action): array
     {
         $kind = is_string($_POST['jenis_rekod'] ?? null) ? $_POST['jenis_rekod'] : '';
-        if (!isset(FwReferenceSampleData::RECORDS[$kind])) {
+        if (!isset(FwReferenceData::RECORDS[$kind])) {
             return ['error', 'Senarai tidak dikenali.', null];
         }
-        $title   = FwReferenceSampleData::RECORDS[$kind][0];
+        $title   = FwReferenceData::RECORDS[$kind][0];
         $records = fwReferenceRecords($kind);
         $code    = is_string($_POST['kod'] ?? null) ? strtoupper(trim(preg_replace('/\s+/', ' ', $_POST['kod']) ?? '')) : '';
         $old     = ['jenis_rekod' => $kind, 'kod' => $code] + array_intersect_key($_POST, array_flip(['jenis', 'kapasiti', 'pemilik']));
@@ -271,25 +260,25 @@ if (!function_exists('fwReferenceSaveRecord')) {
             }
             if ($kind === 'vehicle') {
                 $owner = is_string($_POST['pemilik'] ?? null) ? $_POST['pemilik'] : '';
-                if (!isset(FwPremiseSampleData::CONTRACTORS[$owner])) {
+                if (!array_key_exists($owner, FwReferenceData::contractors())) {
                     return ['error', $title . ': sila pilih kontraktor.', $old];
                 }
                 [$values, $error] = fwReferenceVehicleFields();
                 if ($error !== null) {
                     return ['error', $title . ': ' . $error, $old];
                 }
-                FwReferenceSampleData::setRecord($kind, $code, ['contractor' => $owner] + $values + ['active' => true, 'added' => true],
-                    sprintf('Ditambah: %s (%s, %s, %s kg)', $code, FwPremiseSampleData::CONTRACTORS[$owner], $values['type'], number_format($values['capacity_kg'])));
+                FwReferenceData::setRecord($kind, $code, ['contractor' => $owner] + $values + ['active' => true, 'added' => true],
+                    sprintf('Ditambah: %s (%s, %s, %s kg)', $code, FwReferenceData::contractors()[$owner], $values['type'], number_format($values['capacity_kg'])));
 
-                return ['success', $title . ': ' . $code . ' ditambah dan kini ditawarkan kepada ' . FwPremiseSampleData::CONTRACTORS[$owner] . '.', null];
+                return ['success', $title . ': ' . $code . ' ditambah dan kini ditawarkan kepada ' . FwReferenceData::contractors()[$owner] . '.', null];
             }
             $centre = is_string($_POST['pusat'] ?? null) ? $_POST['pusat'] : '';
-            if (!isset(FwPremiseSampleData::CENTRES[$centre])) {
+            if (!array_key_exists($centre, FwReferenceData::centres())) {
                 return ['error', $title . ': sila pilih pusat kompos.', $old + ['pusat' => $centre]];
             }
-            FwReferenceSampleData::setRecord($kind, $code, ['centre' => $centre, 'active' => true, 'added' => true], sprintf('Ditambah: %s di %s', $code, FwPremiseSampleData::CENTRES[$centre]));
+            FwReferenceData::setRecord($kind, $code, ['centre' => $centre, 'active' => true, 'added' => true], sprintf('Ditambah: %s di %s', $code, FwReferenceData::centres()[$centre]));
 
-            return ['success', $title . ': ' . $code . ' ditambah di ' . FwPremiseSampleData::CENTRES[$centre] . '.', null];
+            return ['success', $title . ': ' . $code . ' ditambah di ' . FwReferenceData::centres()[$centre] . '.', null];
         }
 
         if (!isset($records[$code])) {
@@ -315,7 +304,7 @@ if (!function_exists('fwReferenceSaveRecord')) {
             if ($changes === []) {
                 return ['info', 'Tiada perubahan.', null];
             }
-            FwReferenceSampleData::setRecord($kind, $code, $values, 'Dikemas kini: ' . $code . ', ' . implode(', ', $changes));
+            FwReferenceData::setRecord($kind, $code, $values, 'Dikemas kini: ' . $code . ', ' . implode(', ', $changes));
 
             return ['success', $title . ' ' . $code . ' dikemas kini. Kapasiti baharu digunakan untuk semakan berat seterusnya.', null];
         }
@@ -325,11 +314,11 @@ if (!function_exists('fwReferenceSaveRecord')) {
         if ($record['active']) {
             $left = array_filter($records, static fn (array $r, string $c): bool => $r['active'] && $c !== $code && $r[$group] === $record[$group], ARRAY_FILTER_USE_BOTH);
             if ($left === []) {
-                $name = $kind === 'vehicle' ? FwPremiseSampleData::CONTRACTORS[$record['contractor']] ?? $record['contractor'] : FwPremiseSampleData::CENTRES[$record['centre']] ?? $record['centre'];
+                $name = $kind === 'vehicle' ? FwReferenceData::contractors()[$record['contractor']] ?? $record['contractor'] : FwReferenceData::centres()[$record['centre']] ?? $record['centre'];
                 return ['error', sprintf('%s: %s ialah %s terakhir yang aktif bagi %s. Tambah yang baharu dahulu.', $title, $code, $kind === 'vehicle' ? 'kenderaan' : 'mesin', $name), null];
             }
         }
-        FwReferenceSampleData::setRecord($kind, $code, ['active' => !$record['active']], ($record['active'] ? 'Dimatikan: ' : 'Dihidupkan semula: ') . $code);
+        FwReferenceData::setRecord($kind, $code, ['active' => !$record['active']], ($record['active'] ? 'Dimatikan: ' : 'Dihidupkan semula: ') . $code);
 
         return ['success', $record['active']
             ? $title . ': ' . $code . ' dimatikan. Ia tidak lagi ditawarkan dalam borang baharu; rekod lama kekal.'
@@ -337,13 +326,31 @@ if (!function_exists('fwReferenceSaveRecord')) {
     }
 }
 
-if (!function_exists('fwReferenceReset')) {
-    /** TEMPORARY (sample data only): undo every change of this session. */
-    function fwReferenceReset(): array
+if (!function_exists('fwReferenceSaveSupervisor')) {
+    /** Links a supervisor's account to a zone, or unlinks it. Returns [type, message, old input or null]. */
+    function fwReferenceSaveSupervisor(): array
     {
-        FwReferenceSampleData::reset();
+        $userId = filter_var($_POST['pengguna'] ?? '', FILTER_VALIDATE_INT) ?: 0;
+        $zone   = is_string($_POST['zon'] ?? null) ? $_POST['zon'] : '';
+        $people = FwZoneData::supervisors();
 
-        return ['success', 'Semua perubahan dibuang. Senarai dan had kembali kepada nilai asal.', null];
+        if (!isset($people[$userId])) {
+            return ['error', 'Penyelia Zon: akaun tidak dijumpai atau bukan akaun Penyemak.', null];
+        }
+        if ($zone !== '' && !isset(FwZoneData::all()[$zone])) {
+            return ['error', 'Penyelia Zon: zon tidak dikenali.', null];
+        }
+        $person = $people[$userId];
+        if (($person['zone'] ?? '') === $zone) {
+            return ['info', 'Penyelia Zon: tiada perubahan.', null];
+        }
+
+        $what = $zone === ''
+            ? $person['name'] . ' tidak lagi menyemak mana-mana zon'
+            : $person['name'] . ' menyemak ' . FwZoneData::name($zone) . ($person['zone'] !== null ? ' (sebelum ini ' . FwZoneData::name($person['zone']) . ')' : '');
+        FwZoneData::link($userId, $zone === '' ? null : $zone, $what);
+
+        return ['success', 'Penyelia Zon: ' . $what . '.', null];
     }
 }
 
@@ -367,7 +374,7 @@ if (!function_exists('handleFwReference')) {
                 'SETTINGS'               => fwReferenceSaveSettings(),
                 'ADD', 'RENAME', 'TOGGLE' => fwReferenceSaveItem($action),
                 'ADD_RECORD', 'EDIT_RECORD', 'TOGGLE_RECORD' => fwReferenceSaveRecord($action),
-                'RESET'                  => fwReferenceReset(),
+                'SUPERVISOR'             => fwReferenceSaveSupervisor(),
                 default                  => ['error', 'Tindakan tidak dikenali.', null],
             };
             setFlash($type, $message);
@@ -376,8 +383,9 @@ if (!function_exists('handleFwReference')) {
             }
             $anchor = match (true) {
                 $action === 'SETTINGS' => '#had',
-                is_string($_POST['senarai'] ?? null) && isset(FwReferenceSampleData::LISTS[$_POST['senarai']]) => '#senarai-' . $_POST['senarai'],
-                is_string($_POST['jenis_rekod'] ?? null) && isset(FwReferenceSampleData::RECORDS[$_POST['jenis_rekod']]) => '#senarai-' . $_POST['jenis_rekod'],
+                $action === 'SUPERVISOR' => '#penyelia-zon',
+                is_string($_POST['senarai'] ?? null) && isset(FwReferenceData::LISTS[$_POST['senarai']]) => '#senarai-' . $_POST['senarai'],
+                is_string($_POST['jenis_rekod'] ?? null) && isset(FwReferenceData::RECORDS[$_POST['jenis_rekod']]) => '#senarai-' . $_POST['jenis_rekod'],
                 default => '',
             };
             redirect($self . $anchor, 303);
@@ -388,19 +396,19 @@ if (!function_exists('handleFwReference')) {
         unset($_SESSION['fw_reference_old']);
 
         $lists = [];
-        foreach (FwReferenceSampleData::LISTS as $key => $about) {
+        foreach (FwReferenceData::LISTS as $key => $about) {
             $lists[$key] = [
                 'title'  => $about[0],
                 'usedIn' => $about[1],
                 'advice' => $about[2] ?? '',
-                'items'  => FwReferenceSampleData::items($key, fwReferenceDefaults($key)),
+                'items'  => FwReferenceData::items($key),
                 'uses'   => fwReferenceUses($key),
                 'newLabel' => ($old['action'] ?? '') === 'ADD' && ($old['senarai'] ?? '') === $key ? (string) ($old['nama'] ?? '') : '',
             ];
         }
 
         $records = [];
-        foreach (FwReferenceSampleData::RECORDS as $kind => $about) {
+        foreach (FwReferenceData::RECORDS as $kind => $about) {
             $records[$kind] = [
                 'title'  => $about[0],
                 'usedIn' => $about[1],
@@ -411,17 +419,31 @@ if (!function_exists('handleFwReference')) {
             ];
         }
 
+        // Zones a supervisor can be given: those with compost centres, and any zone already given
+        $people = FwZoneData::supervisors();
+        $zoneOptions = FwZoneData::withCentres();
+        foreach ($people as $person) {
+            if ($person['zone'] !== null && !isset($zoneOptions[$person['zone']])) {
+                $zoneOptions[$person['zone']] = FwZoneData::name($person['zone']);
+            }
+        }
+        ksort($zoneOptions);
+        $centresByZone = array_map(static fn (array $c): string => implode(', ', array_keys($c)), FwZoneData::centresByZone());
+
         return [
             'self'     => $self,
+            'supervisors' => $people,
+            'zoneOptions' => $zoneOptions,
+            'zoneCentres' => $centresByZone,
             'records'  => $records,
-            'contractors' => FwPremiseSampleData::CONTRACTORS,
-            'centres'  => FwPremiseSampleData::CENTRES,
+            'contractors' => FwReferenceData::contractors(),
+            'centres'  => FwReferenceData::centres(),
             'capacity' => [FW_REFERENCE_CAPACITY_MIN, FW_REFERENCE_CAPACITY_MAX],
-            'settings' => FwReferenceSampleData::SETTINGS,
-            'values'   => ($old['action'] ?? '') === 'SETTINGS' && is_array($old['had'] ?? null) ? array_filter($old['had'], 'is_string') + FwReferenceSampleData::settings() : FwReferenceSampleData::settings(),
+            'settings' => FwReferenceData::SETTINGS,
+            'values'   => ($old['action'] ?? '') === 'SETTINGS' && is_array($old['had'] ?? null) ? array_filter($old['had'], 'is_string') + FwReferenceData::settings() : FwReferenceData::settings(),
             'note'     => ($old['action'] ?? '') === 'SETTINGS' && is_string($old['nota'] ?? null) ? $old['nota'] : '',
             'lists'    => $lists,
-            'log'      => FwReferenceSampleData::log(),
+            'log'      => FwReferenceData::log(),
             'flash'    => pullFlash(),
         ];
     }

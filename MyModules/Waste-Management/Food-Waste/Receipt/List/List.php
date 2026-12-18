@@ -46,11 +46,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Receipt/ReceiptSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh (penerimaan 2 hingga 14 November 2026). Penerimaan yang direkod disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">

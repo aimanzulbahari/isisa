@@ -4,24 +4,23 @@ declare(strict_types=1);
 /**
  * FwRequestListModel: data for the "Permohonan Kompos" page (List.php).
  *
- * TEMPORARY: reads FwRequestSampleData instead of the database (fw_compost_request is still a
- * draft). Keep the method names and return shapes when rewriting them as SQL.
+ * Requests come from fw_compost_request (Request/RequestData.php).
  */
 
-require_once dirname(__DIR__) . '/RequestSampleData.php';
+require_once dirname(__DIR__) . '/RequestData.php';
 
 final class FwRequestListModel
 {
     /** @return array<string,string> */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwRequestSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwRequestData::STATUSES);
     }
 
     /** @return array<string,string> */
     public static function typeOptions(): array
     {
-        return FwRequestSampleData::typeLabels();
+        return FwRequestData::typeLabels();
     }
 
     /** Requests that match the search and filters. $from / $to compare the date (Y-m-d or ''). */
@@ -30,7 +29,7 @@ final class FwRequestListModel
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
-            FwRequestSampleData::rows(),
+            FwRequestData::rows(),
             static fn (array $r): bool =>
                 fwInDates((string) $r['date'], $from, $to)
                 && ($status === '' || $r['status'] === $status)
@@ -77,7 +76,7 @@ final class FwRequestListModel
      */
     public static function stats(): array
     {
-        $rows = FwRequestSampleData::rows();
+        $rows = FwRequestData::rows();
         $of   = static fn (string $status): array => array_filter($rows, static fn (array $r): bool => $r['status'] === $status);
         $kg   = static fn (array $list, string $key): float => round(array_sum(array_map(static fn (array $r): float => (float) $r[$key], $list)), 2);
 

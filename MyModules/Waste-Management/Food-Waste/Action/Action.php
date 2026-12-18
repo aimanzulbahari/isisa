@@ -57,11 +57,7 @@ $hidden   = static function (array $back): string {
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'review'; require dirname(__DIR__) . '/Record/AreaTabs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Action/ActionModel.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Senarai ini dikira daripada rekod setiap kali halaman dibuka; tindakan yang ditanda disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">

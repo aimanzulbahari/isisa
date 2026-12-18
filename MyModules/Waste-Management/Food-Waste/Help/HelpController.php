@@ -20,8 +20,8 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/Access.php';
-require_once dirname(__DIR__) . '/Review/ReviewSampleData.php';
-require_once dirname(__DIR__) . '/Premise/PremiseSampleData.php';
+require_once dirname(__DIR__) . '/Review/ZoneData.php';
+require_once dirname(__DIR__) . '/Record/Format.php';
 
 const FW_FEEDBACK_MIN = 10;
 const FW_FEEDBACK_MAX = 1000;
@@ -72,17 +72,17 @@ if (!function_exists('handleFwHelp')) {
             fwFeedbackSave();
         }
 
-        // Centres of each zone (zone supervisors' names come from JKAKS)
+        // Centres of each zone, and the supervisors the administrator linked to it
         $zones = [];
-        foreach (FwReviewSampleData::ZONES as $code => $name) {
-            $zones[$code] = ['name' => $name, 'centres' => []];
+        foreach (FwZoneData::centresByZone() as $code => $centres) {
+            $zones[$code] = ['name' => FwZoneData::name($code), 'centres' => array_values($centres), 'supervisors' => []];
         }
-        foreach (FwPremiseSampleData::CENTRES as $code => $centre) {
-            $zone = FwReviewSampleData::zoneOfCentre($code);
-            if ($zone !== null && isset($zones[$zone])) {
-                $zones[$zone]['centres'][] = $centre;
+        foreach (FwZoneData::supervisors() as $person) {
+            if ($person['zone'] !== null && isset($zones[$person['zone']])) {
+                $zones[$person['zone']]['supervisors'][] = $person['name'];
             }
         }
+        ksort($zones);
 
         $old = $_SESSION['fw_feedback_old'] ?? [];
         unset($_SESSION['fw_feedback_old']);

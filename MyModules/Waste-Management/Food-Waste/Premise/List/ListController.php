@@ -27,7 +27,7 @@ if (!function_exists('fwPremiseListRow')) {
      */
     function fwPremiseListRow(array $row): array
     {
-        [$statusName, $badge] = FwPremiseSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
+        [$statusName, $badge] = FwPremiseData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
         // "Lain-lain" shows the text that was typed for it
         $type = (string) $row['type_name'];

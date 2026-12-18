@@ -19,8 +19,4 @@ $reportPages = ['waste-food-report' => ['Laporan Bulanan', 'bi-calendar3'], 'was
     </ul>
 </nav>
 
-<!-- Sementara: data contoh, belum daripada database (lihat Report/ReportModel.php) -->
-<div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-    <i class="bi bi-info-circle" aria-hidden="true"></i>
-    <span><?= e(FW_REPORT_SAMPLE_NOTE) ?></span>
-</div>
+<?php require dirname(__DIR__) . '/Record/SampleNotice.php'; ?>

@@ -51,7 +51,7 @@ if (!function_exists('fwCompostingStep')) {
             $nextBatch = fwQueueNext(FwCompostingRecordModel::outputQueue(), $id);   // before saving: $id is still in the queue
             $new = ['output_kg' => $output, 'end_date' => $data['tarikh_siap'], 'note' => $data['catatan'], 'status' => 'COMPOST_READY'];
             fwRecordSave($row, 'OUTPUT', $new, 'fwCompostingDetails');
-            setFlash('success', sprintf('Kompos keluar %s direkod: %s kg ditambah ke stok %s.', $id, number_format($output, 2), FwPremiseSampleData::CENTRES[$row['centre']])
+            setFlash('success', sprintf('Kompos keluar %s direkod: %s kg ditambah ke stok %s.', $id, number_format($output, 2), FwReferenceData::centres()[$row['centre']])
                 . ($nextBatch !== null ? ' Mesin seterusnya dipaparkan.' : ''));
             fwReportEditMessage('COMPOSTING', $row, $new);
             if ($nextBatch !== null) {
@@ -69,7 +69,7 @@ if (!function_exists('fwCompostingStep')) {
             fwReportEditMessage('COMPOSTING', $row, $new);
         } elseif ($action === 'NEXT' && $next !== null) {
             fwRecordSave($row, 'STATUS', ['status' => $next], 'fwCompostingDetails');
-            setFlash('success', "Status {$id} kini " . FwCompostingSampleData::STATUSES[$next][0] . '.');
+            setFlash('success', "Status {$id} kini " . FwCompostingData::STATUSES[$next][0] . '.');
         } else {
             setFlash('error', 'Tindakan tidak sah bagi status rekod ini.');
         }
@@ -103,8 +103,8 @@ if (!function_exists('fwCompostingReweighView')) {
         $block = fwCompostingReweighCheck($row, $new['input_kg']);
         $text  = sprintf('Penerimaan dibetulkan selepas sisa dimasukkan ke mesin. Rekod ini masih guna %s kg; berat terkini %s kg.',
             number_format((float) $row['input_kg'], 2), number_format($new['input_kg'], 2));
-        $now   = FwCompostingSampleData::yieldPct($row);
-        $then  = FwCompostingSampleData::yieldPct(array_replace($row, $new));
+        $now   = FwCompostingData::yieldPct($row);
+        $then  = FwCompostingData::yieldPct(array_replace($row, $new));
         if ($block === null && $now !== null && $then !== null) {
             $text .= sprintf(' Kadar hasil akan berubah daripada %.1f%% kepada %.1f%%.', $now, $then);
         }
@@ -142,12 +142,12 @@ if (!function_exists('fwCompostingYieldNote')) {
      */
     function fwCompostingYieldNote(array $row): ?array
     {
-        $yield = FwCompostingSampleData::yieldPct($row);
+        $yield = FwCompostingData::yieldPct($row);
         $date  = (string) $row['start_date'];
-        if (!FwCompostingSampleData::yieldOutside($yield, $date)) {
+        if (!FwCompostingData::yieldOutside($yield, $date)) {
             return null;
         }
-        $text = sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%.', $yield, FwCompostingSampleData::yieldMin($date), FwCompostingSampleData::yieldMax($date));
+        $text = sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%.', $yield, FwCompostingData::yieldMin($date), FwCompostingData::yieldMax($date));
 
         return $row['note'] === ''
             ? ['tone' => 'warning', 'text' => $text . ' Semak berat; jika betul, tambah catatan.']
@@ -172,7 +172,7 @@ if (!function_exists('handleFwCompostingView')) {
         }
 
         // ---------- Normal page view ----------
-        [$statusName, $badge] = FwCompostingSampleData::STATUSES[$row['status']];
+        [$statusName, $badge] = FwCompostingData::STATUSES[$row['status']];
         $next  = FW_COMPOSTING_NEXT[$row['status']] ?? null;
         $input = (float) $row['input_kg'];
         $queue = $row['output_kg'] === null ? FwCompostingRecordModel::outputQueue() : [];
@@ -187,22 +187,22 @@ if (!function_exists('handleFwCompostingView')) {
             'reweigh'   => fwCompostingReweighView($row),
             'inMachine' => $row['output_kg'] === null,
             'batch'     => sprintf('Mesin %s · %s kg dimasukkan pada %s', $row['machine'], number_format($input, 2), fwReviewDateText($row['start_date'])),
-            'daysLate'  => FwCompostingSampleData::machineOverdue($row) ? FwCompostingSampleData::daysInMachine($row) : null,
+            'daysLate'  => FwCompostingData::machineOverdue($row) ? FwCompostingData::daysInMachine($row) : null,
             'queue'     => $pos === false ? null : [
                 'now'   => $pos + 1,
                 'total' => count($queue),
                 'prev'  => $pos > 0 ? $open($queue[$pos - 1]) : null,
                 'next'  => isset($queue[$pos + 1]) ? $open($queue[$pos + 1]) : null,
             ],
-            'next'      => $next === null ? null : FwCompostingSampleData::STATUSES[$next][0],
-            'centre'    => FwPremiseSampleData::CENTRES[$row['centre']],
+            'next'      => $next === null ? null : FwCompostingData::STATUSES[$next][0],
+            'centre'    => FwReferenceData::centres()[$row['centre']],
             'stockUrl'  => routeUrl('waste-food-stock', ['centre' => $row['centre']]),
             // The compost out form
             'old'       => fwEditOld((string) $row['reference_no'])['data'] + ['berat_keluar' => '', 'tarikh_siap' => date('Y-m-d'), 'catatan' => (string) $row['note']],
             'startDate' => (string) $row['start_date'],
             'today'     => date('Y-m-d'),
             'inputKg'   => $input,
-            'bandKg'    => [$input * FwCompostingSampleData::yieldMin((string) $row['start_date']) / 100, $input * FwCompostingSampleData::yieldMax((string) $row['start_date']) / 100],
+            'bandKg'    => [$input * FwCompostingData::yieldMin((string) $row['start_date']) / 100, $input * FwCompostingData::yieldMax((string) $row['start_date']) / 100],
             'related'   => array_map(static function (array $r): array {
                 [$name, $tone] = FwReviewModel::STAGES[fwReviewStage($r)];
                 $kg = static fn (float $n): string => number_format($n, 2) . ' kg';

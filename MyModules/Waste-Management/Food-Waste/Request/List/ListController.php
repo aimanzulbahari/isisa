@@ -28,7 +28,7 @@ if (!function_exists('fwRequestListRow')) {
      */
     function fwRequestListRow(array $row, string $today): array
     {
-        [$status, $badge] = FwRequestSampleData::STATUSES[$row['status']];
+        [$status, $badge] = FwRequestData::STATUSES[$row['status']];
         $open = $row['status'] !== 'REQUEST_DONE';
 
         $flags = [];
@@ -43,10 +43,10 @@ if (!function_exists('fwRequestListRow')) {
             'ref_no'    => (string) $row['reference_no'],
             'date'      => fwDate('d M Y', (string) $row['date']),
             'applicant' => (string) $row['applicant'],
-            'type'      => FwRequestSampleData::typeText($row),
+            'type'      => FwRequestData::typeText($row),
             'needed'    => fwDate('d M Y', (string) $row['needed_date']),
             'kg'        => number_format((float) $row['quantity_kg'], 2),
-            'centre'    => $row['centre'] === '' ? '' : (FwPremiseSampleData::CENTRES[$row['centre']] ?? ''),
+            'centre'    => $row['centre'] === '' ? '' : (FwReferenceData::centres()[$row['centre']] ?? ''),
             'stock_no'  => (string) $row['stock_no'],
             'status'    => $status,
             'badge'     => $badge,
