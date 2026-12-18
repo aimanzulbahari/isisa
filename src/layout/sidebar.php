@@ -23,6 +23,22 @@ $programOpen = str_starts_with((string) $activeRoute, 'broadcast-program');
 $dataProgramOpen = in_array($activeRoute, ['data-program-category', 'data-target-group'], true);
 $dataZoneOpen    = in_array($activeRoute, ['data-zone', 'data-section'], true); // halaman Senarai Zon / Senarai Seksyen menyusul
 
+// Open the "Operasi-Kontraktor" group when one of its pages is open (route names start with "waste-contractor-").
+// Contractor accounts (USERS linked in opk_kontraktor.users_id) see the group with their own pages only.
+$contractorMenu = canSeeMenu('waste-contractor') || isLinkedContractor();
+$contractorOpen = str_starts_with((string) $activeRoute, 'waste-contractor-');
+// Form, record and section pages keep the link of their area highlighted
+$contractorArea = match (true) {
+    str_starts_with((string) $activeRoute, 'waste-contractor-report')  => 'waste-contractor-report',
+    str_starts_with((string) $activeRoute, 'waste-contractor-monthly') => 'waste-contractor-monthly',
+    str_starts_with((string) $activeRoute, 'waste-contractor-kpi')     => 'waste-contractor-kpi',
+    default                                                            => (string) $activeRoute,
+};
+$contractorLinks = ['waste-contractor-dashboard' => 'Dashboard Operasi', 'waste-contractor-report' => 'Laporan Operasi', 'waste-contractor-kpi' => 'KPI &amp; Prestasi'];
+if (canSeeMenu('waste-contractor')) {
+    $contractorLinks += ['waste-contractor-analysis' => 'Analisis Pintar', 'waste-contractor-monthly' => 'Laporan Bulanan JKAKS', 'waste-contractor-reference' => 'Data Rujukan'];
+}
+
 // Open the "Sisa Makanan" group when one of its pages is open (route names start with "waste-food-").
 $foodWasteOpen = str_starts_with((string) $activeRoute, 'waste-food-');
 
@@ -135,7 +151,7 @@ $foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-reques
         <?php endif; ?>
 
 
-        <?php if (canSeeAnyMenu('waste-food', 'waste-industrial', 'waste-recycling', 'waste-contractor')): ?>
+        <?php if (canSeeAnyMenu('waste-food', 'waste-industrial', 'waste-recycling', 'waste-contractor') || $contractorMenu): ?>
             <div class="sidebar-section-title">PENGURUSAN SISA</div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-industrial')): ?>
@@ -261,12 +277,27 @@ $foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-reques
                 </ul>
             </div>
         <?php endif; ?>
-        <?php if (canSeeMenu('waste-contractor')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+        <?php if ($contractorMenu): ?>
+            <!-- Operasi-Kontraktor (MyModules/Waste-Management/Contractor-Operations): kumpulan menu dengan halaman modul -->
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#contractorSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $contractorOpen ? 'true' : 'false' ?>"
+                aria-controls="contractorSubmenuDesktop">
                 <i class="bi bi-truck nav-icon" aria-hidden="true"></i>
                 <span>Operasi-Kontraktor</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $contractorOpen ? ' show' : '' ?>" id="contractorSubmenuDesktop">
+                <ul class="submenu-list">
+                    <?php foreach ($contractorLinks as $linkRoute => $linkLabel): ?>
+                        <li><a href="<?= e(routeUrl($linkRoute)) ?>" class="submenu-link<?= $contractorArea === $linkRoute ? ' active' : '' ?>" <?= $contractorArea === $linkRoute ? ' aria-current="' . ($activeRoute === $linkRoute ? 'page' : 'true') . '"' : '' ?>><?= $linkLabel ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         <?php endif; ?>
 
         <?php if (canSeeAnyMenu('wisma', 'role', 'users')): ?>
