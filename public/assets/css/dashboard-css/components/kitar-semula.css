@@ -1,0 +1,122 @@
+/* ==========================================================================
+   KITAR SEMULA (MyModules/Waste-Management/Recycling)
+   Peta lokasi, kad kategori dan slip cetakan rekod.
+   ========================================================================== */
+.ks-map {
+    height: 420px;
+    border-radius: var(--bs-border-radius-lg, .75rem);
+    z-index: 0;
+}
+
+.ks-map-legend .btn {
+    --bs-btn-padding-y: .2rem;
+    --bs-btn-padding-x: .6rem;
+    --bs-btn-font-size: .8rem;
+}
+
+.ks-dot {
+    display: inline-block;
+    width: .65rem;
+    height: .65rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ks-kategori .stat-value {
+    font-size: 1.35rem;
+}
+
+/* Slip rasmi: hanya kelihatan semasa mencetak */
+.ks-print-only {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm 12mm;
+    }
+
+    .sidebar-desktop,
+    .offcanvas,
+    .app-header,
+    .app-footer,
+    .breadcrumb-wrapper,
+    .back-to-top,
+    .no-print,
+    .alert,
+    .btn,
+    #toast-container {
+        display: none !important;
+    }
+
+    .ks-print-only {
+        display: block !important;
+    }
+
+    body,
+    .content-area {
+        background: #fff !important;
+        padding: 0 !important;
+    }
+
+    .main-container {
+        margin-left: 0 !important;
+    }
+
+    .isisa-card {
+        box-shadow: none !important;
+        border: 1px solid #d6ddd5 !important;
+        break-inside: avoid;
+    }
+
+    /* Grid jadi satu lajur supaya kad tinggi tidak terpotong */
+    .ks-print-stack > [class*="col-"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .ks-slip-head {
+        border-bottom: 2px solid #1b5e20;
+        padding-bottom: 6mm;
+        margin-bottom: 6mm;
+    }
+
+    .ks-slip-sign {
+        margin-top: 6mm;
+        break-inside: avoid;
+    }
+
+    .ks-slip-sign .line {
+        border-top: 1px solid #333;
+        margin-top: 11mm;
+        padding-top: 1.5mm;
+    }
+
+    .ks-slip-head .text-end .fw-bold {
+        white-space: nowrap;
+    }
+
+    .isisa-card {
+        padding: 4mm 5mm !important;
+        margin-bottom: 3mm !important;
+    }
+
+    .row.g-3,
+    .row.g-lg-4 {
+        --bs-gutter-y: 3mm;
+    }
+
+    .table > :not(caption) > * > * {
+        padding-top: 1.2mm !important;
+        padding-bottom: 1.2mm !important;
+    }
+
+    dl.row > * {
+        margin-bottom: .6mm;
+    }
+
+    a[href]::after {
+        content: none !important;
+    }
+}

@@ -43,6 +43,9 @@ import { initFwStockForm } from './modules/fw-stock-form.js';
 import { initFwRequestForm } from './modules/fw-request-form.js';
 import { initFwDailyForm } from './modules/fw-daily-form.js';
 import { initCwSubmitForm } from './modules/cw-submit-form.js';
+import { initKsBar } from './modules/charts/ks-bar.js';
+import { initKsMap } from './modules/ks-map.js';
+import { initKsForms } from './modules/ks-forms.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initWelcomeHeader();
@@ -83,4 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initFwRequestForm();
     initFwDailyForm();
     initCwSubmitForm();
+    initKsBar();
+    initKsMap();
+    initKsForms();
 });

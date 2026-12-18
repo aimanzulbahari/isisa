@@ -33,6 +33,10 @@ $industrialWasteOpen = str_starts_with((string) $activeRoute, 'waste-industrial-
 $constructionOpen = str_starts_with((string) $activeRoute, 'waste-construction-');
 $constructionArea = $constructionOpen ? preg_replace('/-(view|submit)$/', '', (string) $activeRoute) : '';
 
+// Open the "Kitar Semula" group; its form and record pages keep the list link highlighted.
+$recyclingOpen = str_starts_with((string) $activeRoute, 'waste-recycling-');
+$recyclingArea = $recyclingOpen ? preg_replace('/-(form|view)$/', '', (string) $activeRoute) : '';
+
 // Sisa Makanan has one menu link per area (its list page). A form or record page ("...-new", "...-view", "...-edit", "...-flow") has no link of
 // its own: it is opened from the button on its list page, and keeps that list link highlighted
 // (aria-current="true": in this area; "page" only on the list page itself).
@@ -157,11 +161,47 @@ $foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-reques
             </div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-recycling')): ?>
-            <!-- PHP: Gantikan href dengan laluan modul sebenar apabila halaman dibina (MyModules/Waste-Management) -->
-            <a href="#" class="nav-item-link">
+            <?php
+            // Kitar Semula (MyModules/Waste-Management/Recycling): menu ikut peranan modul (lihat KsRules.php)
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Recycling/KsRules.php';
+            $ksMenuKey = ksActor()['key'];
+            ?>
+            <a
+                class="nav-item-link"
+                data-bs-toggle="collapse"
+                href="#recyclingSubmenuDesktop"
+                role="button"
+                aria-expanded="<?= $recyclingOpen ? 'true' : 'false' ?>"
+                aria-controls="recyclingSubmenuDesktop">
                 <i class="bi bi-recycle nav-icon" aria-hidden="true"></i>
                 <span>Kitar Semula</span>
+                <i class="bi bi-chevron-down nav-chevron" aria-hidden="true"></i>
             </a>
+
+            <div class="collapse<?= $recyclingOpen ? ' show' : '' ?>" id="recyclingSubmenuDesktop">
+                <ul class="submenu-list">
+                    <li><a href="<?= e(routeUrl('waste-recycling-overview')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-overview' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-overview' ? ' aria-current="' . ($activeRoute === 'waste-recycling-overview' ? 'page' : 'true') . '"' : '' ?>>Ringkasan</a></li>
+                    <?php if ($ksMenuKey !== 'PENGURUSAN'): ?>
+                    <li><a href="<?= e(routeUrl('waste-recycling-receipt')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-receipt' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-receipt' ? ' aria-current="' . ($activeRoute === 'waste-recycling-receipt' ? 'page' : 'true') . '"' : '' ?>>Penerimaan</a></li>
+                    <?php endif; ?>
+                    <?php if ($ksMenuKey !== 'PENGURUSAN'): ?>
+                    <li><a href="<?= e(routeUrl('waste-recycling-output')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-output' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-output' ? ' aria-current="' . ($activeRoute === 'waste-recycling-output' ? 'page' : 'true') . '"' : '' ?>>Output &amp; Jualan</a></li>
+                    <?php endif; ?>
+                    <?php if ($ksMenuKey !== 'PENGURUSAN'): ?>
+                    <li><a href="<?= e(routeUrl('waste-recycling-compound')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-compound' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-compound' ? ' aria-current="' . ($activeRoute === 'waste-recycling-compound' ? 'page' : 'true') . '"' : '' ?>>Kompaun</a></li>
+                    <?php endif; ?>
+                    <li><a href="<?= e(routeUrl('waste-recycling-report')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-report' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-report' ? ' aria-current="' . ($activeRoute === 'waste-recycling-report' ? 'page' : 'true') . '"' : '' ?>>Laporan &amp; Prestasi</a></li>
+                    <?php if ($ksMenuKey === 'ADMIN'): ?>
+                    <li><a href="<?= e(routeUrl('waste-recycling-analysis')) ?>" class="submenu-link<?= $recyclingArea === 'waste-recycling-analysis' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-analysis' ? ' aria-current="' . ($activeRoute === 'waste-recycling-analysis' ? 'page' : 'true') . '"' : '' ?>>Analisis</a></li>
+                    <?php endif; ?>
+                    <?php if ($ksMenuKey === 'ADMIN'): ?>
+                    <li aria-hidden="true"><hr class="my-2 me-3 opacity-25"></li>
+                    <li><a href="<?= e(routeUrl('waste-recycling-waste')) ?>" class="submenu-link small<?= $recyclingArea === 'waste-recycling-waste' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-waste' ? ' aria-current="' . ($activeRoute === 'waste-recycling-waste' ? 'page' : 'true') . '"' : '' ?>>Sisa Bulanan</a></li>
+                    <li><a href="<?= e(routeUrl('waste-recycling-map')) ?>" class="submenu-link small<?= $recyclingArea === 'waste-recycling-map' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-map' ? ' aria-current="' . ($activeRoute === 'waste-recycling-map' ? 'page' : 'true') . '"' : '' ?>>Lokasi Kitar Semula</a></li>
+                    <li><a href="<?= e(routeUrl('waste-recycling-reference')) ?>" class="submenu-link small<?= $recyclingArea === 'waste-recycling-reference' ? ' active' : '' ?>" <?= $recyclingArea === 'waste-recycling-reference' ? ' aria-current="' . ($activeRoute === 'waste-recycling-reference' ? 'page' : 'true') . '"' : '' ?>>Senarai Rujukan</a></li>
+                    <?php endif; ?>
+                </ul>
+            </div>
         <?php endif; ?>
         <?php if (canSeeMenu('waste-construction')): ?>
             <!-- Sisa Binaan (MyModules/Waste-Management/Constrution-Waste): kumpulan menu dengan halaman modul -->
