@@ -618,6 +618,135 @@ return [
         },
     ],
 
+    // --- Pengurusan Sisa > Operasi-Kontraktor (files in MyModules/Waste-Management/Contractor-Operations) ---
+    // Route names start with waste-contractor- (the sidebar uses this to open the group).
+    // USERS = akaun kontraktor (dipautkan melalui opk_kontraktor.users_id): Bahagian A sahaja.
+    // Laporan Bulanan JKAKS, Analisis Pintar dan Data Rujukan: pegawai MBSA sahaja.
+    '/Waste-Management/Contractor-Operations/Dashboard' => [
+        'name'  => 'waste-contractor-dashboard',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Dashboard/Dashboard.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+    ],
+    '/Waste-Management/Contractor-Operations/Report' => [
+        'name'  => 'waste-contractor-report',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Report/List/List.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+    ],
+    '/Waste-Management/Contractor-Operations/Report/Form' => [
+        'name'  => 'waste-contractor-report-form',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Report/Form/Form.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+    ],
+    '/Waste-Management/Contractor-Operations/Report/View' => [
+        'name'  => 'waste-contractor-report-view',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Report/View/View.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+    ],
+    '/Waste-Management/Contractor-Operations/Kpi' => [
+        'name'  => 'waste-contractor-kpi',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Kpi/Kpi.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+    ],
+    '/Waste-Management/Contractor-Operations/Analysis' => [
+        'name'  => 'waste-contractor-analysis',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Analysis/Analysis.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Reference' => [
+        'name'  => 'waste-contractor-reference',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Reference/Reference.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly' => [
+        'name'  => 'waste-contractor-monthly',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Summary/Summary.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Contractor' => [
+        'name'  => 'waste-contractor-monthly-contractor',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Contractor/Contractor.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Performance' => [
+        'name'  => 'waste-contractor-monthly-performance',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Performance/Performance.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Enforcement' => [
+        'name'  => 'waste-contractor-monthly-enforcement',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Enforcement/Enforcement.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Statistics' => [
+        'name'  => 'waste-contractor-monthly-statistics',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Statistics/Statistics.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Statistics/Form' => [
+        'name'  => 'waste-contractor-monthly-statistics-form',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/StatisticsForm/StatisticsForm.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Disposal' => [
+        'name'  => 'waste-contractor-monthly-disposal',
+        'file'  => 'MyModules/Waste-Management/Contractor-Operations/Monthly/Disposal/Disposal.php',
+        'guard' => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+    ],
+    '/Waste-Management/Contractor-Operations/Report/Document' => [
+        'name'    => 'waste-contractor-report-document',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Report/Document/DocumentController.php';
+            opkServeDocument();
+        },
+    ],
+    '/Waste-Management/Contractor-Operations/Kpi/Excel' => [
+        'name'    => 'waste-contractor-kpi-excel',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER,USERS',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Kpi/KpiController.php';
+            opkKpiExcel();
+        },
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Approval' => [
+        'name'    => 'waste-contractor-monthly-approval',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+        'methods' => ['POST'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Monthly/Approval/ApprovalController.php';
+            opkMonthlyApproval();
+        },
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Enforcement/Attachment' => [
+        'name'    => 'waste-contractor-monthly-attachment',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Monthly/Enforcement/EnforcementController.php';
+            opkServeAttachment();
+        },
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Statistics/Excel' => [
+        'name'    => 'waste-contractor-monthly-statistics-excel',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Monthly/Statistics/StatisticsController.php';
+            opkStatisticsExcel();
+        },
+    ],
+    '/Waste-Management/Contractor-Operations/Monthly/Disposal/Excel' => [
+        'name'    => 'waste-contractor-monthly-disposal-excel',
+        'guard'   => 'role:SUPERADMIN,ADMIN,REVIEWER,APPROVER',
+        'methods' => ['GET'],
+        'handler' => static function (): void {
+            require_once ROOT_PATH . '/MyModules/Waste-Management/Contractor-Operations/Monthly/Disposal/DisposalController.php';
+            opkDisposalExcel();
+        },
+    ],
+
     // --- Management (files in MyModules/Management) ---
     // Route names start with the menu group: wisma- / role- / users- (the sidebar uses this to open the group).
     '/Management/Wisma/Department' => [
