@@ -18,27 +18,33 @@ $old  = static fn(string $key): string => is_string($view['old'][$key] ?? null) 
 
 // Work steps of the module: [title, who, what happens, page route, page name]
 $steps = [
-    ['Hantar laporan bulanan', 'McSynergy', 'Selepas bulan tamat, lampirkan laporan PDF dan salin angkanya ke dalam borang. Borang menyemak jumlah semasa anda menaip.', 'waste-construction-report', 'Laporan Bulanan'],
-    ['Semak dan rekod', 'PPKP', 'Terima laporan, atau kembalikan dengan catatan. Tambah kiraan trip yang dilihat sendiri di MRF jika ada, kemudian rekod dalam sistem.', 'waste-construction-report', 'Laporan Bulanan'],
-    ['Semak atau betulkan angka', 'PPKP Kanan', 'Pembetulan memerlukan sebab. Angka asal McSynergy kekal dalam sejarah rekod.', 'waste-construction-report', 'Laporan Bulanan'],
+    ['Hantar laporan bulanan', 'McSynergy', 'Selepas bulan tamat, muat naik fail trip (helaian "raw data" Excel bulanan) dan laporan PDF. Sistem mengira semua jumlah daripada fail trip dan menunjukkan pratonton sebelum dihantar.', 'waste-construction-report', 'Laporan Bulanan'],
+    ['Semak dan rekod', 'PPKP', 'Terima laporan, atau kembalikan dengan catatan. Tulis rumusan untuk jawatankuasa (sistem menyediakan draf daripada angka bulan itu), kemudian rekod dalam sistem.', 'waste-construction-report', 'Laporan Bulanan'],
+    ['Semak atau betulkan angka', 'PPKP Kanan', 'Pembetulan memerlukan sebab. Jika ada fail trip, trip dibetulkan satu demi satu dalam tab Senarai Trip. Nilai asal McSynergy kekal dalam sejarah rekod.', 'waste-construction-report', 'Laporan Bulanan'],
     ['Rekonsiliasi', 'PPKP Kanan', 'Sistem membandingkan angka antara satu sama lain dan dengan bulan sebelumnya. Setiap perbezaan perlu dijelaskan.', 'waste-construction-reconciliation', 'Rekonsiliasi'],
     ['Sahkan dan kunci', 'PPKP Kanan', 'Rekod yang dikunci tidak boleh diubah dan digunakan dalam laporan rasmi. Hanya Pentadbir boleh membukanya semula, dengan sebab.', 'waste-construction-report', 'Laporan Bulanan'],
-    ['Laporan jawatankuasa', 'Semua', 'Bahagian J dan K dijana daripada rekod, sedia untuk dibuka sebagai PDF.', 'waste-construction-committee', 'Laporan Jawatankuasa'],
+    ['Laporan jawatankuasa', 'Semua', 'Bahagian J dan K dijana daripada rekod, dan bahagian L ialah rumusan PPKP. Sedia untuk dibuka sebagai PDF.', 'waste-construction-committee', 'Laporan Jawatankuasa'],
 ];
 
 // Common questions, answered as the module works today
 $faq = [
     ['Bila laporan perlu dihantar?', 'Dalam ' . CwSampleData::DAYS_TO_SUBMIT . ' hari selepas bulan tamat. Contohnya, laporan November perlu dihantar sebelum atau pada 7 Disember. Laporan lewat masih boleh dihantar, tetapi ditanda lewat.'],
-    ['Jumlah dalam borang tidak sepadan. Bolehkah saya menghantarnya?', 'Boleh, dengan penjelasan. PPKP akan membaca penjelasan itu semasa menyemak laporan.'],
-    ['Laporan saya dikembalikan. Apa yang perlu dibuat?', 'Buka bulan itu, baca catatan PPKP, betulkan angka dan hantar semula. Fail PDF yang lama dikekalkan jika anda tidak melampirkan fail baharu.'],
+    ['Semakan fail menunjukkan perkara perlu dijelaskan. Bolehkah saya menghantarnya?', 'Boleh, dengan penjelasan. Contohnya trip berulang yang memang dua muatan, atau bahan keluar yang berbeza daripada berat diterima. PPKP akan membaca penjelasan itu.'],
+    ['Fail trip saya tidak diterima. Kenapa?', 'Sebabnya disenaraikan mengikut baris, contohnya tarikh di luar bulan atau berat bukan nombor. Betulkan dalam fail dan muat naik semula. Fail yang dilindungi (perlindungan data Microsoft) perlu disimpan semula sebagai salinan biasa atau CSV dahulu.'],
+    ['Lajur apa yang perlu ada dalam fail trip?', 'DATE, SISA, PLAT NO., WEIGHT (KG), DESTINATION dan REMARKS (nama syarikat panel), seperti helaian "raw data" McSynergy. Templat dan contoh fail boleh dimuat turun pada halaman Hantar Laporan.'],
+    ['Nama syarikat atau kawasan dalam fail tidak dikenali. Apa perlu dibuat?', 'Kawasan yang tidak dikenali menyebabkan baris itu ditolak. Nama syarikat yang tidak dikenali tidak menolak fail, tetapi trip itu dikira sebagai bukan panel. Jika nama itu betul, minta pentadbir menambahnya, atau ejaan lainnya, di halaman Senarai Rujukan. Fail yang dimuat naik selepas itu akan mengenalinya.'],
+    ['Siapa menetapkan had semakan fail trip?', sprintf('Pentadbir, di halaman Senarai Rujukan, dengan sebab bagi setiap perubahan. Had sekarang: berat satu trip antara %s dan %s kg; berat tanpa kawasan melebihi %d%% perlu dijelaskan; lebih daripada %d trip sehari oleh satu kenderaan perlu dijelaskan.', number_format(CwReference::limit('TRIP_KG_MIN')), number_format(CwReference::limit('TRIP_KG_MAX')), CwReference::limit('UNSTATED_PCT'), CwReference::limit('VEHICLE_DAY_MAX'))],
+    ['Satu trip salah. Perlu kembalikan seluruh laporan?', 'Tidak. Sebelum rekonsiliasi, PPKP atau PPKP Kanan boleh membetulkan atau membuang satu trip dalam tab Senarai Trip dengan sebab. Jumlah bulan itu dikira semula dan nilai lama disimpan dalam sejarah rekod. Kembalikan laporan hanya jika banyak trip salah.'],
+    ['Laporan saya dikembalikan. Apa yang perlu dibuat?', 'Buka bulan itu, baca catatan PPKP, muat naik fail trip yang dibetulkan dan hantar semula. Fail trip dan PDF yang lama dikekalkan jika anda tidak memuat naik fail baharu.'],
+    ['Apa itu rumusan PPKP?', 'Ringkasan laporan McSynergy bulan itu oleh PPKP untuk Mesyuarat Jawatankuasa Kebersihan & Pengindahan Bandar: perkara utama, isu dan cadangan tindakan. Ia ditulis sebelum laporan direkod dan boleh diubah oleh PPKP Kanan semasa semakan.'],
     ['Kenapa angka dalam laporan jawatankuasa bertanda *?', 'Bulan itu belum dikunci, jadi angkanya masih boleh berubah. Kunci rekod sebelum laporan dibentangkan.'],
     ['Kenapa bilangan trip ikut jenis dan sumber kosong bagi sesetengah bulan?', 'Kertas jawatankuasa lama hanya menyatakan jumlah trip sebulan. Sistem membiarkannya kosong, bukan meneka.'],
-    ['Apakah maksud "Bahan keluar dari MRF"?', 'Berat bahan seperti batu, besi dan kayu yang keluar dari MRF selepas diasingkan. Bahagian ini masih cadangan dan boleh dibiarkan kosong.'],
+    ['Apakah maksud "Bahan keluar dari MRF"?', 'Pecahan pengurusan sisa dalam laporan McSynergy: berat batu, besi, kayu dan lain-lain yang dikitar semula, dan sisa yang dihantar ke tapak pelupusan. Ditaip semasa menghantar laporan dan boleh dibiarkan kosong.'],
     ['Siapa boleh memuat turun fail data?', 'Pengguna dalaman MBSA sahaja, melalui halaman Analisis. Laporan jawatankuasa boleh dibuka sebagai PDF.'],
 ];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">

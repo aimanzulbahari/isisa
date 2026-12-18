@@ -8,10 +8,11 @@ declare(strict_types=1);
  * The flow follows the "Modul 14" flow chart (six steps, one record per month):
  *   0 McSynergy submits the report          (MCS)
  *   1 PPKP checks it (Sistem semak)         (PPKP)   accept, or return to McSynergy
- *   2 PPKP records it (Sistem cipta)        (PPKP)   may add observations first
+ *   2 PPKP records it (Sistem cipta)        (PPKP)   writes the summary for the committee first
  *   3 PPKP Kanan checks or corrects it      (PPKPK)  correction needs a reason; original kept
  *   4 PPKP Kanan runs the reconciliation    (PPKPK)
  *   5 PPKP Kanan verifies, then locks       (PPKPK)  each failed check needs an explanation
+ *                                                    (final confirmation by PPKP Kanan: JKAKS, 17 Dec 2026)
  *   6 Locked                                (only an administrator may reopen, with a reason)
  *
  * Roles (MY CHOICE, to confirm with JKAKS: what PPKP and PPKP K stand for is not known yet):
@@ -220,7 +221,8 @@ if (!function_exists('cwMonthName')) {
             $out[] = ['ok' => $r['attachment'] !== null, 'name' => 'Laporan PDF', 'text' => $r['attachment'] !== null ? 'Laporan PDF dilampirkan.' : 'Tiada laporan PDF.'];
         }
 
-        return array_merge($out, array_values(array_filter(cwReconChecks($r, []), static fn (array $c): bool => in_array($c['code'], ['WEIGHT', 'TRIPS'], true))));
+        // The totals checks, and for a month with a trip file its checks and corrections
+        return array_merge($out, array_values(array_filter(cwReconChecks($r, []), static fn (array $c): bool => in_array($c['code'], ['WEIGHT', 'TRIPS', 'FILE', 'CORRECTED'], true) || str_starts_with($c['code'], 'FILE_'))));
     }
 
     /**
@@ -234,21 +236,42 @@ if (!function_exists('cwMonthName')) {
         $out = [];
         $byType = cwSum($r, 'types');
         $bySource = cwSum($r, 'sources');
-        $diff = round(($byType ?? 0) - ($bySource ?? 0), 2);
-        $same = abs($diff) < CW_TOL;
-        $out[] = ['code' => 'WEIGHT', 'ok' => $same, 'name' => 'Berat ikut jenis dan ikut sumber',
-            'text' => $same ? 'Berat ikut jenis sama dengan berat ikut sumber (' . cwTonnes($byType) . ' tan).'
-                : 'Berat ikut jenis ' . cwTonnes($byType) . ' tan, ikut sumber ' . cwTonnes($bySource) . ' tan: beza ' . ($diff > 0 ? '+' : '') . cwTonnes($diff) . ' tan.'];
 
-        $tt = cwTripSum($r, 'types');
-        $ts = cwTripSum($r, 'sources');
-        if ($tt === null || $ts === null) {
-            $out[] = ['code' => 'TRIPS', 'ok' => null, 'name' => 'Bilangan trip', 'text' => 'Tiada pecahan trip ikut jenis dan sumber; hanya jumlah ' . cwInt($r['trips']) . ' trip.'];
-        } else {
-            $ok = $tt === $r['trips'] && $ts === $r['trips'];
-            $out[] = ['code' => 'TRIPS', 'ok' => $ok, 'name' => 'Bilangan trip',
-                'text' => $ok ? "Trip ikut jenis ({$tt}) dan ikut sumber ({$ts}) sama dengan jumlah {$r['trips']}."
-                    : "Trip tidak sepadan: ikut jenis {$tt}, ikut sumber {$ts}, jumlah {$r['trips']}."];
+        // A month with a trip file: the totals come from the trips and always agree, so its own
+        // checks take their place (each warning needs an explanation), with any trip corrections
+        if (($r['trip_file'] ?? null) !== null) {
+            require_once __DIR__ . '/CwTripFile.php';
+            $trips  = CwSampleData::trips($r['month']);
+            $review = cwTripReview($trips, $r['month']);
+            $out[]  = ['code' => 'FILE', 'ok' => true, 'name' => 'Fail trip',
+                'text' => 'Angka dikira daripada ' . cwInt(count($trips)) . ' trip dalam ' . $r['trip_file']['name'] . '; jumlah ikut jenis dan ikut sumber sentiasa sepadan.'];
+            foreach ($review['warnings'] as $w) {
+                $out[] = ['code' => 'FILE_' . $w['code'], 'ok' => false, 'name' => $w['title'], 'text' => $w['text']];
+            }
+            $fixes = $r['corrections'] ?? [];
+            if ($fixes !== []) {
+                $out[] = ['code' => 'CORRECTED', 'ok' => 'note', 'name' => 'Trip dibetulkan',
+                    'text' => count($fixes) . ' pembetulan trip selepas dihantar (' . implode(', ', array_slice(array_unique(array_column($fixes, 'id')), 0, 5)) . (count($fixes) > 5 ? ', ...' : '') . '). Butiran dalam Sejarah Rekod.'];
+            }
+        }
+        // A month without a trip file: the typed totals by type and by source must agree
+        if (($r['trip_file'] ?? null) === null) {
+            $diff = round(($byType ?? 0) - ($bySource ?? 0), 2);
+            $same = abs($diff) < CW_TOL;
+            $out[] = ['code' => 'WEIGHT', 'ok' => $same, 'name' => 'Berat ikut jenis dan ikut sumber',
+                'text' => $same ? 'Berat ikut jenis sama dengan berat ikut sumber (' . cwTonnes($byType) . ' tan).'
+                    : 'Berat ikut jenis ' . cwTonnes($byType) . ' tan, ikut sumber ' . cwTonnes($bySource) . ' tan: beza ' . ($diff > 0 ? '+' : '') . cwTonnes($diff) . ' tan.'];
+
+            $tt = cwTripSum($r, 'types');
+            $ts = cwTripSum($r, 'sources');
+            if ($tt === null || $ts === null) {
+                $out[] = ['code' => 'TRIPS', 'ok' => null, 'name' => 'Bilangan trip', 'text' => 'Tiada pecahan trip ikut jenis dan sumber; hanya jumlah ' . cwInt($r['trips']) . ' trip.'];
+            } else {
+                $ok = $tt === $r['trips'] && $ts === $r['trips'];
+                $out[] = ['code' => 'TRIPS', 'ok' => $ok, 'name' => 'Bilangan trip',
+                    'text' => $ok ? "Trip ikut jenis ({$tt}) dan ikut sumber ({$ts}) sama dengan jumlah {$r['trips']}."
+                        : "Trip tidak sepadan: ikut jenis {$tt}, ikut sumber {$ts}, jumlah {$r['trips']}."];
+            }
         }
         if ($all === []) {
             return $out;
@@ -262,15 +285,6 @@ if (!function_exists('cwMonthName')) {
             $ok = abs($d) < CW_TOL;
             $out[] = ['code' => 'BALANCE', 'ok' => $ok, 'name' => 'Berat masuk dan keluar',
                 'text' => 'Berat diterima ' . cwTonnes($byType) . ' tan; bahan keluar ' . cwTonnes($mat) . ' tan' . ($ok ? '.' : ' (beza ' . ($d > 0 ? '+' : '') . cwTonnes($d) . ' tan: baki di MRF atau silap?).')];
-        }
-
-        if ($r['observations'] === []) {
-            $out[] = ['code' => 'OBSERVE', 'ok' => null, 'name' => 'Cerapan PPKP', 'text' => 'Tiada cerapan.'];
-        } else {
-            $seen = array_sum(array_map(static fn (array $o): int => (int) $o['trips'], $r['observations']));
-            $ok   = $seen <= (int) $r['trips'];
-            $out[] = ['code' => 'OBSERVE', 'ok' => $ok, 'name' => 'Cerapan PPKP',
-                'text' => count($r['observations']) . " cerapan ({$seen} trip) berbanding " . cwInt($r['trips']) . ' trip dilaporkan sebulan' . ($ok ? '.' : ': trip dicerap melebihi trip dilaporkan.')];
         }
 
         $year = substr($r['month'], 0, 4);

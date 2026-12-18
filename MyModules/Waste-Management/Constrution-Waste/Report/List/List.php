@@ -18,7 +18,7 @@ $f     = $view['filters'];
 $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">

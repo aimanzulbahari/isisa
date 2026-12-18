@@ -16,7 +16,7 @@ $view = handleCwOverview();
 $r    = $view['r'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -133,6 +133,37 @@ $r    = $view['r'];
                         </div>
                     <?php endforeach; ?>
                 </section>
+
+                <!-- Kawasan (fail trip) dan rumusan PPKP bulan itu -->
+                <div class="row g-3 g-lg-4 mb-4">
+                    <?php if ($view['areas'] !== null): ?>
+                        <div class="col-12 col-xl-7">
+                            <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovAreaTitle">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                    <h3 class="h6 fw-semibold mb-0" id="ovAreaTitle">Mengikut Kawasan</h3>
+                                    <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $view['month'], 'tab' => 'kawasan'])) ?>" class="small">Butiran kawasan</a>
+                                </div>
+                                <?= cwAreaTable($view['areas']) ?>
+                            </section>
+                        </div>
+                    <?php endif; ?>
+                    <div class="col-12<?= $view['areas'] !== null ? ' col-xl-5' : '' ?>">
+                        <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovSumTitle">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <h3 class="h6 fw-semibold mb-0" id="ovSumTitle">Rumusan PPKP</h3>
+                                <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $view['month']])) ?>#rumusan" class="small">Buka rekod</a>
+                            </div>
+                            <?php if ($view['summary'] !== null): ?>
+                                <p class="small mb-2"><?= nl2br(e($view['summary']['text'])) ?></p>
+                                <p class="small text-muted mb-0"><?= e(cwSummaryByline($view['summary'])) ?><?= ($view['summary']['issues'] ?? '') !== '' || ($view['summary']['actions'] ?? '') !== '' ? ' Isu dan cadangan tindakan dalam rekod bulan itu.' : '' ?></p>
+                            <?php elseif ($r['imported']): ?>
+                                <p class="small text-muted mb-0">Tiada rumusan dalam rekod yang diimport.</p>
+                            <?php else: ?>
+                                <p class="small text-muted mb-0">Belum ditulis. PPKP menulis rumusan selepas menerima laporan, sebelum ia direkod.</p>
+                            <?php endif; ?>
+                        </section>
+                    </div>
+                </div>
 
                 <!-- Carta setahun -->
                 <section class="isisa-card p-3 p-md-4" aria-labelledby="ovChartTitle">

@@ -17,13 +17,19 @@ $r      = $view['record'];
 $raw    = $view['raw'];
 $errors = $view['errors'];
 $month  = cwMonthName($r['month']);
+$cur    = $view['current'];
+$rev    = $view['review'];
+$fail   = $view['fail'];
+$warns  = $view['warnings'];
+$self   = routeUrl('waste-construction-report-submit', ['bulan' => $r['month']]);
+$tan    = static fn(int $kg): string => cwTonnes($kg / 1000);
 
 /** Input classes and the server message under it. */
 $bad = static fn(string $key): string => isset($errors[$key]) ? ' is-invalid' : '';
 $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="invalid-feedback d-block">' . e($errors[$key]) . '</div>' : '';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -57,77 +63,137 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
                     </div>
                 <?php endif; ?>
 
-                <form method="post" enctype="multipart/form-data" action="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $r['month']])) ?>" novalidate class="form-isisa" id="cwSubmitForm" data-cw-submit data-tol="<?= CW_TOL ?>">
+                <!-- Two forms: the trip file is read on its own (MUAT_NAIK); the rest is sent with HANTAR or DRAF. Fields join their form with form="..." -->
+                <form id="cwUploadForm" method="post" enctype="multipart/form-data" action="<?= e($self) ?>" novalidate data-cw-upload>
+                    <?= csrfField() ?>
+                </form>
+                <form id="cwSendForm" method="post" enctype="multipart/form-data" action="<?= e($self) ?>" novalidate class="form-isisa" data-cw-submit data-received="<?= $rev !== null ? e(number_format($rev['totals']['kg'] / 1000, 3, '.', '')) : '' ?>" data-tol="<?= CW_TOL ?>">
                     <?= csrfField() ?>
                     <input type="hidden" name="versi" value="<?= e($r['version']) ?>">
+                </form>
 
-                    <div class="row g-3 g-lg-4">
-                        <div class="col-12 col-xl-8 d-flex flex-column gap-3 gap-lg-4">
-                            <section class="isisa-card p-3 p-md-4" aria-labelledby="cwFileTitle">
-                                <h3 class="h6 fw-semibold mb-1" id="cwFileTitle">1. Laporan Bulanan <?= e($month) ?></h3>
-                                <p class="text-muted small mb-3">Tarikh akhir <?= e(cwDate($view['due'])) ?><?= $view['overdue'] ? ' (sudah lepas)' : '' ?>. Lampirkan laporan PDF yang sama seperti dihantar kepada MBSA.</p>
+                <div class="row g-3 g-lg-4 form-isisa">
+                    <div class="col-12 col-xl-8 d-flex flex-column gap-3 gap-lg-4">
+                        <!-- 1. Fail trip -->
+                        <section class="isisa-card p-3 p-md-4" aria-labelledby="cwTripTitle">
+                            <h3 class="h6 fw-semibold mb-1" id="cwTripTitle">1. Fail Trip <?= e($month) ?></h3>
+                            <p class="text-muted small mb-3">Satu baris bagi setiap trip, seperti helaian "raw data" dalam Excel bulanan McSynergy. Lajur: DATE, SISA, PLAT NO., WEIGHT (KG), DESTINATION dan REMARKS. Semua jumlah dikira daripada fail ini. Tarikh akhir <?= e(cwDate($view['due'])) ?><?= $view['overdue'] ? ' (sudah lepas)' : '' ?>.</p>
+
+                            <?php if ($cur['file'] !== null): ?>
+                                <div class="d-flex align-items-start gap-2 p-3 mb-3 rounded-3 border">
+                                    <i class="bi bi-file-earmark-spreadsheet fs-5 text-success" aria-hidden="true"></i>
+                                    <div class="small">
+                                        <div class="fw-semibold text-break"><?= e($cur['file']['name']) ?></div>
+                                        <div class="text-muted"><?= e(cwInt($cur['file']['count'])) ?> trip · <?= e($tan($rev['totals']['kg'])) ?> tan · <?= $cur['file']['sheet'] !== 'CSV' && $cur['file']['sheet'] !== '' ? 'helaian "' . e($cur['file']['sheet']) . '" · ' : '' ?>dimuat naik <?= e(cwDate($cur['file']['at'])) ?></div>
+                                        <div class="<?= $cur['pending'] ? 'text-warning-emphasis' : 'text-muted' ?>"><?= $cur['pending'] ? 'Belum disimpan: hantar laporan atau simpan draf untuk menyimpannya.' : ($r['returned'] ? 'Fail yang dihantar sebelum ini. Muat naik fail baharu jika trip perlu dibetulkan.' : 'Disimpan bersama draf ini.') ?></div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($fail !== null): ?>
+                                <div class="alert alert-danger small mb-3" role="alert">
+                                    <p class="fw-semibold mb-1"><?= e($fail['name']) ?> tidak diterima</p>
+                                    <?php if (isset($fail['error'])): ?>
+                                        <p class="mb-0"><?= e($fail['error']) ?></p>
+                                    <?php else: ?>
+                                        <p class="mb-2"><?= e(cwInt($fail['count'])) ?> masalah dalam <?= e(cwInt($fail['rows'])) ?> baris. Betulkan dalam fail, kemudian muat naik semula. Tiada apa-apa disimpan.</p>
+                                        <div class="table-responsive bg-white rounded-2" style="max-height: 18rem;">
+                                            <table class="table table-sm align-middle mb-0">
+                                                <thead><tr><th scope="col" style="width: 5rem;">Baris</th><th scope="col">Masalah</th></tr></thead>
+                                                <tbody class="tabular-nums">
+                                                    <?php foreach ($fail['errors'] as $er): ?>
+                                                        <tr><td><?= $er['row'] > 0 ? (int) $er['row'] : '-' ?></td><td><?= e($er['text']) ?></td></tr>
+                                                    <?php endforeach; ?>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <?php if ($fail['count'] > count($fail['errors'])): ?><p class="mt-2 mb-0">Dan <?= e(cwInt($fail['count'] - count($fail['errors']))) ?> masalah lagi.</p><?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <input type="hidden" name="tindakan" value="MUAT_NAIK" form="cwUploadForm">
+                            <label for="cwTripFile" class="form-label"><?= $cur['file'] !== null ? 'Tukar Fail Trip' : 'Fail Trip' ?></label>
+                            <div class="d-flex flex-column flex-sm-row gap-2">
+                                <input type="file" id="cwTripFile" name="fail_trip" form="cwUploadForm" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="form-control" aria-describedby="cwTripFileHelp" required>
+                                <button type="submit" form="cwUploadForm" class="btn btn-primary toolbar-ctl flex-shrink-0 justify-content-center"><i class="bi bi-upload" aria-hidden="true"></i><span>Muat Naik dan Semak</span></button>
+                            </div>
+                            <div id="cwTripFileHelp" class="form-text">Excel (.xlsx, .xls) atau CSV, maksimum <?= CW_TRIP_FILE_MAX_BYTES / 1048576 ?> MB. Fail dengan helaian lain atau tajuk di atas lajur juga boleh dibaca.</div>
+                            <div class="d-flex flex-wrap gap-3 small mt-2">
+                                <a href="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $r['month'], 'muat_turun' => 'templat'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Muat turun templat (CSV)</a>
+                                <a href="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $r['month'], 'muat_turun' => 'contoh'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Contoh fail (angka rekaan)</a>
+                                <?php if ($cur['pending']): ?>
+                                    <button type="submit" form="cwDiscardForm" class="btn btn-link btn-sm p-0 small align-baseline">Buang fail baharu</button>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($cur['pending']): ?>
+                                <form id="cwDiscardForm" method="post" action="<?= e($self) ?>" class="d-none"><?= csrfField() ?><input type="hidden" name="tindakan" value="BUANG"></form>
+                            <?php endif; ?>
+                        </section>
+
+                        <?php if ($rev !== null): $tot = $rev['totals']; ?>
+                            <!-- Pratonton: dikira daripada fail -->
+                            <section class="isisa-card p-3 p-md-4" aria-labelledby="cwPreviewTitle">
+                                <h3 class="h6 fw-semibold mb-1" id="cwPreviewTitle">Pratonton</h3>
+                                <p class="text-muted small mb-3">Dikira daripada fail trip. Bandingkan dengan laporan PDF McSynergy sebelum menghantar.</p>
+                                <dl class="row g-3 mb-3">
+                                    <?php foreach ([['Trip', cwInt($tot['trips'])], ['Berat diterima', $tan($tot['kg']) . ' tan'], ['Kenderaan', cwInt($tot['vehicles'])], ['Hari ada trip', cwInt(count($tot['days']))]] as [$label, $value]): ?>
+                                        <div class="col-6 col-md-3">
+                                            <dt class="small text-muted fw-normal"><?= e($label) ?></dt>
+                                            <dd class="mb-0 fw-semibold tabular-nums"><?= e($value) ?></dd>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </dl>
+                                <div class="row g-3">
+                                    <?php
+                                    $groups = [
+                                        ['Mengikut Jenis Sisa', 'Jenis', $tot['types'], array_map(static fn(array $x): string => $x[0], CwReference::TYPES)],
+                                        ['Mengikut Sumber', 'Sumber', $tot['sources'], CwReference::SOURCES],
+                                        ['Mengikut Kawasan', 'Kawasan', $tot['areas'], array_map(static fn(array $x): string => $x[0], CwReference::areas())],
+                                        ['Panel MBSA', 'Kontraktor', $tot['panels'], array_map(static fn(array $x): string => $x[0], CwReference::panel())],
+                                    ];
+                                    foreach ($groups as [$title, $head, $group, $names]): ?>
+                                        <div class="col-12 col-md-6 col-xl-12 col-xxl-6">
+                                            <h4 class="small fw-semibold mb-2"><?= e($title) ?></h4>
+                                            <?php if ($group === []): ?>
+                                                <p class="small text-muted mb-0">Tiada.</p>
+                                            <?php else: ?>
+                                                <div class="table-responsive">
+                                                    <table class="table table-isisa table-sm align-middle mb-0">
+                                                        <thead><tr><th scope="col"><?= e($head) ?></th><th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th></tr></thead>
+                                                        <tbody class="tabular-nums">
+                                                            <?php foreach ($names as $code => $name): if (!isset($group[$code])) { continue; } ?>
+                                                                <tr><td><?= e($name) ?></td><td class="text-end"><?= e(cwInt($group[$code]['trips'])) ?></td><td class="text-end"><?= e($tan($group[$code]['kg'])) ?></td></tr>
+                                                            <?php endforeach; ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </section>
+
+                            <!-- 2. Laporan PDF -->
+                            <section class="isisa-card p-3 p-md-4" aria-labelledby="cwPdfTitle">
+                                <h3 class="h6 fw-semibold mb-1" id="cwPdfTitle">2. Laporan Bulanan PDF</h3>
+                                <p class="text-muted small mb-3">Laporan PDF yang sama seperti dihantar kepada MBSA.</p>
                                 <label for="cwPdf" class="form-label">Laporan PDF</label>
-                                <input type="file" id="cwPdf" name="lampiran" accept="application/pdf,.pdf" class="form-control<?= $bad('lampiran') ?>" aria-describedby="cwPdfHelp">
+                                <input type="file" id="cwPdf" name="lampiran" form="cwSendForm" accept="application/pdf,.pdf" class="form-control<?= $bad('lampiran') ?>" aria-describedby="cwPdfHelp">
                                 <?= $msg('lampiran') ?>
                                 <div id="cwPdfHelp" class="form-text">Maksimum 20 MB.<?php if ($r['attachment'] !== null): ?> Fail sedia ada: <?= e($r['attachment']['name']) ?> (dikekalkan jika tiada fail baharu).<?php endif; ?></div>
                             </section>
 
-                            <section class="isisa-card p-3 p-md-4" aria-labelledby="cwFigTitle">
-                                <h3 class="h6 fw-semibold mb-1" id="cwFigTitle">2. Angka Laporan</h3>
-                                <p class="text-muted small mb-3">Salin angka daripada laporan PDF. Isi 0 jika tiada.</p>
-                                <div class="mb-3" style="max-width: 16rem;">
-                                    <label for="cwTrips" class="form-label">Jumlah Trip Sebulan</label>
-                                    <input type="number" id="cwTrips" name="jumlah_trip" value="<?= e($raw['trips']) ?>" min="0" max="<?= CW_TRIPS_MAX ?>" step="1" inputmode="numeric" class="form-control<?= $bad('jumlah_trip') ?>" data-cw-total>
-                                    <?= $msg('jumlah_trip') ?>
-                                </div>
-
-                                <?php foreach (['types' => ['jenis', 'Mengikut Jenis Sisa', 'Jenis sisa', CwSampleData::TYPES], 'sources' => ['sumber', 'Mengikut Sumber Sisa', 'Sumber sisa', CwSampleData::SOURCES]] as $key => [$field, $title, $head, $list]): ?>
-                                    <h4 class="small fw-semibold mt-3 mb-2"><?= e($title) ?></h4>
-                                    <div class="table-responsive">
-                                        <table class="table table-isisa align-middle mb-0" data-cw-group="<?= e($field) ?>">
-                                            <thead>
-                                                <tr>
-                                                    <th scope="col"><?= e($head) ?></th>
-                                                    <th scope="col" class="text-end" style="width: 9rem;">Trip</th>
-                                                    <th scope="col" class="text-end" style="width: 11rem;">Berat (tan)</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <?php foreach ($list as $code => $name): ?>
-                                                    <tr>
-                                                        <th scope="row" class="fw-normal"><?= e($name) ?></th>
-                                                        <td>
-                                                            <input type="number" name="<?= e($field) ?>[<?= e($code) ?>][trip]" value="<?= e($raw[$key][$code]['trip']) ?>" min="0" step="1" inputmode="numeric" class="form-control text-end tabular-nums<?= $bad("{$field}_{$code}_trip") ?>" aria-label="<?= e($name) ?>: trip" data-cw-trip>
-                                                            <?= $msg("{$field}_{$code}_trip") ?>
-                                                        </td>
-                                                        <td>
-                                                            <input type="number" name="<?= e($field) ?>[<?= e($code) ?>][tan]" value="<?= e($raw[$key][$code]['tan']) ?>" min="0" step="0.01" inputmode="decimal" class="form-control text-end tabular-nums<?= $bad("{$field}_{$code}_tan") ?>" aria-label="<?= e($name) ?>: berat (tan)" data-cw-tonnes>
-                                                            <?= $msg("{$field}_{$code}_tan") ?>
-                                                        </td>
-                                                    </tr>
-                                                <?php endforeach; ?>
-                                            </tbody>
-                                            <tfoot>
-                                                <tr class="fw-semibold">
-                                                    <td>Jumlah</td>
-                                                    <td class="text-end tabular-nums" data-cw-sum="trip">—</td>
-                                                    <td class="text-end tabular-nums" data-cw-sum="tonnes">—</td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                    </div>
-                                <?php endforeach; ?>
-                            </section>
-
+                            <!-- 3. Bahan keluar dari MRF (ditaip: tiada dalam fail trip) -->
                             <section class="isisa-card p-3 p-md-4" aria-labelledby="cwMatTitle">
-                                <h3 class="h6 fw-semibold mb-1" id="cwMatTitle">3. Bahan Keluar dari MRF <span class="badge-status badge-status-neutral ms-1">Cadangan</span></h3>
-                                <p class="text-muted small mb-3">Berat yang keluar dari MRF mengikut bahan. Biarkan kosong jika tiada.</p>
+                                <h3 class="h6 fw-semibold mb-1" id="cwMatTitle">3. Bahan Keluar dari MRF <span class="badge-status badge-status-neutral ms-1">Pilihan</span></h3>
+                                <p class="text-muted small mb-3">Pecahan pengurusan sisa dalam laporan PDF. Biarkan kosong jika tiada.</p>
                                 <div class="table-responsive">
                                     <table class="table table-isisa align-middle mb-0" data-cw-group="bahan">
                                         <thead>
                                             <tr>
                                                 <th scope="col">Bahan</th>
-                                                <th scope="col">Kategori</th>
+                                                <th scope="col">Kaedah</th>
                                                 <th scope="col" class="text-end" style="width: 11rem;">Berat (tan)</th>
                                             </tr>
                                         </thead>
@@ -135,9 +201,9 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
                                             <?php foreach (CwSampleData::MATERIALS as $code => [$name, $recovered]): ?>
                                                 <tr>
                                                     <th scope="row" class="fw-normal"><?= e($name) ?></th>
-                                                    <td class="small text-muted"><?= $recovered ? 'Dipulihkan' : 'Dilupuskan' ?></td>
+                                                    <td class="small text-muted"><?= $recovered ? 'Kitar semula' : 'Tapak pelupusan' ?></td>
                                                     <td>
-                                                        <input type="number" name="bahan[<?= e($code) ?>]" value="<?= e($raw['materials'][$code]) ?>" min="0" step="0.01" inputmode="decimal" class="form-control text-end tabular-nums<?= $bad("bahan_{$code}") ?>" aria-label="<?= e($name) ?>: berat (tan)" data-cw-tonnes>
+                                                        <input type="number" name="bahan[<?= e($code) ?>]" form="cwSendForm" value="<?= e($raw['materials'][$code] ?? '') ?>" min="0" step="0.01" inputmode="decimal" class="form-control text-end tabular-nums<?= $bad("bahan_{$code}") ?>" aria-label="<?= e($name) ?>: berat (tan)" data-cw-tonnes>
                                                         <?= $msg("bahan_{$code}") ?>
                                                     </td>
                                                 </tr>
@@ -145,42 +211,64 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
                                         </tbody>
                                         <tfoot>
                                             <tr class="fw-semibold">
-                                                <td colspan="2">Jumlah</td>
-                                                <td class="text-end tabular-nums" data-cw-sum="tonnes">—</td>
+                                                <td colspan="2">Jumlah <span class="fw-normal text-muted small" data-cw-mat-note></span></td>
+                                                <td class="text-end tabular-nums" data-cw-sum="tonnes">-</td>
                                             </tr>
                                         </tfoot>
                                     </table>
                                 </div>
                             </section>
-                        </div>
+                        <?php endif; ?>
+                    </div>
 
-                        <div class="col-12 col-xl-4">
-                            <aside class="isisa-card p-3 p-md-4 position-sticky" style="top: 1rem;" aria-labelledby="cwCheckTitle">
-                                <h3 class="h6 fw-semibold mb-2" id="cwCheckTitle">Semakan Jumlah</h3>
-                                <div class="small mb-3" data-cw-live aria-live="polite">Isi angka untuk melihat semakan.</div>
+                    <div class="col-12 col-xl-4">
+                        <aside class="isisa-card p-3 p-md-4 position-sticky" style="top: 1rem;" aria-labelledby="cwSendTitle">
+                            <h3 class="h6 fw-semibold mb-1" id="cwSendTitle">Semakan dan Hantar</h3>
+                            <?php if ($rev === null): ?>
+                                <p class="small text-muted mb-0">Muat naik fail trip untuk melihat semakan. Laporan boleh dihantar selepas fail diterima.</p>
+                            <?php else: ?>
+                                <p class="text-muted small mb-3"><?= $warns === [] ? 'Tiada perkara yang perlu dijelaskan.' : count($warns) . ' perkara perlu dijelaskan sebelum dihantar. Laporan tidak disekat; PPKP akan membaca penjelasan anda.' ?></p>
+                                <?php if ($warns !== []): ?>
+                                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-3">
+                                        <?php foreach ($warns as $w): ?>
+                                            <li class="d-flex align-items-start gap-2">
+                                                <i class="bi bi-exclamation-triangle-fill text-warning-emphasis" aria-hidden="true"></i>
+                                                <span><span class="fw-semibold"><?= e($w['title']) ?>.</span> <?= e($w['text']) ?></span>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                                <?php if ($rev['notes'] !== []): ?>
+                                    <details class="small mb-3">
+                                        <summary class="fw-semibold">Untuk makluman (<?= count($rev['notes']) ?>)</summary>
+                                        <ul class="text-muted ps-3 mt-2 mb-0">
+                                            <?php foreach ($rev['notes'] as $n): ?><li class="mb-1"><?= e($n) ?></li><?php endforeach; ?>
+                                        </ul>
+                                    </details>
+                                <?php endif; ?>
 
-                                <div class="mb-3" data-cw-explain <?= isset($errors['penjelasan']) || $raw['explanation'] !== '' ? '' : 'hidden' ?>>
-                                    <label for="cwExplain" class="form-label">Penjelasan Perbezaan</label>
-                                    <textarea id="cwExplain" name="penjelasan" rows="4" maxlength="<?= CW_NOTE_MAX ?>" class="form-control<?= $bad('penjelasan') ?>" aria-describedby="cwExplainHelp"><?= e($raw['explanation']) ?></textarea>
+                                <div class="mb-3">
+                                    <label for="cwExplain" class="form-label">Penjelasan<?= $warns === [] ? ' (Pilihan)' : '' ?></label>
+                                    <textarea id="cwExplain" name="penjelasan" form="cwSendForm" rows="4" maxlength="<?= CW_NOTE_MAX ?>" class="form-control<?= $bad('penjelasan') ?>" aria-describedby="cwExplainHelp"><?= e($raw['explanation']) ?></textarea>
                                     <?= $msg('penjelasan') ?>
-                                    <div id="cwExplainHelp" class="form-text">Wajib jika jumlah tidak sepadan. Laporan masih boleh dihantar; PPKP akan membaca penjelasan ini.</div>
+                                    <div id="cwExplainHelp" class="form-text"><?= $warns === [] ? 'Catatan untuk PPKP, jika ada.' : 'Wajib: jelaskan setiap perkara di atas, contohnya trip berulang memang dua muatan.' ?></div>
                                 </div>
 
                                 <div class="form-check mb-3">
-                                    <input type="checkbox" class="form-check-input<?= $bad('akuan') ?>" id="cwDeclare" name="akuan" value="1" <?= $raw['declare'] ? 'checked' : '' ?>>
-                                    <label for="cwDeclare" class="form-check-label small">Saya mengesahkan angka dalam borang ini sama dengan laporan PDF.</label>
+                                    <input type="checkbox" class="form-check-input<?= $bad('akuan') ?>" id="cwDeclare" name="akuan" value="1" form="cwSendForm" <?= $raw['declare'] ? 'checked' : '' ?>>
+                                    <label for="cwDeclare" class="form-check-label small">Saya mengesahkan fail trip dan laporan PDF ini ialah laporan <?= e(CwSampleData::OPERATOR) ?> bagi <?= e($month) ?>.</label>
                                     <?= $msg('akuan') ?>
                                 </div>
 
                                 <div class="d-grid gap-2">
-                                    <button type="submit" class="btn btn-primary toolbar-ctl justify-content-center"><i class="bi bi-send" aria-hidden="true"></i><span>Hantar Laporan</span></button>
-                                    <button type="submit" name="simpan_draf" value="1" class="btn toolbar-ctl toolbar-ctl-outline justify-content-center"><i class="bi bi-save" aria-hidden="true"></i><span>Simpan Draf</span></button>
-                                    <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month']])) ?>" class="btn toolbar-ctl toolbar-ctl-outline justify-content-center">Batal</a>
+                                    <button type="submit" form="cwSendForm" name="tindakan" value="HANTAR" class="btn btn-primary toolbar-ctl justify-content-center"><i class="bi bi-send" aria-hidden="true"></i><span>Hantar Laporan</span></button>
+                                    <button type="submit" form="cwSendForm" name="tindakan" value="DRAF" class="btn toolbar-ctl toolbar-ctl-outline justify-content-center"><i class="bi bi-save" aria-hidden="true"></i><span>Simpan Draf</span></button>
                                 </div>
-                            </aside>
-                        </div>
+                            <?php endif; ?>
+                            <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month']])) ?>" class="btn toolbar-ctl toolbar-ctl-outline justify-content-center w-100 mt-2">Batal</a>
+                        </aside>
                     </div>
-                </form>
+                </div>
             </main>
 
             <?php require SRC_PATH . '/layout/footer.php'; ?>

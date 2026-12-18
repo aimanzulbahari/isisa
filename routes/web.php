@@ -500,6 +500,11 @@ return [
             cwAnalysisCsv();
         },
     ],
+    '/Waste-Management/Construction-Waste/Reference' => [
+        'name'  => 'waste-construction-reference',
+        'file'  => 'MyModules/Waste-Management/Constrution-Waste/Reference/Reference.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Construction-Waste/Help' => [
         'name'  => 'waste-construction-help',
         'file'  => 'MyModules/Waste-Management/Constrution-Waste/Help/Help.php',

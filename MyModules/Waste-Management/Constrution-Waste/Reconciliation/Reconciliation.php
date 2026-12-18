@@ -20,7 +20,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
     : '<span class="text-danger fw-medium"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> ' . e(cwSigned($d)) . '</span>';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">

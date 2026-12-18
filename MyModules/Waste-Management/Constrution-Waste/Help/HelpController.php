@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/CwRules.php';
+require_once dirname(__DIR__) . '/CwReference.php';   // the limits quoted in the questions
 
 const CW_FEEDBACK_MIN = 10;
 const CW_FEEDBACK_MAX = 1000;

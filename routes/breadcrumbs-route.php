@@ -116,6 +116,7 @@ return [
     'waste-construction-reconciliation' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Rekonsiliasi']],
     'waste-construction-committee' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Laporan Jawatankuasa']],
     'waste-construction-analysis' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Analisis']],
+    'waste-construction-reference' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Senarai Rujukan']],
     'waste-construction-help' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Binaan', 'route' => null], ['label' => 'Bantuan']],
     'waste-food-report' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Laporan Bulanan']],
     'waste-food-report-flow' => [$dashboard, ['label' => 'Pengurusan Sisa', 'route' => null], ['label' => 'Sisa Makanan', 'route' => null], ['label' => 'Laporan Aliran']],

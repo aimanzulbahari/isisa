@@ -118,6 +118,15 @@ if (!function_exists('handleCwAnalysis')) {
         }
         $sources = cwTotals($used, 'sources');
 
+        // Weight by area, only for the months sent with a trip file
+        $areaMonths = [];
+        foreach ($used as $r) {
+            $areas = cwTripAreasOf($r);
+            if ($areas !== null) {
+                $areaMonths[] = ['r' => $r, 'areas' => array_column($areas['areas'], null, 'code'), 'kg' => $areas['kg'], 'panelTrips' => $areas['panelTrips']];
+            }
+        }
+
         return [
             'all'       => $all,
             'choices'   => $choices,
@@ -135,6 +144,7 @@ if (!function_exists('handleCwAnalysis')) {
                 ['bi-box-arrow-in-down-right', cwPercent($sources['LUAR'], array_sum($sources)), 'Dari luar Shah Alam'],
             ],
             'trend'     => $trend,
+            'areaMonths' => $areaMonths,
             'issues'    => cwIssues($all, $inRange),
             'canCsv'    => in_array(cwActor()['key'], CW_CSV_ACTORS, true),
             'flash'     => pullFlash(),

@@ -6,7 +6,9 @@ declare(strict_types=1);
  *
  * The same two sections as the paper for the Jawatankuasa Kebersihan & Pengindahan Bandar:
  *   J: waste received by type, K: by source. Each has a chart, the month and the year so far.
- * A report that contains a month that is not locked is marked as a draft.
+ *   K also shows the weight by area when the month has McSynergy's trip file.
+ *   L: PPKP's summary of the month (CwSummary.php).
+ * A report that contains a month that is not locked, or a month without PPKP's summary, is a draft.
  *
  * PDF: /Waste-Management/Construction-Waste/Committee/Pdf?bulan=2026-10 (see routes/web.php)
  * Template: src/templates/Reporting-Template/Construction-Waste/Construction-Waste.php
@@ -41,6 +43,10 @@ if (!function_exists('handleCwCommittee')) {
             'open'     => array_map(static fn (array $r): string => cwMonthName($r['month']) . ' (' . cwStatus($r)['name'] . ')', array_values(array_filter($used, static fn (array $r): bool => $r['step'] !== 6))),
             'amended'  => array_map(static fn (array $r): string => cwMonthName($r['month']), array_values(array_filter($used, static fn (array $r): bool => $r['amended']))),
             'sections' => $sections,
+            'areas'    => cwTripAreasOf($all[$month]),
+            'summary'  => cwSummaryOf($all[$month]),
+            // A month sent through the system needs PPKP's summary before it goes to the committee
+            'noSummary' => cwSummaryOf($all[$month]) === null && !$all[$month]['imported'],
         ];
     }
 
