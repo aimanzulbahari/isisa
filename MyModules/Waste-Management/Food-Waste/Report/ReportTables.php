@@ -19,9 +19,6 @@ require_once __DIR__ . '/ReportChanges.php';
 
 const FW_REPORT_MAX_YEARS = 5;
 
-/** On the page, the PDF and the Excel file. Remove it when the reports read the database. */
-const FW_REPORT_SAMPLE_NOTE = 'Data contoh (2 hingga 14 November 2026), bukan angka sebenar JKAKS. Jangan guna laporan ini untuk urusan rasmi.';
-
 /** Excel files can be changed, so only MBSA roles may download them (URS D10). PDF: everyone who may open the report (see Access.php). */
 const FW_REPORT_EXCEL_ROLES = ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'];
 
@@ -179,8 +176,8 @@ if (!function_exists('fwReportDeadline')) {
     /** The deadline for sending a collection record in this period: "1 hari", or every limit when it changed. */
     function fwReportDeadline(string $from, string $to): string
     {
-        $text = FwCollectionSampleData::deadlineDays($from) . ' hari';
-        foreach (FwReferenceSampleData::periods('COLLECTION_DEADLINE_DAYS') as [$since, $days]) {
+        $text = FwCollectionData::deadlineDays($from) . ' hari';
+        foreach (FwReferenceData::periods('COLLECTION_DEADLINE_DAYS') as [$since, $days]) {
             if ($since > $from && $since <= $to) {
                 $text .= sprintf(' (%d hari bagi kutipan mulai %s)', $days, fwReportDate($since));
             }

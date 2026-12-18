@@ -4,15 +4,14 @@ declare(strict_types=1);
 /**
  * FwCollectionNewModel: data for the "Rekod Kutipan" page (New.php).
  *
- * TEMPORARY: reads and writes FwCollectionSampleData (session only) instead of the database.
- * When the fw_collection table exists, rewrite these methods as SQL with the same names:
+ * Reads and writes fw_collection through Collection/CollectionData.php:
  *   - premiseOptions(): active rows of fw_premise (later: only the logged-in contractor's premises);
  *   - vehicleOptions(): active rows of vehicle;
- *   - weightBand() / sameDay(): queries on fw_collection;
- *   - create(): insert into fw_collection with a reference number from ref_no_counters.
+ *   - weightBand() / sameDay(): from fw_collection;
+ *   - create() / createAll(): insert into fw_collection with a reference number from ref_no_counters.
  */
 
-require_once dirname(__DIR__) . '/CollectionSampleData.php';
+require_once dirname(__DIR__) . '/CollectionData.php';
 
 final class FwCollectionNewModel
 {
@@ -25,15 +24,15 @@ final class FwCollectionNewModel
     public static function premiseOptions(string $alsoShow = ''): array
     {
         $out = [];
-        foreach (FwPremiseSampleData::rows() as $p) {
+        foreach (FwPremiseData::rows() as $p) {
             if ($p['status'] !== 'ACTIVE' && $p['reference_no'] !== $alsoShow) {
                 continue;
             }
             $out[$p['reference_no']] = [
                 'name'            => (string) $p['name'],
-                'section'         => FwPremiseSampleData::SECTIONS[$p['section']] ?? '-',
+                'section'         => FwReferenceData::sections()[$p['section']] ?? '-',
                 'contractor'      => (string) $p['contractor'],
-                'contractor_name' => FwPremiseSampleData::CONTRACTORS[$p['contractor']] ?? '-',
+                'contractor_name' => FwReferenceData::contractors()[$p['contractor']] ?? '-',
                 'centre'          => (string) $p['centre'],
             ];
         }
@@ -50,25 +49,25 @@ final class FwCollectionNewModel
      */
     public static function vehicleOptions(array $keep = []): array
     {
-        return array_filter(FwCollectionSampleData::vehicles(), static fn (array $v, string $no): bool => $v['active'] || in_array($no, $keep, true), ARRAY_FILTER_USE_BOTH);
+        return array_filter(FwCollectionData::vehicles(), static fn (array $v, string $no): bool => $v['active'] || in_array($no, $keep, true), ARRAY_FILTER_USE_BOTH);
     }
 
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** @return array<string,string> code => label */
     public static function methodOptions(): array
     {
-        return FwCollectionSampleData::METHODS;
+        return FwCollectionData::METHODS;
     }
 
     /** @return array{median:float,high:float,low:float,count:int}|null */
     public static function weightBand(string $premise): ?array
     {
-        return FwCollectionSampleData::weightBand($premise);
+        return FwCollectionData::weightBand($premise);
     }
 
     /**
@@ -78,7 +77,7 @@ final class FwCollectionNewModel
      */
     public static function sameDay(string $premise, string $date): ?array
     {
-        foreach (FwCollectionSampleData::rows() as $r) {
+        foreach (FwCollectionData::rows() as $r) {
             if ($r['premise'] === $premise && $r['date'] === $date) {
                 return ['reference_no' => (string) $r['reference_no'], 'weight_kg' => (float) $r['weight_kg']];
             }
@@ -101,7 +100,7 @@ final class FwCollectionNewModel
             $premises[$ref] = $p + ['band' => self::weightBand((string) $ref)];
         }
         $sameDay = [];
-        foreach (FwCollectionSampleData::rows() as $r) {
+        foreach (FwCollectionData::rows() as $r) {
             if ($r['reference_no'] !== $except) {
                 $sameDay[$r['premise'] . '|' . $r['date']] ??= [$r['reference_no'], (float) $r['weight_kg']];
             }
@@ -110,7 +109,7 @@ final class FwCollectionNewModel
         // Receipts already recorded: a new collection changes their difference. Not for an edit: its
         // page already says which receipt it is compared with.
         $receipts = [];
-        foreach ($except === '' ? FwReceiptSampleData::rows() : [] as $r) {
+        foreach ($except === '' ? FwReceiptData::rows() : [] as $r) {
             $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = [
                 'no'        => (string) $r['reference_no'],
                 'received'  => (float) $r['received_kg'],
@@ -120,18 +119,28 @@ final class FwCollectionNewModel
         }
 
         return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay,
-            'receipts' => $receipts, 'diffPct' => FwReferenceSampleData::periods('RECEIPT_DIFF_PCT'),
-            'deadlineDays' => FwReferenceSampleData::periods('COLLECTION_DEADLINE_DAYS')];
+            'receipts' => $receipts, 'diffPct' => FwReferenceData::periods('RECEIPT_DIFF_PCT'),
+            'deadlineDays' => FwReferenceData::periods('COLLECTION_DEADLINE_DAYS')];
     }
 
     public static function previewReferenceNo(): string
     {
-        return FwCollectionSampleData::nextReferenceNo();
+        return FwCollectionData::nextReferenceNo();
     }
 
     /** Record a collection. Returns its reference number. */
     public static function create(array $data): string
     {
-        return FwCollectionSampleData::add($data);
+        return FwCollectionData::create($data);
+    }
+
+    /**
+     * Record several collections at once (Kemasukan Harian): all of them, or none.
+     *
+     * @return string[] their reference numbers
+     */
+    public static function createAll(array $rows): array
+    {
+        return FwCollectionData::createAll($rows);
     }
 }

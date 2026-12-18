@@ -30,7 +30,7 @@ if (!function_exists('fwRequestDoneCheck')) {
      */
     function fwRequestDoneCheck(array $data, array $row, array $stock, array $days, string $today): ?string
     {
-        $centres = FwPremiseSampleData::CENTRES;
+        $centres = FwReferenceData::centres();
         if (!array_key_exists($data['pusat_kompos'], $centres)) {
             return 'Sila pilih pusat kompos yang membekalkan.';
         }
@@ -61,7 +61,7 @@ if (!function_exists('fwRequestCentres')) {
     {
         $kg  = static fn (float $n): string => number_format(max(0.0, $n), 2) . ' kg';
         $out = [];
-        foreach (FwPremiseSampleData::CENTRES as $code => $name) {
+        foreach (FwReferenceData::centres() as $code => $name) {
             $free = round($stock[$code]['balance'] - $promised[$code], 2);
             $out[$code] = $row['status'] === 'REQUEST_NEW'
                 ? sprintf('%s: %s%s', $name, $kg($free), $free < (float) $row['quantity_kg'] ? ', tidak cukup' : '')
@@ -86,7 +86,7 @@ if (!function_exists('fwRequestShort')) {
         }
 
         return sprintf('Stok %s mungkin tidak cukup: baki %s kg%s. Tunggu kompos baharu, atau pilih pusat lain semasa menandakan Selesai.',
-            FwPremiseSampleData::CENTRES[$row['centre']], number_format(max(0.0, $balance), 2),
+            FwReferenceData::centres()[$row['centre']], number_format(max(0.0, $balance), 2),
             $others > 0 ? ', dan ' . number_format($others, 2) . ' kg sudah dijanjikan kepada permohonan lain' : '');
     }
 }
@@ -102,7 +102,7 @@ if (!function_exists('fwRequestStep')) {
         fwRecordFresh($here, $row);
 
         $action  = fwRecordField('tindakan');
-        $centres = FwPremiseSampleData::CENTRES;
+        $centres = FwReferenceData::centres();
 
         if ($action === 'SEND' && $row['status'] === 'REQUEST_NEW') {
             $centre = fwRecordField('pusat_kompos');
@@ -118,7 +118,7 @@ if (!function_exists('fwRequestStep')) {
                 fwEditRefuse($here, $error, $id, $data, '');
             }
 
-            // SQL later: both in ONE transaction, with the balance checked again inside it
+            // The distribution and the request are saved in ONE transaction; the balance is checked again inside it
             $kg      = round((float) $data['berat_diagih'], 2);
             $move    = [
                 'centre'          => $data['pusat_kompos'],
@@ -132,17 +132,23 @@ if (!function_exists('fwRequestStep')) {
                 'note'            => 'Permohonan ' . $id,
                 'request_no'      => $id,
                 'created_by'      => currentUserId(),
-                'created_by_name' => userDisplayName(),
-                'created_at'      => date('Y-m-d H:i'),
             ];
-            $stockNo = FwRequestRecordModel::createDistribution($move);
-            fwRecordSave($row, 'DONE', [
-                'status'         => 'REQUEST_DONE',
-                'centre'         => $data['pusat_kompos'],
-                'stock_no'       => $stockNo,
-                'delivered_kg'   => $kg,
-                'delivered_date' => $data['tarikh_diagih'],
-            ], 'fwRequestDetails');
+            try {
+                $stockNo = FwReferenceData::transaction(static function () use ($row, $move, $kg, $data): string {
+                    $stockNo = FwRequestRecordModel::createDistribution($move);
+                    fwRecordSave($row, 'DONE', [
+                        'status'         => 'REQUEST_DONE',
+                        'centre'         => $data['pusat_kompos'],
+                        'stock_no'       => $stockNo,
+                        'delivered_kg'   => $kg,
+                        'delivered_date' => $data['tarikh_diagih'],
+                    ], 'fwRequestDetails');
+
+                    return $stockNo;
+                });
+            } catch (FwStockShortage $e) {
+                fwEditRefuse($here, $e->getMessage(), $id, $data, '');
+            }
             setFlash('success', sprintf('Permohonan %s selesai. Agihan percuma %s kg direkod dalam Stok & Agihan (%s).', $id, number_format($kg, 2), $stockNo));
             fwReportEditMessage('STOCK', $move, $move);
         } else {
@@ -187,7 +193,7 @@ if (!function_exists('handleFwRequestView')) {
         }
 
         // ---------- Normal page view ----------
-        [$statusName, $badge] = FwRequestSampleData::STATUSES[$row['status']];
+        [$statusName, $badge] = FwRequestData::STATUSES[$row['status']];
         $stock   = FwRequestRecordModel::balances();
         $promised = FwRequestRecordModel::promisedToOthers($row);
         $open    = $row['status'] !== 'REQUEST_DONE';
@@ -213,7 +219,7 @@ if (!function_exists('handleFwRequestView')) {
             'stockNo'   => (string) $row['stock_no'],
             'stockUrl'  => $row['stock_no'] === '' ? '' : routeUrl('waste-food-stock-view', ['id' => $row['stock_no']]),
             'related'   => array_map(static function (array $r): array {
-                [$name, $tone] = FwRequestSampleData::STATUSES[$r['status']];
+                [$name, $tone] = FwRequestData::STATUSES[$r['status']];
 
                 return [
                     'id'    => (string) $r['reference_no'],

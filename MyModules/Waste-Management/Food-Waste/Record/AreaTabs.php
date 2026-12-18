@@ -33,7 +33,7 @@ if (!function_exists('fwAreaTabs')) {
                 ['waste-food-action', 'Maklum Balas Tindakan', 'bi-flag', $open, 'Tindakan'],
             ];
         }
-        $waiting = count(array_filter(FwRequestSampleData::rows(), static fn (array $r): bool => $r['status'] === 'REQUEST_NEW'));
+        $waiting = count(array_filter(FwRequestData::rows(), static fn (array $r): bool => $r['status'] === 'REQUEST_NEW'));
 
         return [
             ['waste-food-stock', 'Stok & Agihan', 'bi-box-seam', null, 'Stok & Agihan'],

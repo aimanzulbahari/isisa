@@ -44,11 +44,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                 <?php $breadcrumbs = array_map(static fn(array $c): array => $c['label'] === 'Kutipan' ? ['label' => 'Senarai Kutipan'] + $c : $c, breadcrumbTrail()); ?>
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Collection/CollectionSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Pilih pusingan: tarikh dan kontraktor -->
                 <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 animate-in delay-1">

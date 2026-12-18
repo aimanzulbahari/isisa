@@ -45,11 +45,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Composting/CompostingSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh (pengkomposan 2 hingga 13 November 2026). Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
@@ -58,7 +54,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                         ['bi-hourglass-split', number_format($stats['processing']), 'Sedang Diproses dalam Mesin' . ($stats['overdue'] > 0 ? ' · ' . $stats['overdue'] . ' lebih sehari' : '')],
                         ['bi-box-arrow-in-down', number_format($stats['input_kg'], 2), 'Sisa Dimasukkan ke Mesin (kg)'],
                         ['bi-flower1', number_format($stats['output_kg'], 2), 'Kompos Dihasilkan (kg)'],
-                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingSampleData::yieldMin() . '–' . FwCompostingSampleData::yieldMax() . '%'],
+                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingData::yieldMin() . '–' . FwCompostingData::yieldMax() . '%'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
                         <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
@@ -88,8 +84,8 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                     <div>
                                         <div class="fw-semibold"><?= e($w['centre_name']) ?></div>
                                         <div class="small text-muted tabular-nums"><?= e($w['count']) ?> penerimaan · <?= e(number_format($w['kg'], 2)) ?> kg bersih · sejak <?= e(fwDate('d M Y', $w['oldest'])) ?></div>
-                                        <?php if (FwCompostingSampleData::waitingDays($w['oldest']) >= FwCompostingSampleData::WAITING_DAYS): ?>
-                                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Sudah menunggu <?= e(FwCompostingSampleData::waitingDays($w['oldest'])) ?> hari</div>
+                                        <?php if (FwCompostingData::waitingDays($w['oldest']) >= FwCompostingData::WAITING_DAYS): ?>
+                                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Sudah menunggu <?= e(FwCompostingData::waitingDays($w['oldest'])) ?> hari</div>
                                         <?php endif; ?>
                                     </div>
                                     <a class="btn toolbar-ctl toolbar-ctl-outline" href="<?= e(routeUrl('waste-food-composting-new', ['pusat' => $w['centre']])) ?>">

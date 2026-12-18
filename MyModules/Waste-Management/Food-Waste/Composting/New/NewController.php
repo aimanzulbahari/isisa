@@ -23,8 +23,8 @@ declare(strict_types=1);
  * A yield outside YIELD_MIN to YIELD_MAX % is only a warning (F3), and so is a machine that had
  * another batch inside at the same time.
  *
- * TEMPORARY: saving goes to FwCompostingSampleData (session only). When fw_composting exists,
- * also write the audit log: audit('CREATED', FW_COMPOSTING_TABLE, $id, null, $data).
+ * Saving inserts fw_composting and its receipts, with audit('CREATED'), in one transaction
+ * (Composting/CompostingData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
@@ -210,7 +210,7 @@ if (!function_exists('fwCompostingMachineWarning')) {
     /** After saving: tell the user when the machine had another batch inside at the same time. */
     function fwCompostingMachineWarning(array $values, string $refNo): void
     {
-        $other = FwCompostingSampleData::machineClash($values['machine'], $values['start_date'], $values['end_date'], $refNo);
+        $other = FwCompostingData::machineClash($values['machine'], $values['start_date'], $values['end_date'], $refNo);
         if ($other === null) {
             return;
         }
@@ -246,9 +246,9 @@ if (!function_exists('fwCompostingSave')) {
         } else {
             $yield = $output / $input * 100;
             setFlash('success', $message . sprintf(' Kompos keluar %s kg (kadar hasil %.1f%%) ditambah ke stok.', number_format($output, 2), $yield));
-            if (FwCompostingSampleData::yieldOutside($yield, $data['tarikh_mula']) && $data['catatan'] === '') {
+            if (FwCompostingData::yieldOutside($yield, $data['tarikh_mula']) && $data['catatan'] === '') {
                 setFlash('warning', sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%. Semak berat; jika betul, tambah catatan.',
-                    $yield, FwCompostingSampleData::yieldMin($data['tarikh_mula']), FwCompostingSampleData::yieldMax($data['tarikh_mula'])));
+                    $yield, FwCompostingData::yieldMin($data['tarikh_mula']), FwCompostingData::yieldMax($data['tarikh_mula'])));
             }
         }
         fwCompostingMachineWarning($values, $refNo);
@@ -286,7 +286,7 @@ if (!function_exists('handleFwCompostingNew')) {
         if ($old === [] && is_string($_GET['pusat'] ?? null) && array_key_exists($_GET['pusat'], $choices['centres'])) {
             $centre   = $_GET['pusat'];
             $machines = $choices['machines'][$centre] ?? [];
-            $empty    = array_filter($machines, static fn (string $m): bool => FwCompostingSampleData::machineClash($m, date('Y-m-d'), '') === null);
+            $empty    = array_filter($machines, static fn (string $m): bool => FwCompostingData::machineClash($m, date('Y-m-d'), '') === null);
             $old = [
                 'pusat_kompos' => $centre,
                 'mesin'        => reset($empty) ?: ($machines[0] ?? ''),

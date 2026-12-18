@@ -24,7 +24,8 @@ declare(strict_types=1);
  * Contractor: chosen from the list for now. When contractor accounts are linked
  * (user_assignment), take it from the logged-in contractor and hide the choice.
  *
- * TEMPORARY: saving goes to FwCollectionSampleData (session only), like the single form.
+ * Saving inserts every row into fw_collection in one transaction (all or none), each with its
+ * own reference number and audits row (Collection/CollectionData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
@@ -44,7 +45,7 @@ if (!function_exists('fwDailyRound')) {
     {
         $done = [];
         $seen = [];
-        foreach (FwCollectionSampleData::rows() as $r) {
+        foreach (FwCollectionData::rows() as $r) {
             $mine = $r['contractor'] === $contractor;
             if ($r['date'] === $date && ($mine || ($premises[$r['premise']]['contractor'] ?? '') === $contractor)) {
                 $seen[$r['premise']] = true;
@@ -52,8 +53,8 @@ if (!function_exists('fwDailyRound')) {
                     'reference_no' => (string) $r['reference_no'],
                     'premise_name' => (string) ($premises[$r['premise']]['name'] ?? $r['premise']),
                     'weight_kg'    => (float) $r['weight_kg'],
-                    'by'           => $mine ? '' : (FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-'),
-                    'status'       => FwCollectionSampleData::STATUSES[$r['status']] ?? [$r['status'], 'neutral'],
+                    'by'           => $mine ? '' : (FwReferenceData::contractors()[$r['contractor']] ?? '-'),
+                    'status'       => FwCollectionData::STATUSES[$r['status']] ?? [$r['status'], 'neutral'],
                 ];
             }
         }
@@ -62,7 +63,7 @@ if (!function_exists('fwDailyRound')) {
         foreach ($premises as $ref => $p) {
             if ($p['contractor'] === $contractor && !isset($seen[$ref])) {
                 $todo[$ref] = $p + [
-                    'centre_name' => FwPremiseSampleData::CENTRES[$p['centre']] ?? '-',
+                    'centre_name' => FwReferenceData::centres()[$p['centre']] ?? '-',
                     'band'        => FwCollectionNewModel::weightBand((string) $ref),
                 ];
             }
@@ -98,7 +99,7 @@ if (!function_exists('fwDailySkipped')) {
      */
     function fwDailySkipped(array $posted, array $todo, string $date): array
     {
-        $names = array_column(FwPremiseSampleData::rows(), 'name', 'reference_no');
+        $names = array_column(FwPremiseData::rows(), 'name', 'reference_no');
         $out   = [];
         foreach (array_diff_key($posted, $todo) as $ref => $row) {
             $typed = is_string($row['berat'] ?? null) ? mb_substr(trim($row['berat']), 0, 20) : '';
@@ -187,13 +188,9 @@ if (!function_exists('fwDailySave')) {
 
         $values   = array_map(static fn (array $data): array => fwCollectionValues($data, $choices), array_values($rows));
         $receipts = fwCollectionReceipts($values);   // before saving
-        $saved    = [];
-        foreach ($values as $row) {
-            $saved[] = FwCollectionNewModel::create($row + [
-                'created_by'      => currentUserId(),   // cannot review these records (D2)
-                'created_by_name' => userDisplayName(),
-            ]);
-        }
+        $saved    = FwCollectionNewModel::createAll(array_map(static fn (array $row): array => $row + [
+            'created_by' => currentUserId(),   // cannot review these records (D2)
+        ], $values));
 
         setFlash('success', sprintf('%d kutipan direkod dan dihantar untuk semakan (%s).', count($saved), implode(', ', $saved)));
         fwCollectionReceiptChanges($receipts, $values, 'Kutipan ' . implode(', ', $saved) . ' ditambah.');
@@ -201,7 +198,7 @@ if (!function_exists('fwDailySave')) {
         if ($skipped !== []) {
             setFlash('warning', count($skipped) . ' berat yang ditaip tidak disimpan. Semak senarai di atas borang.');
         }
-        $late = FwCollectionSampleData::lateDays($date, date('Y-m-d'));
+        $late = FwCollectionData::lateDays($date, date('Y-m-d'));
         if ($late > 0) {
             setFlash('info', "Rekod ini ditanda lewat: dihantar {$late} hari selepas tarikh akhir.");
         }
@@ -217,7 +214,7 @@ if (!function_exists('handleFwCollectionDaily')) {
     {
         fwRequireAccess();
 
-        $contractors = FwPremiseSampleData::CONTRACTORS;
+        $contractors = FwReferenceData::contractors();
         $choices = [
             'premises' => FwCollectionNewModel::premiseOptions(),
             'vehicles' => FwCollectionNewModel::vehicleOptions(),
@@ -255,11 +252,11 @@ if (!function_exists('handleFwCollectionDaily')) {
             'done'        => $round['done'],
             'typed'       => is_array($old['rows'] ?? null) ? $old['rows'] : [],
             'errors'      => is_array($old['errors'] ?? null) ? $old['errors'] : [],
-            'late'        => $round['todo'] === [] ? 0 : FwCollectionSampleData::lateDays($date, date('Y-m-d')),   // nothing left to record: no warning
+            'late'        => $round['todo'] === [] ? 0 : FwCollectionData::lateDays($date, date('Y-m-d')),   // nothing left to record: no warning
             'sure'        => is_string($old['sure'] ?? null) ? $old['sure'] : '',
             'skipped'     => is_array($old['skipped'] ?? null) ? $old['skipped'] : [],
             // Receipts already recorded at the centres of the premises still left: their difference will change
-            'receipts'    => array_values(array_filter(FwReceiptSampleData::rows(), static fn (array $r): bool => $r['date'] === $date
+            'receipts'    => array_values(array_filter(FwReceiptData::rows(), static fn (array $r): bool => $r['date'] === $date
                 && $r['contractor'] === $contractor && in_array($r['centre'], array_column($round['todo'], 'centre'), true))),
             'maxKg'       => FW_COLLECTION_MAX_KG,
             'flash'       => pullFlash(),

@@ -13,10 +13,15 @@ declare(strict_types=1);
  *
  * $area is the route of the area's list, for example 'waste-food-premise'. Its Lihat and Sunting
  * pages are $area . '-view' and $area . '-edit'.
+ *
+ * Every record has '_table' and '_id': its changes are saved by its data class (fwRecordStore())
+ * with the history in the audits table (Record/RecordLog.php).
  */
 
 require_once dirname(__DIR__) . '/Access.php';
-require_once __DIR__ . '/RecordSampleData.php';
+require_once __DIR__ . '/RecordLog.php';
+require_once dirname(__DIR__) . '/Premise/PremiseData.php';
+require_once dirname(__DIR__) . '/Request/RequestData.php';   // also loads Stock and Composting
 require_once dirname(__DIR__) . '/Review/EditRecord.php';
 require_once dirname(__DIR__) . '/Report/ReportChanges.php';
 
@@ -71,11 +76,32 @@ if (!function_exists('fwRecordFresh')) {
     }
 }
 
+if (!function_exists('fwRecordStore')) {
+    /** The method that saves a change to a record of this table: (row, history entry) => void. */
+    function fwRecordStore(string $table): callable
+    {
+        return match ($table) {
+            'fw_premise'         => [FwPremiseData::class, 'update'],
+            'fw_composting'      => [FwCompostingData::class, 'update'],
+            'fw_stock_movement'  => [FwStockData::class, 'update'],
+            'fw_compost_request' => [FwRequestData::class, 'update'],
+        };
+    }
+}
+
+if (!function_exists('fwRecordLog')) {
+    /** The changes of a record, oldest first, from the audits table. */
+    function fwRecordLog(array $row): array
+    {
+        return FwRecordLog::of($row);
+    }
+}
+
 if (!function_exists('fwRecordSave')) {
     /**
      * Save a change that has passed every check.
      *
-     * SQL later: UPDATE the record and audit('UPDATED', table, id, old, new) in one transaction.
+     * A database record: UPDATE and audit('UPDATED', ...) in one transaction (fwRecordStore()).
      *
      * @param string              $action  EDIT, APPROVE, OUTPUT, REWEIGH, STATUS, SEND, DONE or STOCK
      * @param array<string,mixed> $values  only the fields that change
@@ -83,7 +109,7 @@ if (!function_exists('fwRecordSave')) {
      */
     function fwRecordSave(array $row, string $action, array $values, callable $details, string $note = ''): void
     {
-        FwRecordSampleData::add((string) $row['reference_no'], [
+        $entry = [
             'action'    => $action,
             'values'    => $values,
             'old'       => array_intersect_key($row, $values),
@@ -93,7 +119,8 @@ if (!function_exists('fwRecordSave')) {
             'user_id'   => (int) currentUserId(),
             'user_name' => userDisplayName(),
             'title'     => isAdmin() ? 'Pentadbir' : '',
-        ]);
+        ];
+        fwRecordStore((string) $row['_table'])($row, $entry);
     }
 }
 
@@ -120,10 +147,17 @@ if (!function_exists('fwRecordSaveEdit')) {
             fwEditRefuse($here, $error, $id, $data, $note);
         }
 
-        fwRecordSave($row, 'EDIT', $changed, $details, $note);
-        setFlash('success', "Perubahan pada {$id} disimpan.");
-        if ($after !== null) {
-            $after();
+        // The edit and what it changes elsewhere (a request's delivered weight) are saved together
+        try {
+            FwReferenceData::transaction(static function () use ($row, $changed, $details, $note, $id, $after): void {
+                fwRecordSave($row, 'EDIT', $changed, $details, $note);
+                setFlash('success', "Perubahan pada {$id} disimpan.");
+                if ($after !== null) {
+                    $after();
+                }
+            });
+        } catch (FwStockShortage $e) {
+            fwEditRefuse($here, $e->getMessage(), $id, $data, $note);
         }
         if (isset(FW_REPORT_AREAS[$area])) {
             fwReportEditMessage(FW_REPORT_AREAS[$area], $row, $changed);
@@ -192,7 +226,7 @@ if (!function_exists('fwRecordTimeline')) {
         foreach ($start as [$look, $at, $who]) {
             $out[] = fwTimelineDone($look, ['at' => $at, 'who' => $who, 'note' => '', 'changes' => []]);
         }
-        foreach (FwRecordSampleData::log((string) $row['reference_no']) as $entry) {
+        foreach (fwRecordLog($row) as $entry) {
             $out[] = fwTimelineDone($looks[$entry['action']], ['who' => implode(' · ', array_filter([$entry['title'], $entry['user_name']]))] + $entry);
         }
 

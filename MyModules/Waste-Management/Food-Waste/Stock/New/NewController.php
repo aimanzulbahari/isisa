@@ -28,8 +28,8 @@ declare(strict_types=1);
  * Flash messages show only values from fixed lists and numbers, never what was typed
  * (toastr shows messages as HTML).
  *
- * TEMPORARY: saving goes to FwStockSampleData (session only). When fw_stock_movement exists,
- * also write the audit log: audit('CREATED', FW_STOCK_TABLE, $id, null, $data).
+ * Saving inserts fw_stock_movement with audit('CREATED'), and checks the balance again inside
+ * that transaction (Stock/StockData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
@@ -110,7 +110,7 @@ if (!function_exists('fwStockDateCheck')) {
      */
     function fwStockDateCheck(string $centreName, array $days, string $date, float $kg): ?string
     {
-        $most = max(0.0, FwStockSampleData::lowest($days, $date));
+        $most = max(0.0, FwStockData::lowest($days, $date));
         if ($kg <= $most) {
             return null;
         }
@@ -133,9 +133,9 @@ if (!function_exists('fwStockWarnings')) {
         $balance  = FwStockNewModel::balances()[$move['centre']]['balance'] ?? 0.0;
         if ($stock && $move['direction'] === 'OUT' && $balance < $promised) {
             setFlash('warning', sprintf('Baki %s tinggal %s kg, tetapi %s kg sudah dijanjikan kepada permohonan kompos.',
-                FwPremiseSampleData::CENTRES[$move['centre']], number_format($balance, 2), number_format($promised, 2)));
+                FwReferenceData::centres()[$move['centre']], number_format($balance, 2), number_format($promised, 2)));
         }
-        $same = FwStockSampleData::sameReceipt($move);
+        $same = FwStockData::sameReceipt($move);
         if ($same !== []) {
             setFlash('warning', 'No. resit ini sudah digunakan dalam ' . implode(', ', $same) . '. Semak jika jualan ini direkod dua kali.');
         }
@@ -248,11 +248,11 @@ if (!function_exists('fwStockSave')) {
         }
 
         $record = fwStockRecord($data);
-        $refNo  = FwStockNewModel::create($record + [
-            'created_by'      => currentUserId(),   // may edit this record later
-            'created_by_name' => userDisplayName(),
-            'created_at'      => date('Y-m-d H:i'),
-        ]);
+        try {
+            $refNo = FwStockNewModel::create($record + ['created_by' => currentUserId()]);   // may edit this record later
+        } catch (FwStockShortage $e) {
+            fwStockFail($e->getMessage(), $data);   // somebody else took the stock meanwhile
+        }
         $after  = FwStockNewModel::balances()[$record['centre']]['balance'] ?? 0.0;
 
         $what = $record['type'] === 'ADJUSTMENT'

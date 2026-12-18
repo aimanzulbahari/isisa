@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/RecordModel.php';
-require_once dirname(__DIR__, 2) . '/Request/RequestSampleData.php';
+require_once dirname(__DIR__, 2) . '/Request/RequestData.php';
 
 if (!function_exists('handleFwStockView')) {
     /**
@@ -22,9 +22,9 @@ if (!function_exists('handleFwStockView')) {
         $area = 'waste-food-stock';
         $row  = fwRecordOpen($area, [FwStockRecordModel::class, 'find']);
 
-        [$typeName, $badge] = FwStockSampleData::TYPES[$row['type']];
+        [$typeName, $badge] = FwStockData::TYPES[$row['type']];
         $stock  = FwStockRecordModel::balances()[$row['centre']];
-        $promised = FwRequestSampleData::promised()[$row['centre']];
+        $promised = FwRequestData::promised()[$row['centre']];
         $first  = $row['first'];
         $kg     = static fn (float $n): string => number_format($n, 2) . ' kg';
 
@@ -33,10 +33,10 @@ if (!function_exists('handleFwStockView')) {
             'badge'    => $badge,
             'details'  => array_diff_key(fwStockShown($row), ['Jenis Pergerakan' => true, 'Permohonan' => true]),   // shown as a badge
             'noReceipt' => $row['type'] === 'SALE' && $row['receipt_no'] === '',
-            'sameReceipt' => array_map(static fn (string $id): array => ['id' => $id, 'url' => routeUrl($area . '-view', ['id' => $id])], FwStockSampleData::sameReceipt($row)),
+            'sameReceipt' => array_map(static fn (string $id): array => ['id' => $id, 'url' => routeUrl($area . '-view', ['id' => $id])], FwStockData::sameReceipt($row)),
             'requestNo'  => (string) $row['request_no'],
             'requestUrl' => $row['request_no'] === '' ? '' : routeUrl('waste-food-request-view', ['id' => $row['request_no']]),
-            'centre'   => FwPremiseSampleData::CENTRES[$row['centre']],
+            'centre'   => FwReferenceData::centres()[$row['centre']],
             'balance'  => $kg($stock['balance']),
             'stock'    => [
                 'Kompos Masuk' => $kg($stock['in']),

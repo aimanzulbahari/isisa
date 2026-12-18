@@ -12,9 +12,8 @@ declare(strict_types=1);
  *
  * CSRF is already checked for every POST by core/includes/csrf.php.
  *
- * TEMPORARY: saving goes to FwPremiseSampleData (session only). When the fw_premise table
- * exists, also write the audit log like Program-Activity/New/NewController.php:
- *   audit('CREATED', FW_PREMISE_TABLE, $id, null, ['premise_reference_no' => $refNo] + $data);
+ * Saving inserts into fw_premise with a reference number from ref_no_counters and an audits
+ * row (Premise/PremiseData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';

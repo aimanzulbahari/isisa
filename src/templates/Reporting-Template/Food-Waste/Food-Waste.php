@@ -247,7 +247,7 @@ declare(strict_types=1);
 
     <div class="title"><?= e($report['title']) ?></div>
     <div class="period"><?= e($report['period']) ?></div>
-    <div class="sample"><?= e(FW_REPORT_SAMPLE_NOTE) ?></div>
+    <?php if (FwReferenceData::sampleNote() !== null): ?><div class="sample"><?= e(FwReferenceData::sampleNote()) ?></div><?php endif; ?>
 
     <table class="meta">
         <tr>

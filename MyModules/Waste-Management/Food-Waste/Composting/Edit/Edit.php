@@ -93,7 +93,7 @@ $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
                             <div id="compostingYield" aria-live="polite">
                                 <p class="small text-muted mb-0">Pilih penerimaan dan isi berat kompos keluar.</p>
                             </div>
-                            <p class="small text-muted mt-3 mb-0">Nota rujukan: purata 2.5 kg sisa makanan menghasilkan 0.8 kg kompos (kira-kira 32%), kerana air hilang semasa proses. Julat <?= FwCompostingSampleData::yieldMin($view['startDate']) ?>–<?= FwCompostingSampleData::yieldMax($view['startDate']) ?>% ialah peringatan, bukan ralat.</p>
+                            <p class="small text-muted mt-3 mb-0">Nota rujukan: purata 2.5 kg sisa makanan menghasilkan 0.8 kg kompos (kira-kira 32%), kerana air hilang semasa proses. Julat <?= FwCompostingData::yieldMin($view['startDate']) ?>–<?= FwCompostingData::yieldMax($view['startDate']) ?>% ialah peringatan, bukan ralat.</p>
                         </aside>
                     </div>
                 </div>

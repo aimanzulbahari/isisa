@@ -55,11 +55,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                 <!-- BREADCRUMBS -->
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Premise/PremiseSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Jadual pangkalan data modul ini belum dimuktamadkan; premis yang didaftarkan disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik (Grid: 4 lajur desktop, 2 lajur tablet, 1 lajur mobile) -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">

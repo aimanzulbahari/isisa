@@ -4,27 +4,23 @@ declare(strict_types=1);
 /**
  * FwCompostingListModel: data for the "Senarai Pengkomposan" page (List.php).
  *
- * TEMPORARY: reads FwCompostingSampleData instead of the database (fw_composting is still a
- * draft). Keep the method names and return shapes when rewriting them as SQL.
- *
- * Future tables: fw_composting, fw_composting_receipt, fw_compost_machine, fw_receipt,
- * facility, ref_status.
+ * Records come from fw_composting and fw_composting_receipt (Composting/CompostingData.php).
  */
 
-require_once dirname(__DIR__) . '/CompostingSampleData.php';
+require_once dirname(__DIR__) . '/CompostingData.php';
 
 final class FwCompostingListModel
 {
     /** @return array<string,string> */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwCompostingSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwCompostingData::STATUSES);
     }
 
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** Records that match the search and filters. $from / $to compare the start date (Y-m-d or ''). */
@@ -33,7 +29,7 @@ final class FwCompostingListModel
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
-            FwCompostingSampleData::rows(),
+            FwCompostingData::rows(),
             static fn (array $r): bool =>
                 fwInDates((string) $r['start_date'], $from, $to)
                 && ($centre === '' || $r['centre'] === $centre)
@@ -60,7 +56,7 @@ final class FwCompostingListModel
         usort($rows, static fn (array $a, array $b): int => [$b['start_date'], $b['reference_no']] <=> [$a['start_date'], $a['reference_no']]);
 
         return array_map(static fn (array $r): array => $r + [
-            'centre_name' => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
+            'centre_name' => FwReferenceData::centres()[$r['centre']] ?? '-',
         ], array_slice($rows, $offset, $limit));
     }
 
@@ -73,8 +69,8 @@ final class FwCompostingListModel
     public static function waitingByCentre(): array
     {
         $groups = [];
-        foreach (FwCompostingSampleData::waitingReceipts() as $r) {
-            $groups[$r['centre']] ??= ['centre' => $r['centre'], 'centre_name' => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-', 'count' => 0, 'kg' => 0.0, 'oldest' => $r['date']];
+        foreach (FwCompostingData::waitingReceipts() as $r) {
+            $groups[$r['centre']] ??= ['centre' => $r['centre'], 'centre_name' => FwReferenceData::centres()[$r['centre']] ?? '-', 'count' => 0, 'kg' => 0.0, 'oldest' => $r['date']];
             $groups[$r['centre']]['count']++;
             $groups[$r['centre']]['kg'] += $r['net_kg'];
             $groups[$r['centre']]['oldest'] = min($groups[$r['centre']]['oldest'], $r['date']);
@@ -91,14 +87,14 @@ final class FwCompostingListModel
      */
     public static function stats(): array
     {
-        $rows = FwCompostingSampleData::rows();
+        $rows = FwCompostingData::rows();
         $done = array_filter($rows, static fn (array $r): bool => $r['output_kg'] !== null);
         $in   = array_sum(array_column($done, 'input_kg'));
         $out  = array_sum(array_column($done, 'output_kg'));
 
         return [
             'processing' => count(array_filter($rows, static fn (array $r): bool => $r['status'] === 'COMPOST_PROCESSING')),
-            'overdue'    => count(array_filter($rows, [FwCompostingSampleData::class, 'machineOverdue'])),
+            'overdue'    => count(array_filter($rows, [FwCompostingData::class, 'machineOverdue'])),
             'input_kg'   => array_sum(array_column($rows, 'input_kg')),
             'output_kg'  => $out,
             'yield_pct'  => $in > 0 ? $out / $in * 100 : null,

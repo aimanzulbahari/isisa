@@ -67,7 +67,7 @@ if (!function_exists('handleFwCompostingEdit')) {
         fwRecordAllow($area, $row);
 
         $only     = [$row['centre'] => true];   // the only centre that will be accepted
-        $finished = array_map(static fn (array $s): string => $s[0], array_diff_key(FwCompostingSampleData::STATUSES, ['COMPOST_PROCESSING' => true]));
+        $finished = array_map(static fn (array $s): string => $s[0], array_diff_key(FwCompostingData::STATUSES, ['COMPOST_PROCESSING' => true]));
         $choices  = [
             'centres'  => array_intersect_key(FwCompostingNewModel::centreOptions(), $only),
             'machines' => array_intersect_key(FwCompostingNewModel::machineOptions([(string) $row['machine']]), $only),   // also its own machine if switched off

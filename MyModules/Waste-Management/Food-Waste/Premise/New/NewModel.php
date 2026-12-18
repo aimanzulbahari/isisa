@@ -4,46 +4,44 @@ declare(strict_types=1);
 /**
  * FwPremiseNewModel: data for the "Daftar Premis" page (New.php).
  *
- * TEMPORARY: reads and writes FwPremiseSampleData (session only) instead of the database.
- * When the fw_premise table exists, rewrite these methods as SQL with the same names:
- *   - the *Options() methods read ref_fw_premise_type, ref_area_section,
- *     contractor_company and facility (type COMPOST_CENTRE), active rows only;
- *   - create() inserts into fw_premise and returns the new reference number
- *     (made with ref_no_counters, like app/api/refNo/programactivityRefNo.php).
+ * The *Options() methods read ref_fw_premise_type, ref_area_section, contractor_company and
+ * facility (type COMPOST_CENTRE), active rows only; create() inserts into fw_premise and returns
+ * the new reference number (Premise/PremiseData.php).
  */
 
-require_once dirname(__DIR__) . '/PremiseSampleData.php';
+require_once dirname(__DIR__, 2) . '/Record/Format.php';
+require_once dirname(__DIR__) . '/PremiseData.php';
 
 final class FwPremiseNewModel
 {
     /** @return array<string,string> code => label */
     public static function typeOptions(array $keep = []): array
     {
-        return FwPremiseSampleData::typeOptions($keep);
+        return FwPremiseData::typeOptions($keep);
     }
 
     /** @return array<string,string> */
     public static function sectionOptions(): array
     {
-        return FwPremiseSampleData::SECTIONS;
+        return FwReferenceData::sections();
     }
 
     /** @return array<string,string> */
     public static function contractorOptions(): array
     {
-        return FwPremiseSampleData::CONTRACTORS;
+        return FwReferenceData::contractors();
     }
 
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** @return array<string,string> code => label */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwPremiseSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwPremiseData::STATUSES);
     }
 
     /**
@@ -54,7 +52,7 @@ final class FwPremiseNewModel
     {
         $key = static fn (string $s): string => mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)) ?? '');
 
-        foreach (FwPremiseSampleData::rows() as $row) {
+        foreach (FwPremiseData::rows() as $row) {
             if ($row['reference_no'] !== $except && $row['section'] === $section && $key((string) $row['name']) === $key($name)) {
                 return true;
             }
@@ -65,12 +63,12 @@ final class FwPremiseNewModel
 
     public static function previewReferenceNo(): string
     {
-        return FwPremiseSampleData::nextReferenceNo();
+        return FwPremiseData::nextReferenceNo();
     }
 
     /** Register a premise. Returns its reference number. */
     public static function create(array $data): string
     {
-        return FwPremiseSampleData::add($data);
+        return FwPremiseData::create($data);
     }
 }
