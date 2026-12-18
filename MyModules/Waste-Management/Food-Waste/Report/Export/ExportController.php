@@ -21,6 +21,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once dirname(__DIR__) . '/ReportTables.php';
 
 if (!function_exists('fwReportFromUrl')) {
@@ -38,7 +39,9 @@ if (!function_exists('fwReportFromUrl')) {
             }
 
             return [
-                'report'  => fwFlowReport($range['from'], $range['to'], $range['centre']),
+                // The corrections made after the period ended, as on the screen (ReportChangesNote.php)
+                'report'  => fwFlowReport($range['from'], $range['to'], $range['centre'])
+                    + ['changes' => fwReportChanges($range['from'], $range['to'], $range['centre'], false)],
                 'file'    => 'laporan-aliran-sisa-makanan-' . $range['from'] . '-' . $range['to'] . ($range['centre'] === '' ? '' : '-' . $range['centre']),
                 'choices' => ['report' => 'flow', 'from' => $range['from'], 'to' => $range['to'], 'centre' => $range['centre']],
             ];
@@ -47,7 +50,9 @@ if (!function_exists('fwReportFromUrl')) {
         $month = fwReportPickMonth($input['month'] ?? null, $today);
 
         return [
-            'report'  => fwMonthlyReport($month),
+            // From 1 January: an older month also changes the total so far (as MonthlyController.php)
+            'report'  => fwMonthlyReport($month)
+                + ['changes' => fwReportChanges(substr($month, 0, 4) . '-01-01', date('Y-m-t', strtotime($month . '-01')), '', true)],
             'file'    => 'laporan-bulanan-sisa-makanan-' . $month,
             'choices' => ['report' => 'monthly', 'month' => $month],
         ];
@@ -58,7 +63,7 @@ if (!function_exists('fwReportPdf')) {
     /** Show the PDF in the browser tab. */
     function fwReportPdf(): never
     {
-        requireAuth();
+        fwRequireAccess();
 
         ['report' => $report, 'file' => $file, 'choices' => $choices] = fwReportFromUrl($_GET, date('Y-m-d'));
 
@@ -100,14 +105,19 @@ if (!function_exists('fwReportSpreadsheet')) {
             }
             if (!is_int($value) && !is_float($value)) {
                 $sheet->setCellValueExplicit([$col, $row], (string) $value, DataType::TYPE_STRING);
+                if ($value === '-' && fwReportIsNumber($format)) {
+                    $sheet->getStyle([$col, $row])->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                }
                 return;
             }
             $percent = $format === 'pct' || $format === 'diff';
-            $sheet->setCellValueExplicit([$col, $row], $percent ? $value / 100 : $value, DataType::TYPE_NUMERIC);
+            // A difference is rounded to 0.1% first, so -0.04% shows as 0.0% (as on the screen and in the PDF)
+            $number = $format === 'diff' ? round($value, 1) / 100 : ($percent ? $value / 100 : $value);
+            $sheet->setCellValueExplicit([$col, $row], $number, DataType::TYPE_NUMERIC);
             $sheet->getStyle([$col, $row])->getNumberFormat()->setFormatCode(match ($format) {
                 'kg'    => '#,##0.00',
                 'pct'   => '0.0%',
-                'diff'  => '+0.0%;-0.0%;0.0%',
+                'diff'  => '+0.0%;"−"0.0%;0.0%',   // true minus sign, as on the screen
                 default => '#,##0',
             });
             if ($format === 'no') {
@@ -121,6 +131,15 @@ if (!function_exists('fwReportSpreadsheet')) {
         $write(1, 2, FW_REPORT_SAMPLE_NOTE);
         $row    = 4;
         $widest = 1;
+
+        if (($report['changes'] ?? []) !== []) {
+            $write(1, $row, FW_REPORT_CHANGED_TITLE);
+            $bold($row++, 1);
+            foreach ($report['changes'] as $i => $c) {
+                $write(1, $row++, ($i + 1) . '. ' . fwReportChangeText($c));
+            }
+            $row++;
+        }
 
         foreach ($report['tables'] as $table) {
             $cols   = count($table['columns']);
@@ -142,7 +161,7 @@ if (!function_exists('fwReportSpreadsheet')) {
 
             foreach ($table['rows'] as $values) {
                 foreach ($values as $i => $value) {
-                    $write($i + 1, $row, $value, $table['columns'][$i][1]);
+                    $write($i + 1, $row, $value ?? '-', $table['columns'][$i][1]);   // empty: "-", as in the PDF
                 }
                 $row++;
             }
@@ -151,7 +170,7 @@ if (!function_exists('fwReportSpreadsheet')) {
                 $before = $cols - count($totals);
                 $write($before, $row, $label);   // next to the first total
                 foreach ($totals as $i => $value) {
-                    $write($before + $i + 1, $row, $value, $table['columns'][$before + $i][1]);
+                    $write($before + $i + 1, $row, $value ?? '-', $table['columns'][$before + $i][1]);
                 }
                 $bold($row++, $cols);
             }
@@ -187,7 +206,7 @@ if (!function_exists('fwReportExcel')) {
     /** Send the Excel file. Only MBSA roles: an Excel file can be changed (URS D10). */
     function fwReportExcel(): never
     {
-        requireAuth();
+        fwRequireAccess();
         if (!hasRole(...FW_REPORT_EXCEL_ROLES)) {
             respondError(403, 'Fail Excel hanya untuk kegunaan dalaman MBSA. Sila gunakan PDF.');
         }

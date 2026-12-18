@@ -36,8 +36,8 @@ if (!function_exists('fwPremiseEditValues')) {
     function fwPremiseEditValues(array $data, array $row): array
     {
         $applied = $row['applied_date'];
-        if ($data['status'] === 'APPLIED') {
-            $applied ??= date('Y-m-d');
+        if ($data['status'] === 'APPLIED' && ($applied === null || $row['status'] !== 'APPLIED')) {
+            $applied = date('Y-m-d');   // also when it applies again: the wait starts today
         }
 
         return fwPremiseValues($data) + ['applied_date' => $applied];

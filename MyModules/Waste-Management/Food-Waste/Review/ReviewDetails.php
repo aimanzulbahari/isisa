@@ -9,11 +9,13 @@ declare(strict_types=1);
  * dates as text, comparing two sets of fields, and the steps of "Perjalanan Rekod".
  */
 
+require_once dirname(__DIR__) . '/Record/Format.php';
+
 if (!function_exists('fwReviewDateText')) {
     /** '2026-11-12' => '12 Nov 2026'; '2026-12-07 15:04' => '7 Dec 2026, 15:04'. */
     function fwReviewDateText(string $at): string
     {
-        return date(strlen($at) > 10 ? 'd M Y, H:i' : 'd M Y', strtotime($at));
+        return fwDate(strlen($at) > 10 ? 'd M Y, H:i' : 'd M Y', $at);
     }
 }
 

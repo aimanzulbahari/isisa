@@ -16,7 +16,7 @@ $view = handleFwRequestList();
 
 $stats    = $view['stats'];
 $pg       = $view['page'];
-$filtered = $view['q'] !== '' || $view['status'] !== '' || $view['type'] !== '';
+$filtered = $view['q'] !== '' || $view['status'] !== '' || $view['type'] !== '' || $view['from'] !== '' || $view['to'] !== '';
 $kg       = static fn(float $n): string => number_format($n, 2);
 ?>
 <!DOCTYPE html>
@@ -32,6 +32,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -64,7 +65,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                         ['bi-people', (string) $stats['applicants'], 'Pemohon (komuniti, kebun, MPP)', ''],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label, $status]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -75,7 +76,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                                     <div class="stat-value tabular-nums mb-1"><?= e($value) ?></div>
                                     <div class="stat-label">
                                         <?php if ($status !== ''): ?>
-                                            <a href="<?= e(routeUrl('waste-food-request', ['status' => $status])) ?>" class="link-body-emphasis"><?= e($label) ?></a>
+                                            <a href="<?= e(routeUrl('waste-food-request', ['status' => $status])) ?>"><?= e($label) ?></a>
                                         <?php else: ?>
                                             <?= e($label) ?>
                                         <?php endif; ?>
@@ -113,6 +114,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                                             <option value="<?= e($code) ?>" <?= $code === $view['type'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <?php $fwDateOf = 'tarikh mohon'; require dirname(__DIR__, 2) . '/Record/DateInputs.php'; ?>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>
@@ -128,17 +130,17 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Tarikh Mohon</th>
                                             <th scope="col">Pemohon</th>
                                             <th scope="col">Diperlukan</th>
                                             <th scope="col" class="text-end">Kuantiti (kg)</th>
                                             <th scope="col">Pusat / Agihan</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -149,21 +151,21 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
                                                     <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted text-nowrap"><?= e($row['date']) ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Pemohon">
                                                     <div><?= e($row['applicant']) ?></div>
                                                     <div class="small text-muted"><?= e($row['type']) ?></div>
                                                     <?php foreach ($row['flags'] as [$tone, $text]): ?>
-                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted fst-italic' : 'text-' . e($tone) ?>"><?= e($text) ?></div>
+                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted fst-italic' : 'text-' . e($tone === 'warning' ? 'warning-emphasis' : $tone) ?>"><?= e($text) ?></div>
                                                     <?php endforeach; ?>
                                                 </td>
-                                                <td class="text-nowrap"><?= e($row['needed']) ?></td>
-                                                <td class="text-end"><?= e($row['kg']) ?></td>
-                                                <td>
+                                                <td class="text-nowrap" data-label="Diperlukan"><?= e($row['needed']) ?></td>
+                                                <td class="text-end" data-label="Kuantiti (kg)"><?= e($row['kg']) ?></td>
+                                                <td data-label="Pusat / Agihan">
                                                     <?php if ($row['centre'] === ''): ?>
                                                         <span class="text-muted">-</span>
                                                     <?php else: ?>
@@ -173,12 +175,12 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                                                         <a class="small" href="<?= e(routeUrl('waste-food-stock-view', ['id' => $row['stock_no']])) ?>"><?= e($row['stock_no']) ?></a>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td>
+                                                <td data-label="Status">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['status']) ?>
                                                     </span>
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Tindakan">
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('waste-food-request-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat permohonan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                                         <?php if ($row['can_edit']): ?>

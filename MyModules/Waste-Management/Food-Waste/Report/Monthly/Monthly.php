@@ -27,6 +27,7 @@ $view = handleFwMonthlyReport();
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -50,12 +51,14 @@ $view = handleFwMonthlyReport();
                         </div>
 
                         <form method="get" action="<?= e(routeUrl('waste-food-report')) ?>" class="table-toolbar">
-                            <label for="reportMonth" class="small fw-semibold">Bulan</label>
+                            <div class="toolbar-date-group">
+                                <label for="reportMonth" class="small fw-semibold text-nowrap mb-0">Bulan</label>
                             <select id="reportMonth" name="month" class="form-select toolbar-ctl toolbar-select">
                                 <?php foreach ($view['monthOptions'] as $value => $label): ?>
                                     <option value="<?= e($value) ?>" <?= $value === $view['month'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            </div>
                             <button type="submit" class="btn btn-primary toolbar-ctl">
                                 <i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span>
                             </button>
@@ -64,10 +67,12 @@ $view = handleFwMonthlyReport();
                     </div>
                 </section>
 
+                <?php require dirname(__DIR__) . '/ReportChangesNote.php'; ?>
+
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan <?= e($view['report']['period']) ?>">
-                    <?php foreach ($view['cards'] as $i => [$icon, $value, $label]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                    <?php foreach ($view['cards'] as $i => [$icon, $value, $label, $url]): ?>
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -76,7 +81,7 @@ $view = handleFwMonthlyReport();
                                 </div>
                                 <div>
                                     <div class="stat-value tabular-nums mb-1"><?= e($value) ?></div>
-                                    <div class="stat-label"><?= e($label) ?></div>
+                                    <div class="stat-label"><?php if ($url !== ''): ?><a href="<?= e($url) ?>"><?= e($label) ?></a><?php else: ?><?= e($label) ?><?php endif; ?></div>
                                 </div>
                             </div>
                         </div>

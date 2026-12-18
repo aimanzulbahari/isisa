@@ -171,6 +171,91 @@ final class FwStockSampleData
         return $stock;
     }
 
+    /**
+     * Each centre's balance at the end of every day on which it changed, oldest first.
+     *
+     * @param array<int,array<string,mixed>>|null $composting composting records (default: all)
+     * @param array<int,array<string,mixed>>|null $moves stock movements (default: all)
+     * @return array<string,array<int,array{0:string,1:float}>> centre => [[date, balance], ...]
+     */
+    public static function daily(?array $composting = null, ?array $moves = null): array
+    {
+        $change = array_fill_keys(array_keys(FwPremiseSampleData::CENTRES), []);
+        foreach ($composting ?? FwCompostingSampleData::rows() as $c) {
+            if ($c['output_kg'] !== null && isset($change[$c['centre']])) {
+                $change[$c['centre']][$c['end_date']] = ($change[$c['centre']][$c['end_date']] ?? 0.0) + (float) $c['output_kg'];
+            }
+        }
+        foreach ($moves ?? self::rows() as $m) {
+            if (isset($change[$m['centre']])) {
+                $change[$m['centre']][$m['date']] = ($change[$m['centre']][$m['date']] ?? 0.0) + self::signedKg($m);
+            }
+        }
+
+        return array_map(static function (array $days): array {
+            ksort($days);
+            $balance = 0.0;
+            $out     = [];
+            foreach ($days as $date => $kg) {
+                $balance += $kg;
+                $out[]    = [(string) $date, round($balance, 2)];
+            }
+
+            return $out;
+        }, $change);
+    }
+
+    /**
+     * The most that can leave on $date: the lowest balance from that day on, because compost that
+     * left later must still have been there. With '' the lowest balance ever (0 or less).
+     *
+     * @param array<int,array{0:string,1:float}> $days one centre of daily()
+     */
+    public static function lowest(array $days, string $date = ''): float
+    {
+        $start = 0.0;
+        $later = [];
+        foreach ($days as [$day, $balance]) {
+            if ($date !== '' && $day <= $date) {
+                $start = $balance;
+            } else {
+                $later[] = $balance;
+            }
+        }
+
+        return min([$start, ...$later]);
+    }
+
+    /** A receipt number without capitals or spaces, to compare ("R 4417" = "r4417"). */
+    public static function receiptKey(string $receiptNo): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', '', $receiptNo) ?? '');
+    }
+
+    /**
+     * The sales recorded under each receipt number. $except = the movement being edited.
+     *
+     * @return array<string,string[]> receiptKey() => reference numbers
+     */
+    public static function receipts(string $except = ''): array
+    {
+        $out = [];
+        foreach (self::rows() as $m) {
+            $key = self::receiptKey((string) $m['receipt_no']);
+            if ($m['type'] === 'SALE' && $key !== '' && $m['reference_no'] !== $except) {
+                $out[$key][] = (string) $m['reference_no'];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Other sales with the same receipt number as this movement. */
+    public static function sameReceipt(array $move): array
+    {
+        return $move['type'] === 'SALE' ? (self::receipts((string) $move['reference_no'])[self::receiptKey((string) $move['receipt_no'])] ?? []) : [];
+    }
+
     public static function nextReferenceNo(): string
     {
         $max = 0;

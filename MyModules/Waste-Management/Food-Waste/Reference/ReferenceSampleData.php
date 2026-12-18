@@ -5,13 +5,15 @@ declare(strict_types=1);
  * FwReferenceSampleData: TEMPORARY stand-in for the reference lists and limits of the module that
  * an administrator manages on the "Senarai Rujukan" page, without a new release (URS D13).
  *
- * Lists (future tables ref_fw_premise_type, ref_fw_reject_reason, ref_fw_applicant_type): each item
+ * Lists (future tables ref_fw_premise_type, ref_fw_reject_reason, ref_fw_applicant_type, fw_field_staff): each item
  * has a code, a label and whether it is active. A switched-off item is no longer offered in the
  * forms, but records that already use it still show its label. Codes never change, so old records
  * keep working; only the label can be renamed. "Lain-lain" (OTHERS) cannot be switched off,
  * because the forms need it for anything not on the list.
  *
- * Limits (future table fw_setting): the values used by the checks of the forms and lists.
+ * Limits (future table fw_setting): the values used by the checks of the forms and lists. A new
+ * value is for records dated from the day it was set. Older records keep the limit of their own
+ * time, so reports already sent do not change (fw_setting needs a "from" date for this).
  *
  * The default items and values live with the pages that use them (for example
  * FwPremiseSampleData::TYPES); this class only keeps this session's changes on top of them, so it
@@ -26,11 +28,22 @@ final class FwReferenceSampleData
 {
     private const SESSION_KEY = 'fw_reference';
 
-    /** The lists that can be managed. key => [title, what the forms call it] */
+    /** The lists that can be managed. key => [title, what the forms call it, advice (optional)] */
     public const LISTS = [
         'premise_type'   => ['Jenis Premis', 'Borang Premis'],
         'reject_reason'  => ['Sebab Ditolak', 'Borang Penerimaan'],
         'applicant_type' => ['Jenis Pemohon', 'Borang Permohonan Kompos'],
+        'centre_staff'   => ['Petugas Pusat', 'Borang Penerimaan', 'Petugas bertukar? Tambah nama baharu dan matikan nama lama. Jika nama lama ditukar, rekod lama turut memaparkan nama baharu.'],
+    ];
+
+    /**
+     * Records with more than a name, managed on the same page. key => [title, what the forms call it, advice]
+     * vehicle (future shared table vehicle): registration no => contractor, type, capacity_kg
+     * machine (future table fw_compost_machine): machine code => centre
+     */
+    public const RECORDS = [
+        'vehicle' => ['Kenderaan Kontraktor', 'Rekod Kutipan dan Kemasukan Harian', 'Kenderaan baharu terus ditawarkan kepada kontraktornya. Kapasiti digunakan untuk menyemak berat kutipan. Kenderaan yang dijual atau rosak dimatikan, bukan dipadam.'],
+        'machine' => ['Mesin Kompos', 'Rekod Pengkomposan', 'Mesin dikenal pasti dengan kodnya, jadi kod tidak boleh diubah. Mesin yang tidak lagi digunakan dimatikan.'],
     ];
 
     /**
@@ -42,14 +55,14 @@ final class FwReferenceSampleData
         'YIELD_MIN_PCT'            => ['Julat rujukan kadar hasil: minimum', 20, 0, 99, '%', 'Kadar hasil kompos di luar julat ialah nota, bukan ralat.'],
         'YIELD_MAX_PCT'            => ['Julat rujukan kadar hasil: maksimum', 40, 1, 100, '%', 'Purata yang disebut JKAKS: 2.5 kg sisa menghasilkan 0.8 kg kompos (32%).'],
         'COLLECTION_DEADLINE_DAYS' => ['Tarikh akhir hantar rekod kutipan', 1, 0, 7, 'hari', 'Rekod yang dihantar lebih lewat daripada ini selepas tarikh kutipan ditanda lewat.'],
-        'UNUSUAL_RATIO'            => ['Berat kutipan luar biasa (gandaan median premis)', 3, 2, 10, '×', 'Lebih daripada gandaan ini, atau kurang daripada median dibahagi gandaan ini, ditanda untuk disemak.'],
+        'UNUSUAL_RATIO'            => ['Berat kutipan luar biasa (gandaan berat biasa premis)', 3, 2, 10, '×', 'Lebih daripada gandaan ini, atau kurang daripada berat biasa dibahagi gandaan ini, ditanda untuk disemak. Berat biasa ialah nilai tengah kutipan premis yang disahkan.'],
     ];
 
     private static function store(): array
     {
         $s = $_SESSION[self::SESSION_KEY] ?? [];
 
-        return is_array($s) ? $s + ['items' => [], 'settings' => [], 'log' => []] : ['items' => [], 'settings' => [], 'log' => []];
+        return is_array($s) ? $s + ['items' => [], 'records' => [], 'settings' => [], 'log' => []] : ['items' => [], 'records' => [], 'settings' => [], 'log' => []];   // settings: key => [from date => value]
     }
 
     private static function save(array $s): void
@@ -120,10 +133,70 @@ final class FwReferenceSampleData
         self::save($s);
     }
 
-    /** The value of a limit now. */
-    public static function setting(string $key): int
+    /**
+     * Every record of a kind (RECORDS): the defaults with this session's changes, then the added ones.
+     *
+     * @param array<string,array<string,mixed>> $defaults code => fields
+     * @return array<string,array<string,mixed>> code => fields + active + added
+     */
+    public static function records(string $kind, array $defaults): array
     {
-        return (int) (self::store()['settings'][$key] ?? self::SETTINGS[$key][1]);
+        $out = [];
+        foreach ($defaults as $code => $fields) {
+            $out[$code] = $fields + ['active' => true, 'added' => false];
+        }
+        foreach (self::store()['records'][$kind] ?? [] as $code => $c) {
+            $out[$code] = array_replace($out[$code] ?? ['active' => true, 'added' => true], $c);
+        }
+
+        return $out;
+    }
+
+    /** Add, change or switch a record. $values: any of its fields and / or active. */
+    public static function setRecord(string $kind, string $code, array $values, string $what): void
+    {
+        $s = self::store();
+        $s['records'][$kind][$code] = array_replace($s['records'][$kind][$code] ?? [], $values);
+        $s['log'][] = ['list' => $kind, 'what' => $what] + self::who();
+        self::save($s);
+    }
+
+    /** Title of a list or a kind of record, for the change history. */
+    public static function title(string $list): string
+    {
+        return $list === 'settings' ? 'Had Semakan' : (self::LISTS[$list][0] ?? self::RECORDS[$list][0] ?? $list);
+    }
+
+    /** The value of a limit on a date (Y-m-d), or now. */
+    public static function setting(string $key, string $date = ''): int
+    {
+        $value = self::SETTINGS[$key][1];
+        foreach (self::periods($key) as [$from, $limit]) {
+            if ($date === '' || $from <= $date) {
+                $value = $limit;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Every value a limit has had, oldest first. 'from' is the first date it is for ('' = from the
+     * start). Also used by the form scripts (fw-limits.js).
+     *
+     * @return array<int,array{0:string,1:int}> [from, value]
+     */
+    public static function periods(string $key): array
+    {
+        $out     = [['', self::SETTINGS[$key][1]]];
+        $changes = self::store()['settings'][$key] ?? [];
+        $changes = is_array($changes) ? $changes : [date('Y-m-d') => $changes];   // a session from before limits had dates
+        ksort($changes);
+        foreach ($changes as $from => $value) {
+            $out[] = [(string) $from, (int) $value];
+        }
+
+        return $out;
     }
 
     /** @return array<string,int> key => value */
@@ -137,11 +210,14 @@ final class FwReferenceSampleData
         return $out;
     }
 
-    /** Change some limits. */
+    /** Change some limits, for records dated today or later. */
     public static function setSettings(array $values, string $what, string $note): void
     {
         $s = self::store();
-        $s['settings'] = array_replace($s['settings'], $values);
+        foreach ($values as $key => $value) {
+            $old = $s['settings'][$key] ?? [];
+            $s['settings'][$key] = array_replace(is_array($old) ? $old : [], [date('Y-m-d') => $value]);
+        }
         $s['log'][] = ['list' => 'settings', 'what' => $what, 'note' => $note] + self::who();
         self::save($s);
     }

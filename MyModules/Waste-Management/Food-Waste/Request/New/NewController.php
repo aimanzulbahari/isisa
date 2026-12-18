@@ -26,6 +26,7 @@ declare(strict_types=1);
  * also write the audit log: audit('CREATED', FW_REQUEST_TABLE, $id, null, $data).
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 
 const FW_REQUEST_TABLE  = 'fw_compost_request';
@@ -39,7 +40,8 @@ if (!function_exists('fwRequestRead')) {
      */
     function fwRequestRead(): array
     {
-        $field = static fn (string $key, int $max): string => is_string($_POST[$key] ?? null) ? mb_substr(trim($_POST[$key]), 0, $max) : '';
+        // A line break is one character, as the browser counts it
+        $field = static fn (string $key, int $max): string => is_string($_POST[$key] ?? null) ? mb_substr(str_replace("\r\n", "\n", trim($_POST[$key])), 0, $max) : '';
         $line  = static fn (string $key, int $max): string => preg_replace('/\s+/u', ' ', $field($key, $max)) ?? '';
 
         return [
@@ -152,7 +154,7 @@ if (!function_exists('handleFwRequestNew')) {
      */
     function handleFwRequestNew(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $types = FwRequestNewModel::typeOptions();
 
@@ -169,6 +171,7 @@ if (!function_exists('handleFwRequestNew')) {
             'types'      => $types,
             'applicants' => FwRequestNewModel::applicantOptions(),
             'balance'    => FwRequestNewModel::totalBalance(),
+            'promised'   => FwRequestNewModel::totalPromised(),
             'refNo'      => FwRequestNewModel::previewReferenceNo(),
             'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
             'minDate'    => date('Y-m-d'),

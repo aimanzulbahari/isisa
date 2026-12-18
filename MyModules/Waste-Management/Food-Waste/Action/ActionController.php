@@ -8,12 +8,17 @@ declare(strict_types=1);
  *      By default only open matters (Baharu, Dalam tindakan) are shown.
  * POST "tindakan":
  *        TAKE  Baharu -> Dalam tindakan (the user takes the matter);
- *        DONE  Dalam tindakan -> Selesai, with a note of what was done (5 to 500 characters).
+ *        DONE  Dalam tindakan -> Selesai, with a note of what was done (5 to 500 characters);
+ *        RELEASE  Dalam tindakan -> Baharu, when it was taken by mistake;
+ *        REOPEN   Selesai -> Dalam tindakan, when it was marked done by mistake.
+ *      DONE and RELEASE: only the person who took it, or an administrator.
+ *      REOPEN: the person who took it or marked it done, or an administrator.
  *      ALWAYS redirects back to the same list.
  *
  * Flash messages show only fixed text and IDs from the records, never what was typed.
  */
 
+require_once dirname(__DIR__) . '/Access.php';
 require_once __DIR__ . '/ActionModel.php';
 
 const FW_ACTION_PER_PAGE = 15;
@@ -34,6 +39,28 @@ if (!function_exists('fwActionBack')) {
     }
 }
 
+if (!function_exists('fwActionMayUndo')) {
+    /** May this user undo the last step of a matter? The person who took it or marked it done, or an administrator. */
+    function fwActionMayUndo(array $matter): bool
+    {
+        $by = match ($matter['status']) {
+            'IN_PROGRESS' => [$matter['state']['taken_by_id'] ?? null],
+            'DONE'        => [$matter['state']['taken_by_id'] ?? null, $matter['state']['done_by_id'] ?? null],
+            default       => [],
+        };
+
+        return $matter['status'] !== 'NEW' && (isAdmin() || in_array((int) currentUserId(), $by, true));
+    }
+}
+
+if (!function_exists('fwActionMayFinish')) {
+    /** May this user mark a matter done? The person who took it, or an administrator. */
+    function fwActionMayFinish(array $matter): bool
+    {
+        return $matter['status'] === 'IN_PROGRESS' && fwActionMayUndo($matter);
+    }
+}
+
 if (!function_exists('fwActionSave')) {
     function fwActionSave(): never
     {
@@ -45,16 +72,27 @@ if (!function_exists('fwActionSave')) {
         if ($matter === null) {
             setFlash('info', 'Perkara ini sudah tiada: puncanya telah dibetulkan.');
         } elseif ($action === 'TAKE' && $matter['status'] === 'NEW') {
-            FwActionSampleData::take($key, userDisplayName());
+            FwActionSampleData::take($key, userDisplayName(), (int) currentUserId(), $matter['before']);
             setFlash('success', $matter['type_name'] . ': kini dalam tindakan anda.');
+        } elseif ($action === 'DONE' && $matter['status'] === 'IN_PROGRESS' && !fwActionMayFinish($matter)) {
+            setFlash('error', 'Perkara ini diambil oleh orang lain. Hanya orang itu atau pentadbir boleh menandakannya selesai.');
         } elseif ($action === 'DONE' && $matter['status'] === 'IN_PROGRESS') {
             $note = is_string($_POST['nota'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $_POST['nota']) ?? '') : '';
             if (mb_strlen($note) < 5) {
                 setFlash('error', 'Nyatakan tindakan yang diambil (sekurang-kurangnya 5 aksara) sebelum menandakan selesai.');
             } else {
-                FwActionSampleData::done($key, userDisplayName(), mb_substr($note, 0, FW_ACTION_NOTE_MAX));
-                setFlash('success', $matter['type_name'] . ': ditandakan selesai.');
+                FwActionSampleData::done($key, userDisplayName(), (int) currentUserId(), mb_substr($note, 0, FW_ACTION_NOTE_MAX), $matter['count']);
+                setFlash('success', $matter['type_name'] . ': ditandakan selesai. Jika tersilap, pilih status Selesai dan tekan Buka Semula.');
+                if (in_array($matter['type'], FwActionModel::AGAIN_TYPES, true)) {
+                    setFlash('info', sprintf('Puncanya masih ada dalam rekod. Jika belum dibetulkan dalam %d hari, perkara ini dibuka semula.', FwActionModel::AGAIN_DAYS));
+                }
             }
+        } elseif ($action === 'RELEASE' && $matter['status'] === 'IN_PROGRESS' && fwActionMayUndo($matter)) {
+            FwActionSampleData::release($key);
+            setFlash('success', $matter['type_name'] . ': dikembalikan kepada Baharu.');
+        } elseif ($action === 'REOPEN' && $matter['status'] === 'DONE' && fwActionMayUndo($matter)) {
+            FwActionSampleData::reopen($key);
+            setFlash('success', $matter['type_name'] . ': dibuka semula dan kini dalam tindakan.');
         } else {
             setFlash('error', 'Status perkara ini sudah berubah. Sila semak semula.');
         }
@@ -69,7 +107,7 @@ if (!function_exists('handleFwAction')) {
      */
     function handleFwAction(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             fwActionSave();
@@ -79,7 +117,7 @@ if (!function_exists('handleFwAction')) {
         $q        = mb_substr($get('q'), 0, 100);
         $priority = array_key_exists($get('priority'), FwActionModel::PRIORITIES) ? $get('priority') : '';
         $type     = array_key_exists($get('type'), FwActionModel::TYPES) ? $get('type') : '';
-        $status   = in_array($get('status'), ['LATE', 'NEW', 'IN_PROGRESS', 'DONE', 'ALL'], true) ? $get('status') : '';
+        $status   = in_array($get('status'), ['MINE', 'LATE', 'NEW', 'IN_PROGRESS', 'DONE', 'ALL'], true) ? $get('status') : '';
 
         $all  = FwActionModel::all();
         $open = array_filter($all, static fn (array $a): bool => $a['status'] !== 'DONE');
@@ -95,6 +133,7 @@ if (!function_exists('handleFwAction')) {
             $statusOk = match ($status) {
                 ''      => $a['status'] !== 'DONE',
                 'LATE'  => $a['late'],
+                'MINE'  => $a['status'] === 'IN_PROGRESS' && (int) ($a['state']['taken_by_id'] ?? 0) === (int) currentUserId(),
                 'ALL'   => true,
                 default => $a['status'] === $status,
             };

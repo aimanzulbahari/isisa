@@ -2,10 +2,13 @@
  * Borang Rekod Kutipan dan Sunting Kutipan (Sisa Makanan, URS C2 dan D3):
  *  - kontraktor, kenderaan dan pusat kompos diisi daripada premis yang dipilih;
  *  - panel "Semakan Berat" dikemas kini semasa borang diisi (seperti mockup modul):
- *    berat luar biasa, rekod berganda, kapasiti kenderaan, rekod lewat.
+ *    berat luar biasa, rekod berganda, kapasiti kenderaan, rekod lewat, penerimaan yang sudah direkod.
  * Data rujukan dalam <script type="application/json" id="fwCollectionData">.
  * Pelayan tetap menyemak semula (Collection/New/NewController.php).
  */
+import { limitOn } from './fw-limits.js';
+import { initPremiseSearch } from './fw-premise-search.js';
+
 export function initFwCollectionForm() {
     const form = document.getElementById('fwCollectionForm');
     const dataEl = document.getElementById('fwCollectionData');
@@ -15,8 +18,16 @@ export function initFwCollectionForm() {
     const E = form.elements;
     const contractorBox = document.getElementById('collectionContractor');
     const panel = document.getElementById('collectionCheck');
+    // Skrin kecil: panel di bawah butang Hantar, jadi sebab amaran berat diulang di bawah kotak berat
+    const weightNote = document.getElementById('collectionWeightNote');
+    const setWeightNote = (tone, text) => {
+        if (!weightNote) return;
+        weightNote.className = `small mt-1 d-lg-none ${tone ? 'text-' + tone : ''}`;
+        weightNote.innerHTML = text ? `<i class="bi ${tone === 'danger' ? 'bi-exclamation-circle' : 'bi-exclamation-triangle-fill'}" aria-hidden="true"></i> ${text}` : '';
+    };
 
-    const fmt = (n, d = 1) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmt = (n, d = 2) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const signed = n => { const r = Number(n.toFixed(1)); return (r > 0 ? '+' : r < 0 ? '\u2212' : '') + fmt(Math.abs(n), 1); };   // sama seperti fwPct() dalam Record/Format.php
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const alertBox = (kind, html) => `<div class="alert alert-${kind} small py-2 px-3 mb-2">${html}</div>`;
     const optionText = (select, value) => [...select.options].find(o => o.value === value)?.textContent ?? value;
@@ -40,9 +51,11 @@ export function initFwCollectionForm() {
         const p = ref.premises[E.premis.value];
         contractorBox.value = p ? p.contractor_name : '';
         E.berat.setCustomValidity('');
+        E.berat.classList.remove('is-warning');
         E.catatan.required = false;
+        setWeightNote('', '');
         if (!p) {
-            panel.innerHTML = '<p class="small text-muted mb-0">Pilih premis untuk melihat median kutipannya.</p>';
+            panel.innerHTML = '<p class="small text-muted mb-0">Pilih premis untuk melihat berat yang biasa dikutip.</p>';
             return;
         }
 
@@ -51,14 +64,16 @@ export function initFwCollectionForm() {
         const band = p.band;
         let html = '<dl class="row small mb-3">' +
             `<dt class="col-6 fw-normal text-muted">Premis</dt><dd class="col-6 mb-1">${esc(p.name)}</dd>` +
-            `<dt class="col-6 fw-normal text-muted">Median disahkan</dt><dd class="col-6 mb-1">${band ? fmt(band.median) + ' kg (' + band.count + ' kutipan)' : 'belum cukup data'}</dd>` +
+            `<dt class="col-6 fw-normal text-muted">Biasanya</dt><dd class="col-6 mb-1">${band ? fmt(band.median) + ' kg (' + band.count + ' kutipan)' : 'belum cukup data'}</dd>` +
             (hasW ? `<dt class="col-6 fw-normal text-muted">Berat dimasukkan</dt><dd class="col-6 mb-1">${fmt(w, 2)} kg</dd>` : '') +
             '</dl>';
 
         // Berat luar biasa: catatan wajib (D4)
         if (band && hasW && (w > band.high || w < band.low)) {
             E.catatan.required = true;
-            html += alertBox('warning', `<strong>Berat luar biasa.</strong> ${fmt(w, 2)} kg berbanding median ${fmt(band.median)} kg. Semak salah taip; jika betul, nyatakan sebab dalam Catatan.`);
+            E.berat.classList.add('is-warning'); // ikon amaran kuning, bukan tanda sah hijau
+            html += alertBox('warning', `<strong>Berat luar biasa.</strong> ${fmt(w, 2)} kg, sedangkan premis ini biasanya sekitar ${fmt(band.median)} kg. Semak salah taip; jika betul, nyatakan sebab dalam Catatan.`);
+            setWeightNote('warning-emphasis', `Luar biasa: premis ini biasanya sekitar ${fmt(band.median)} kg. Semak salah taip; jika betul, tulis sebab dalam Catatan.`);
         } else if (band && hasW) {
             html += alertBox('success', 'Berat munasabah untuk premis ini.');
         }
@@ -68,6 +83,7 @@ export function initFwCollectionForm() {
         if (v && hasW && w > v.capacity_kg) {
             E.berat.setCustomValidity('Melebihi kapasiti kenderaan');
             html += alertBox('danger', `<strong>Melebihi kapasiti kenderaan.</strong> ${esc(E.kenderaan.value)} (${esc(v.type)}) membawa sehingga ${fmt(v.capacity_kg, 0)} kg.`);
+            setWeightNote('danger', `Melebihi kapasiti ${esc(E.kenderaan.value)} (${fmt(v.capacity_kg, 0)} kg).`);
         }
 
         // Rekod berganda: amaran sahaja
@@ -76,9 +92,20 @@ export function initFwCollectionForm() {
             html += alertBox('warning', `<strong>Mungkin rekod berganda.</strong> ${esc(dup[0])} (${fmt(dup[1], 2)} kg) sudah direkod untuk premis ini pada tarikh yang sama.`);
         }
 
+        // Pusat sudah merekod penerimaan: kutipan ini mengubah bezanya
+        const trm = ref.receipts[`${E.tarikh_kutipan.value}|${E.pusat_kompos.value}|${p.contractor}`];
+        if (trm) {
+            const total = trm.collected + (hasW ? w : 0);
+            const pct = total > 0 ? (trm.received - total) / total * 100 : 0;
+            const limit = limitOn(ref.diffPct, E.tarikh_kutipan.value);
+            const over = hasW && Math.abs(pct) > limit;
+            html += alertBox(over ? 'warning' : 'info', `<strong>Penerimaan sudah direkod.</strong> ${esc(trm.no)} (${fmt(trm.received, 2)} kg)${trm.verified ? ', sudah disahkan' : ''}.` +
+                (hasW ? ` Dengan kutipan ini, bezanya menjadi ${signed(pct)}%${over ? `, melebihi had ${limit}%. Semak tarikh, premis dan pusat` : ''}.` : ' Kutipan ini akan mengubah bezanya.'));
+        }
+
         // Rekod lewat (D22)
         if (E.tarikh_kutipan.value) {
-            const late = daysBetween(E.tarikh_kutipan.value, ref.today) - ref.deadlineDays;
+            const late = daysBetween(E.tarikh_kutipan.value, ref.today) - limitOn(ref.deadlineDays, E.tarikh_kutipan.value);
             if (late > 0) html += alertBox('info', `Rekod ini akan ditanda <strong>lewat</strong> (${late} hari selepas tarikh akhir).`);
         }
 
@@ -105,6 +132,8 @@ export function initFwCollectionForm() {
         filterVehicles(null, false);
         update();
     }));
+
+    initPremiseSearch(E.premis);
 
     // Mula: kekalkan nilai yang ditaip sebelum ini (selepas simpan ditolak)
     filterVehicles(ref.premises[E.premis.value], false);

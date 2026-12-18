@@ -9,6 +9,7 @@ declare(strict_types=1);
  *   Level 2, Ketua Unit   (role APPROVER): verifies a supported record (final), or returns it.
  *
  * The person who recorded or corrected a record can never review it. A returned record needs a note.
+ * Supporting or verifying a record with a red automatic check also needs one: the reason it is accepted.
  *
  * Editing (D3): until "Disahkan", a record can be corrected and is then reviewed again from
  * level 1. After "Disahkan" only the administrator may change it; it stays "Disahkan".
@@ -165,6 +166,17 @@ if (!function_exists('fwEditBlock')) {
     }
 }
 
+if (!function_exists('fwQueueNext')) {
+    /** The record to open after $id: the next one in the queue, or the first one again at the end. */
+    function fwQueueNext(array $queue, string $id): ?string
+    {
+        $pos  = array_search($id, $queue, true);
+        $rest = $pos === false ? $queue : array_merge(array_slice($queue, $pos + 1), array_slice($queue, 0, $pos));
+
+        return $rest[0] ?? null;
+    }
+}
+
 if (!function_exists('fwCanEdit')) {
     /** May the logged-in user edit this record now? Decides whether "Sunting" is shown. */
     function fwCanEdit(array $row): bool
@@ -177,9 +189,10 @@ if (!function_exists('fwReviewCheck')) {
     /**
      * Check a review action before it is saved.
      *
+     * @param bool $flagged the record has a red automatic check (FwReviewModel::flags())
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwReviewCheck(array $reviewer, array $row, string $action, string $note): ?string
+    function fwReviewCheck(array $reviewer, array $row, string $action, string $note, bool $flagged = false): ?string
     {
         $block = fwReviewBlock($reviewer, $row);
         if ($block !== null) {
@@ -191,8 +204,40 @@ if (!function_exists('fwReviewCheck')) {
         if ($action === 'RETURN' && $note === '') {
             return 'Sila nyatakan apa yang perlu dibetulkan.';
         }
+        if ($action !== 'RETURN' && $flagged && $note === '') {
+            return 'Rekod ini ada perkara yang tidak sepadan. Nyatakan sebab ia diterima, atau minta pembetulan.';
+        }
         if (mb_strlen($note) > FW_REVIEW_NOTE_MAX) {
             return 'Catatan tidak boleh melebihi ' . FW_REVIEW_NOTE_MAX . ' aksara.';
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('fwAckBlock')) {
+    /**
+     * Why this user cannot acknowledge this receipt now (the contractor's acknowledgement, URS C3.11).
+     *
+     * The contractor confirms the weight the centre received from his / her lorry. It does not
+     * change the review: a receipt is reviewed whether or not it is acknowledged.
+     *
+     * Accounts are not linked to a contractor company yet (future table user_assignment), so for
+     * now only SUPERADMIN can try it. Later: any user of the receipt's contractor company.
+     *
+     * @param  string $role role code (ref_role_code)
+     * @return string|null the reason to show, or null when he / she can
+     */
+    function fwAckBlock(string $role, array $row): ?string
+    {
+        if (($row['type'] ?? '') !== 'RECEIPT') {
+            return 'Hanya rekod penerimaan perlu diakui oleh kontraktor.';
+        }
+        if (!empty($row['acknowledged'])) {
+            return 'Kontraktor sudah memberi pengakuan.';
+        }
+        if ($role !== 'SUPERADMIN') {
+            return 'Menunggu pengakuan daripada ' . ($row['contractor_name'] ?? 'kontraktor') . '.';
         }
 
         return null;

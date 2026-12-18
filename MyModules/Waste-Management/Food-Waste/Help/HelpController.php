@@ -5,7 +5,7 @@ declare(strict_types=1);
  * HelpController: the logic of the "Bantuan" page (Help.php).
  *
  * Shows who to contact, the work steps of the module with links to each page, common questions,
- * and a feedback form. Every logged-in user can open it.
+ * and a feedback form. Open to everyone who sees the Sisa Makanan menu.
  *
  * Feedback: 10 to 1000 characters, with an optional subject from a fixed list. It gets a
  * reference number (MB-YYYY-#####) that the user can quote. The user's own feedback of this
@@ -19,6 +19,7 @@ declare(strict_types=1);
  * created_at, status) and let the module PIC read and answer it.
  */
 
+require_once dirname(__DIR__) . '/Access.php';
 require_once dirname(__DIR__) . '/Review/ReviewSampleData.php';
 require_once dirname(__DIR__) . '/Premise/PremiseSampleData.php';
 
@@ -36,7 +37,7 @@ if (!function_exists('fwFeedbackSave')) {
     {
         $self    = routeUrl('waste-food-help') . '#maklum-balas';
         $subject = is_string($_POST['perkara'] ?? null) ? $_POST['perkara'] : '';
-        $message = is_string($_POST['mesej'] ?? null) ? trim($_POST['mesej']) : '';
+        $message = is_string($_POST['mesej'] ?? null) ? str_replace("\r\n", "\n", trim($_POST['mesej'])) : '';   // a line break is one character, as the browser counts it
 
         $error = match (true) {
             !array_key_exists($subject, FW_FEEDBACK_SUBJECTS)                                       => 'Sila pilih jenis maklum balas.',
@@ -65,7 +66,7 @@ if (!function_exists('handleFwHelp')) {
      */
     function handleFwHelp(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             fwFeedbackSave();

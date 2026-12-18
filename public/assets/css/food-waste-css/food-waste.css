@@ -1,0 +1,482 @@
+/* ==========================================================================
+   MODUL SISA MAKANAN - gaya khas modul
+   Dimuatkan SELEPAS dashboard-css/main.css, hanya pada halaman modul ini, supaya
+   gaya kongsi portal tidak berubah.
+
+   fw-table  jadual lebih padat pada komputer (1280px ke atas), supaya lajur Status dan Tindakan
+             tidak terselindung di sebelah kanan pada komputer riba
+   fw-list   senarai rekod; bersama .table-stack (data-table.css) setiap baris menjadi
+             kad pada telefon dan tablet (dua kad sebaris pada tablet)
+   fw-entry  tambahan bagi fw-list yang mengandungi kotak input
+   fw-title  sel yang menjadi tajuk kad
+   fw-full   sel borang yang memenuhi lebar kad
+   fw-no     sel yang tidak diperlukan pada kad (nombor baris)
+   ========================================================================== */
+
+/* Borang: jarak antara teks pengenalan dengan tajuk bahagian pertama ----------- */
+.form-isisa > h4:first-child {
+    margin-top: 1.5rem;
+}
+
+/* Teks bantuan di luar borang (contoh: di bawah butang Sunting Rekod) sama saiz dengan dalam borang */
+.content-area .form-text {
+    font-size: 0.75rem;
+}
+
+/* Kotak tarikh dalam bar tapis: teks di kiri, sama seperti kotak lain */
+input[type="date"].toolbar-ctl {
+    display: block;
+}
+
+/* Jadual dengan baris Jumlah: satu garis penuh di atas Jumlah, tiada garis di bawahnya */
+.table-isisa tbody:has(+ tfoot) > tr:last-child > * {
+    border-bottom: 1px solid var(--isisa-border);
+}
+
+.table-isisa tfoot > tr > * {
+    padding: 0.9rem 1rem;
+    border-bottom: 0;
+}
+
+/* Label medan sentiasa satu baris penuh, supaya label <div> (kumpulan pilihan) dan <label> sama tinggi */
+.form-isisa .form-label {
+    display: block;
+}
+
+/* Telefon: senarai pilihan berlabel dalam bar alat selebar kotak tarikh */
+@media (max-width: 575.98px) {
+    .toolbar-date-group .form-select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* Label panjang (Kemasukan Harian): di atas kotak, supaya kotak selebar kad */
+    .toolbar-date-group:has(> label.fw-label-wide) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+    }
+}
+
+/* Senarai pilihan berlabel yang mesti memaparkan nama penuh (contoh: Kontraktor Kutipan A) */
+@media (min-width: 576px) {
+    .toolbar-date-group .fw-select-wide {
+        min-width: 200px;
+    }
+}
+
+/* Kotak carian premis (Select2, modules/fw-premise-search.js) ------------------ */
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--isisa-border);
+    border-radius: 8px;
+}
+
+/* Fokus sama seperti kotak borang lain (forms.css .form-isisa), bukan garis oren pelayar */
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--isisa-primary);
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(56, 102, 65, 0.18);
+}
+
+/* Teks pilihan sama saiz dengan kotak borang lain (14px) */
+.form-isisa .select2-container--default .select2-selection--single {
+    font-size: 0.875rem;
+}
+
+.was-validated select:invalid + .select2-container .select2-selection--single {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.was-validated select:valid + .select2-container .select2-selection--single {
+    border-color: var(--bs-form-valid-border-color);
+}
+
+/* 16px: elak iPhone membesarkan halaman apabila kotak carian ditekan */
+@media (max-width: 767.98px) {
+    .select2-search--dropdown .select2-search__field {
+        font-size: 1rem;
+    }
+}
+
+/* Skrin lebar: ruang sel lebih kecil dan tajuk lajur boleh membalut ---------- */
+@media (min-width: 1280px) {
+    .table-isisa.fw-table thead th {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        white-space: normal;
+        vertical-align: bottom;
+    }
+
+    .table-isisa.fw-table tbody > tr > *,
+    .table-isisa.fw-table tfoot > tr > * {
+        padding: 0.9rem 0.5rem;
+    }
+
+    /* Elak satu huruf jatuh sendirian ke baris bawah (contoh: "Pusat Kompos Zon / F") */
+    .table-isisa.fw-table tbody > tr > * {
+        text-wrap: balance;
+    }
+
+    /* Tajuk baris yang panjang (contoh: Perkara) memenuhi lebar lajurnya */
+    .table-isisa.fw-table tbody > tr > .fw-title {
+        text-wrap: pretty;
+    }
+
+    /* Butang Lihat sahaja (rekod yang tidak boleh disunting) sejajar dengan butang Lihat baris lain */
+    .fw-list:has(.btn-action + .btn-action) td > .d-inline-flex:has(> .btn-action) {
+        min-width: calc(64px + 0.25rem);
+    }
+
+    .table-isisa.fw-table tbody > tr > th {
+        vertical-align: middle;
+        border-bottom: 1px solid var(--isisa-border);
+        color: var(--isisa-text-main);
+    }
+
+    .table-isisa.fw-table tfoot > tr > * {
+        border-bottom: 0;
+    }
+}
+
+/* Komputer riba kecil: padatkan sedikit lagi */
+@media (min-width: 1280px) and (max-width: 1365.98px) {
+    .table-isisa.fw-table thead th,
+    .table-isisa.fw-table tbody > tr > *,
+    .table-isisa.fw-table tfoot > tr > * {
+        padding-left: 0.3rem;
+        padding-right: 0.3rem;
+    }
+}
+
+/* Telefon dan tablet: setiap rekod menjadi kad ------------------------------- */
+@media (max-width: 1279.98px) {
+    .table-stack.fw-list thead {
+        display: none;
+    }
+
+    .table-stack.fw-list,
+    .table-stack.fw-list tbody,
+    .table-stack.fw-list tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack.fw-list tbody tr,
+    .table-stack.fw-list tfoot tr {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--isisa-border);
+        border-radius: var(--isisa-radius-md);
+        padding: 0.75rem 0.875rem;
+        margin-bottom: 0.75rem;
+        background-color: var(--isisa-surface);
+    }
+
+    /* Baris bermasalah (Kemasukan Harian): seluruh kad berwarna, bukan setiap sel */
+    .table-stack.fw-list tbody tr.table-danger {
+        border-color: #e9a5a5;
+        background-color: #fdf1f1;
+    }
+
+    .table-stack.fw-list tbody tr.table-danger > td {
+        box-shadow: none;
+        background-color: transparent;
+    }
+
+    .table-stack.fw-list tfoot tr {
+        background-color: var(--isisa-secondary-soft);
+    }
+
+    /* Label di kiri, semua kandungan sel di kanan (satu sel boleh ada beberapa baris) */
+    .table-isisa.table-stack.fw-list tbody td,
+    .table-isisa.table-stack.fw-list tfoot td {
+        display: grid;
+        grid-template-columns: 7rem minmax(0, 1fr);
+        gap: 0 0.5rem;
+        align-items: baseline;
+        justify-items: start;
+        width: 100%;
+        min-width: 0 !important;
+        padding: 0.3rem 0;
+        margin: 0;
+        border-bottom: 0;
+        text-align: left !important;
+        white-space: normal !important;
+    }
+
+    .table-isisa.table-stack.fw-list td::before {
+        content: attr(data-label);
+        grid-area: 1 / 1 / span 6; /* label dua baris tidak menolak isi sel ke bawah */
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: var(--isisa-text-muted);
+    }
+
+    .table-isisa.table-stack.fw-list td > * {
+        grid-column: 2;
+        max-width: 100%;
+    }
+
+    .table-isisa.table-stack.fw-list tbody .text-nowrap,
+    .table-isisa.table-stack.fw-list tbody .badge-status {
+        white-space: normal !important;
+    }
+
+    /* Sel borang (contoh: Ambil Tindakan): butang selebar kad, tanpa label */
+    .table-isisa.table-stack.fw-list tbody td.fw-full {
+        display: block;
+        justify-items: stretch;
+        padding-top: 0.5rem;
+    }
+
+    .table-isisa.table-stack.fw-list tbody td.fw-full::before {
+        content: none;
+    }
+
+    .table-isisa.table-stack.fw-list tbody td.fw-full .toolbar-ctl {
+        display: flex;
+        width: 100%;
+    }
+
+    /* Beberapa butang dalam satu sel (Senarai Rujukan): sebelah-menyebelah, sama lebar */
+    .table-isisa.table-stack.fw-list tbody td.fw-full > .d-inline-flex {
+        display: flex !important;
+        gap: 0.5rem !important;
+    }
+
+    .table-isisa.table-stack.fw-list tbody td.fw-full > .d-inline-flex > form {
+        flex: 1 1 0;
+    }
+
+    /* Baris yang diisi (Kemasukan Harian): kotak input selebar ruang kad */
+    .table-isisa.table-stack.fw-entry tbody td {
+        align-items: center;
+        justify-items: stretch;
+    }
+
+    /* Tajuk kad: ID rekod, nama pusat atau perkara */
+    .table-isisa.table-stack.fw-list tr > .fw-title {
+        display: block;
+        order: -1;
+        padding: 0 0 0.5rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--isisa-border);
+        font-weight: 600 !important;
+        text-align: left;
+    }
+
+    .table-isisa.table-stack.fw-list tr > .fw-title .small {
+        font-weight: 400;
+    }
+
+    .table-isisa.table-stack.fw-list tr > .fw-title::before {
+        content: none;
+    }
+
+    .table-isisa.table-stack.fw-list tr > .fw-no {
+        display: none;
+    }
+
+    /* "Tiada rekod dijumpai" */
+    .table-isisa.table-stack.fw-list tbody td[colspan] {
+        display: block;
+        padding: 0.75rem 0 !important;
+        text-align: center !important;
+    }
+
+    .table-isisa.table-stack.fw-list tbody td[colspan]::before {
+        content: none;
+    }
+
+    /* Butang lebih besar untuk jari */
+    .table-stack.fw-list .btn-action {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* Jadual laporan (Report/ReportBody.php): setiap baris menjadi kad pada telefon sahaja; tablet dan
+   komputer kekal jadual seperti laporan bercetak */
+@media (max-width: 767.98px) {
+    .table-isisa.fw-report thead {
+        display: none;
+    }
+
+    .table-isisa.fw-report,
+    .table-isisa.fw-report tbody,
+    .table-isisa.fw-report tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .table-isisa.fw-report tbody tr,
+    .table-isisa.fw-report tfoot tr {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--isisa-border);
+        border-radius: var(--isisa-radius-md);
+        padding: 0.75rem 0.875rem;
+        margin-bottom: 0.75rem;
+        background-color: var(--isisa-surface);
+    }
+
+    .table-isisa.fw-report tfoot tr {
+        margin-bottom: 0;
+        background-color: var(--isisa-secondary-soft);
+    }
+
+    .table-isisa.fw-report tbody td,
+    .table-isisa.fw-report tfoot td {
+        display: grid;
+        grid-template-columns: 8rem minmax(0, 1fr);
+        gap: 0 0.5rem;
+        align-items: baseline;
+        padding: 0.3rem 0;
+        border-bottom: 0;
+        text-align: left !important;
+        white-space: normal !important;
+    }
+
+    .table-isisa.fw-report td::before {
+        content: attr(data-label);
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: var(--isisa-text-muted);
+    }
+
+    .table-isisa.fw-report tr > .fw-title {
+        display: block;
+        padding: 0 0 0.5rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--isisa-border);
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .table-isisa.fw-report tr > .fw-title::before,
+    .table-isisa.fw-report td[colspan]::before {
+        content: none;
+    }
+
+    .table-isisa.fw-report tr > .fw-no {
+        display: none;
+    }
+
+    /* "Tiada rekod." */
+    .table-isisa.fw-report td[colspan] {
+        display: block;
+        padding: 0.75rem 0;
+        text-align: center !important;
+    }
+}
+
+/* Jadual laporan pada tablet dan komputer riba kecil: lebih padat supaya jadual 8 lajur (Mengikut Pusat
+   Kompos) muat tanpa ditatal ke sisi */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+    .table-isisa.fw-report th,
+    .table-isisa.fw-report td {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .table-isisa.fw-report thead th {
+        white-space: normal;
+        vertical-align: bottom;
+    }
+
+    /* Lajur nama: lebar minimum 9rem (ReportBody.php) dikurangkan sedikit */
+    .table-isisa.fw-report thead th[style*="min-width"] {
+        min-width: 7.5rem !important;
+    }
+}
+
+/* Tablet: kad dua sebaris */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+    .table-stack.fw-list tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .table-stack.fw-list tbody tr {
+        margin-bottom: 0;
+    }
+
+    .table-stack.fw-list tbody tr:has(> td[colspan]) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Telefon sahaja -------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+    /* Bar atas: beri ruang kepada tajuk panjang (contoh: Rekod Pengkomposan) supaya butang
+       profil tidak tertolak keluar skrin */
+    .app-header h1 {
+        font-size: 0.875rem;
+    }
+
+    .app-header .header-btn.lang-trigger {
+        padding-left: 0.375rem;
+        padding-right: 0.375rem;
+    }
+}
+
+/* Telefon kecil: kurangkan jarak pada bar atas supaya tajuk terpanjang tetap muat */
+@media (max-width: 399.98px) {
+    .app-header {
+        padding: 0 0.75rem;
+    }
+
+    .app-header h1 {
+        font-size: 0.8125rem;
+    }
+
+    .app-header > div:last-child {
+        gap: 0.25rem !important;
+    }
+}
+
+/* Kotak statistik dua sebaris pada telefon: lebih padat supaya senarai cepat dicapai */
+@media (max-width: 575.98px) {
+    .stat-card {
+        padding: 0.875rem;
+    }
+
+    .stat-card > .mb-3 {
+        margin-bottom: 0.5rem !important;
+    }
+
+    .stat-card .stat-icon-circle {
+        width: 34px;
+        height: 34px;
+        font-size: 1rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.3rem;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.78rem;
+        line-height: 1.35;
+    }
+}
+
+/* Senarai pilihan dengan amaran (boleh disimpan): sempadan kuning dan ikon amaran, bukan tanda sah hijau */
+.form-select.is-warning,
+.was-validated .form-select.is-warning:valid:not([multiple]):not([size]),
+.form-isisa .form-select.is-warning:hover:not(:disabled) {
+    --bs-form-select-bg-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='%23d18a12' d='M8.98 1.56a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3e%3c/svg%3e");
+    border-color: #d18a12;
+    padding-right: 4.125rem;
+    background-position: right 0.75rem center, center right 2.25rem;
+    background-size: 16px 12px, calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+
+.form-select.is-warning:focus,
+.was-validated .form-select.is-warning:valid:not([multiple]):not([size]):focus {
+    border-color: #d18a12;
+    box-shadow: 0 0 0 0.25rem rgba(209, 138, 18, 0.25);
+}

@@ -12,6 +12,7 @@ declare(strict_types=1);
  * Export/ExportController.php.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once dirname(__DIR__) . '/ReportTables.php';
 
 if (!function_exists('fwFlowChart')) {
@@ -45,13 +46,14 @@ if (!function_exists('handleFwFlowReport')) {
      */
     function handleFwFlowReport(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $today  = date('Y-m-d');
         $range  = fwReportPickRange($_GET, $today);
         $report = $range['error'] === '' ? fwFlowReport($range['from'], $range['to'], $range['centre']) : null;
         $total  = $report['figures']['total'] ?? [];
         $counts = $report['figures']['counts'] ?? [];
+        $list   = static fn (string $route, string $status): string => fwReportRecordsUrl($route, $status, $range['from'], $range['to'], $range['centre']);
 
         return [
             'report'        => $report,
@@ -62,14 +64,20 @@ if (!function_exists('handleFwFlowReport')) {
             'today'         => $today,
             'centreOptions' => FwReportModel::centreOptions(),
             'presets'       => fwReportPresets($today),
+            // [icon, figure, label, address of the records behind it]
             'cards'         => $report === null ? [] : [
-                ['bi-trash3', number_format($total['collected'], 2), 'Sisa Makanan Dikutip (kg)'],
-                ['bi-box-arrow-in-down', number_format($total['received'], 2), 'Diterima di Pusat (kg)'],
-                ['bi-flower1', number_format($total['output'], 2), 'Kompos Siap (kg)'],
-                ['bi-box-arrow-up', number_format($total['out'], 2), 'Kompos Keluar (kg)'],
+                ['bi-trash3', number_format($total['collected'], 2), 'Sisa Makanan Dikutip (kg)', $list('waste-food-collection', 'VERIFIED')],
+                ['bi-box-arrow-in-down', number_format($total['received'], 2), 'Diterima di Pusat (kg)', $list('waste-food-receipt', 'VERIFIED')],
+                ['bi-flower1', number_format($total['output'], 2), 'Kompos Siap (kg)', ''],
+                ['bi-box-arrow-up', number_format($total['out'], 2), 'Kompos Keluar (kg)', ''],
             ],
             'chart'         => $report === null ? null : fwFlowChart($report['figures']['series']),
             'waiting'       => $report === null ? 0 : $counts['waiting_collections'] + $counts['waiting_receipts'],
+            'waitingLinks'  => $report === null ? [] : [
+                [$counts['waiting_collections'], 'kutipan belum disahkan', $list('waste-food-collection', 'NOT_VERIFIED')],
+                [$counts['waiting_receipts'], 'penerimaan belum disahkan', $list('waste-food-receipt', 'NOT_VERIFIED')],
+            ],
+            'changes'       => $report === null ? [] : fwReportChanges($range['from'], $range['to'], $range['centre'], false),
             'canExcel'      => hasRole(...FW_REPORT_EXCEL_ROLES),
             'exportQuery'   => ['report' => 'flow', 'from' => $range['from'], 'to' => $range['to']] + ($range['centre'] === '' ? [] : ['centre' => $range['centre']]),
             'flash'         => pullFlash(),

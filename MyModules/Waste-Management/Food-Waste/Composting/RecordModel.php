@@ -39,10 +39,53 @@ final class FwCompostingRecordModel
         return $out;
     }
 
+    /**
+     * The weights to store when a receipt was corrected after its waste went into the machine, or
+     * null when nothing differs.
+     *
+     * @return array{receipt_kg:array<string,float>,input_kg:float}|null
+     */
+    public static function corrected(array $row): ?array
+    {
+        $kg = FwCompostingSampleData::correctedKg($row, array_column(FwReceiptSampleData::rows(), null, 'reference_no'));
+
+        return $kg === null ? null : ['receipt_kg' => $kg, 'input_kg' => round(array_sum($kg), 2)];
+    }
+
+    /**
+     * Records whose compost out this user can fill in now, longest in the machine first.
+     * Waste put in today is not ready yet, so it is left out.
+     *
+     * @return string[] reference numbers
+     */
+    public static function outputQueue(): array
+    {
+        $rows = array_filter(FwCompostingSampleData::rows(), static fn (array $r): bool =>
+            (FwCompostingSampleData::daysInMachine($r) ?? 0) > 0 && fwCanEdit($r));
+        usort($rows, static fn (array $a, array $b): int => [$a['start_date'], $a['reference_no']] <=> [$b['start_date'], $b['reference_no']]);
+
+        return array_map('strval', array_column($rows, 'reference_no'));
+    }
+
     /** Compost left at this record's centre, all records together. */
     public static function balance(array $row): float
     {
         return FwStockSampleData::balances()[$row['centre']]['balance'];
+    }
+
+    /**
+     * The lowest stock this record's centre ever had (0 or less), with these values for the record.
+     *
+     * @param array<string,mixed> $values output_kg and end_date
+     */
+    public static function lowestStock(array $row, array $values = []): float
+    {
+        $rows = array_map(
+            static fn (array $c): array => $c['reference_no'] === $row['reference_no'] ? array_replace($c, $values) : $c,
+            FwCompostingSampleData::rows()
+        );
+
+        return FwStockSampleData::lowest(FwStockSampleData::daily($rows)[$row['centre']]);
     }
 }
 
@@ -74,17 +117,22 @@ if (!function_exists('fwCompostingDetails')) {
 if (!function_exists('fwCompostingStockCheck')) {
     /**
      * Compost out is in the centre's stock. It cannot be lowered below what has already been sold
-     * or given away.
+     * or given away, and it cannot come out after it was sold or given away.
      *
      * @param  float|null $output the new compost out (null = back in the machine)
+     * @param  string     $end    the new date it came out
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwCompostingStockCheck(array $row, ?float $output): ?string
+    function fwCompostingStockCheck(array $row, ?float $output, string $end): ?string
     {
         $less  = (float) ($row['output_kg'] ?? 0) - (float) ($output ?? 0);
         $after = round(FwCompostingRecordModel::balance($row) - $less, 2);
         if ($less <= 0 || $after >= 0) {
-            return null;
+            $lowest = FwCompostingRecordModel::lowestStock($row, ['output_kg' => $output, 'end_date' => $end]);
+
+            return $lowest >= 0 || $lowest >= FwCompostingRecordModel::lowestStock($row) ? null
+                : sprintf('Tidak boleh disimpan: dengan tarikh siap dan berat ini, stok %s pernah kurang %s kg daripada yang sudah dijual atau diagihkan. Semak tarikh siap, atau betulkan rekod stok dahulu.',
+                    FwPremiseSampleData::CENTRES[$row['centre']], number_format(-$lowest, 2));
         }
 
         return sprintf('Kompos keluar tidak boleh dikurangkan sebanyak itu: stok %s akan kurang %s kg daripada yang sudah dijual atau diagihkan. Betulkan rekod stok dahulu.',

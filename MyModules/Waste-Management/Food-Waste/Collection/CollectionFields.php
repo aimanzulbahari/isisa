@@ -6,6 +6,7 @@
  * Needs: $view (premises, vehicles, centres, methods, today, refNo, refHelp),
  *        $val  (function: the value to show for a field) and
  *        $oldPremise (the chosen premise, or null).
+ *        Optional: $view['again'] (after "Hantar dan Rekod Lagi": start at the premise).
  */
 ?>
 <!-- Bahagian 1: Premis dan Berat -->
@@ -18,7 +19,7 @@
     </div>
     <div class="col-12 col-md-8">
         <label for="collectionPremise" class="form-label">Premis</label>
-        <select class="form-select" id="collectionPremise" name="premis" required>
+        <select class="form-select" id="collectionPremise" name="premis" required <?= !empty($view['again']) ? 'autofocus' : '' ?>>
             <option value="">Pilih premis</option>
             <?php foreach ($view['premises'] as $ref => $p): ?>
                 <option value="<?= e($ref) ?>" <?= $val('premis') === $ref ? 'selected' : '' ?>><?= e($p['name']) ?> · <?= e($p['section']) ?></option>
@@ -30,11 +31,13 @@
     <div class="col-12 col-md-4">
         <label for="collectionWeight" class="form-label">Berat Sisa Makanan</label>
         <div class="input-group has-validation">
-            <input type="number" class="form-control" id="collectionWeight" name="berat" value="<?= e($val('berat')) ?>" min="0.01" max="<?= FW_COLLECTION_MAX_KG ?>" step="0.01" inputmode="decimal" placeholder="0.00" required aria-describedby="collectionWeightHelp">
+            <input type="number" class="form-control" id="collectionWeight" name="berat" value="<?= e($val('berat')) ?>" min="0.01" max="<?= FW_COLLECTION_MAX_KG ?>" step="0.01" inputmode="decimal" placeholder="0.00" required aria-describedby="collectionWeightHelp collectionWeightNote">
             <span class="input-group-text">kg</span>
             <div class="invalid-feedback">Sila masukkan berat antara 0.01 dan <?= number_format(FW_COLLECTION_MAX_KG) ?> kg.</div>
         </div>
         <div id="collectionWeightHelp" class="form-text">Berat bersih, tanpa tong.</div>
+        <!-- Skrin kecil: panel Semakan Berat berada di bawah butang Hantar, jadi sebab amaran berat dipaparkan di sini juga (diisi oleh fw-collection-form.js) -->
+        <div id="collectionWeightNote" class="small mt-1 d-lg-none" aria-live="polite"></div>
     </div>
     <div class="col-12 col-md-8">
         <div class="form-label" id="collectionMethodLabel">Cara Berat Diperoleh</div>
@@ -57,6 +60,7 @@
         <label for="collectionDate" class="form-label">Tarikh Kutipan</label>
         <input type="date" class="form-control" id="collectionDate" name="tarikh_kutipan" value="<?= e($val('tarikh_kutipan', $view['today'])) ?>" max="<?= e($view['today']) ?>" required>
         <div class="invalid-feedback">Sila pilih tarikh kutipan (bukan tarikh akan datang).</div>
+        <?php $oldDate = ['id' => 'collectionDate', 'date' => $val('tarikh_kutipan', $view['today']), 'confirmed' => $val('tarikh_lama'), 'today' => $view['today'], 'was' => $view['dateWas'] ?? '']; require dirname(__DIR__) . '/Record/OldDateField.php'; ?>
     </div>
     <div class="col-12 col-md-4">
         <label for="collectionContractor" class="form-label">Kontraktor</label>
@@ -82,8 +86,8 @@
                 <option value="<?= e($code) ?>" <?= $val('pusat_kompos') === $code ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
-        <div id="collectionCentreHelp" class="form-text">Diisi daripada premis; boleh diubah.</div>
         <div class="invalid-feedback">Sila pilih pusat kompos.</div>
+        <div id="collectionCentreHelp" class="form-text">Diisi daripada premis; boleh diubah.</div>
     </div>
     <div class="col-12 col-md-4">
         <label for="collectionBins" class="form-label">Bilangan Tong (Pilihan)</label>
@@ -94,7 +98,7 @@
     <div class="col-12">
         <label for="collectionNote" class="form-label">Catatan</label>
         <textarea class="form-control" id="collectionNote" name="catatan" rows="3" maxlength="1000" aria-describedby="collectionNoteHelp"><?= e($val('catatan')) ?></textarea>
-        <div id="collectionNoteHelp" class="form-text">Wajib jika berat luar biasa bagi premis ini.</div>
         <div class="invalid-feedback">Berat luar biasa: nyatakan sebab, atau betulkan berat.</div>
+        <div id="collectionNoteHelp" class="form-text">Wajib jika berat luar biasa bagi premis ini.</div>
     </div>
 </div>

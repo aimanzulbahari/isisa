@@ -16,7 +16,7 @@ $view = handleFwStockList();
 
 $stats    = $view['stats'];
 $pg       = $view['page'];
-$filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['type'] !== '';
+$filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['type'] !== '' || $view['from'] !== '' || $view['to'] !== '';
 $kg       = static fn(float $n): string => number_format($n, 2);
 $signed   = static fn(float $n): string => $n == 0.0 ? '-' : ($n > 0 ? '+' : '−') . number_format(abs($n), 2);
 $total    = ['in' => 0.0, 'out' => 0.0, 'adjusted' => 0.0, 'balance' => 0.0];
@@ -39,6 +39,7 @@ foreach ($view['byCentre'] as $s) {
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -71,7 +72,7 @@ foreach ($view['byCentre'] as $s) {
                         ['bi-tree', $kg($stats['internal_kg']), 'Guna Dalaman (kg) · ' . $stats['internal_count'] . ' rekod'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -92,7 +93,7 @@ foreach ($view['byCentre'] as $s) {
                     <h3 class="h6 fw-semibold mb-1" id="stockCentreTitle">Baki Stok Mengikut Pusat</h3>
                     <p class="text-muted small mb-3">Kompos yang siap daripada Rekod Pengkomposan terus ditambah ke stok pusat. Setiap jualan, agihan atau guna dalaman mengurangkannya.</p>
                     <div class="table-responsive">
-                        <table class="table table-isisa align-middle mb-0">
+                        <table class="table table-isisa table-stack fw-table fw-list align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th scope="col">Pusat Kompos</th>
@@ -101,22 +102,23 @@ foreach ($view['byCentre'] as $s) {
                                     <th scope="col" class="text-end">Pelarasan (kg)</th>
                                     <th scope="col" class="text-end">Baki (kg)</th>
                                     <th scope="col">Pergerakan Terakhir</th>
-                                    <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                    <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody class="tabular-nums">
                                 <?php foreach ($view['byCentre'] as $s): ?>
                                     <tr>
-                                        <th scope="row" class="fw-normal"><?= e($s['centre_name']) ?></th>
-                                        <td class="text-end"><?= e($kg($s['in'])) ?></td>
-                                        <td class="text-end"><?= e($kg($s['out'])) ?></td>
-                                        <td class="text-end"><?= e($signed($s['adjusted'])) ?></td>
-                                        <td class="text-end fw-semibold">
+                                        <th scope="row" class="fw-title fw-normal"><?= e($s['centre_name']) ?></th>
+                                        <td class="text-end" data-label="Kompos Masuk (kg)"><?= e($kg($s['in'])) ?></td>
+                                        <td class="text-end" data-label="Keluar (kg)"><?= e($kg($s['out'])) ?></td>
+                                        <td class="text-end" data-label="Pelarasan (kg)"><?= e($signed($s['adjusted'])) ?></td>
+                                        <td class="text-end fw-semibold" data-label="Baki (kg)">
                                             <?= e($kg($s['balance'])) ?>
                                             <?php if ($s['balance'] <= 0): ?><div class="small fw-normal text-muted">Tiada stok</div><?php endif; ?>
+                                            <?php if ($s['promised'] > 0): ?><div class="small fw-normal <?= $s['promised'] > $s['balance'] ? 'text-warning-emphasis' : 'text-muted' ?>"><?= e($kg($s['promised'])) ?> dijanjikan</div><?php endif; ?>
                                         </td>
-                                        <td class="text-nowrap"><?= $s['last'] === '' ? '<span class="text-muted">-</span>' : e(date('d M Y', strtotime($s['last']))) ?></td>
-                                        <td class="text-center">
+                                        <td class="text-nowrap" data-label="Pergerakan Terakhir"><?= $s['last'] === '' ? '<span class="text-muted">-</span>' : e(fwDate('d M Y', $s['last'])) ?></td>
+                                        <td class="text-center" data-label="Tindakan">
                                             <a href="<?= e(routeUrl('waste-food-stock-new', ['pusat' => $s['centre']])) ?>" class="btn-action" aria-label="Rekod jualan atau agihan bagi <?= e($s['centre_name']) ?>" title="Rekod jualan / agihan"><i class="bi bi-plus-lg" aria-hidden="true"></i></a>
                                         </td>
                                     </tr>
@@ -124,12 +126,12 @@ foreach ($view['byCentre'] as $s) {
                             </tbody>
                             <tfoot class="tabular-nums">
                                 <tr class="fw-semibold">
-                                    <th scope="row">Jumlah</th>
-                                    <td class="text-end"><?= e($kg($total['in'])) ?></td>
-                                    <td class="text-end"><?= e($kg($total['out'])) ?></td>
-                                    <td class="text-end"><?= e($signed($total['adjusted'])) ?></td>
-                                    <td class="text-end"><?= e($kg($total['balance'])) ?></td>
-                                    <td colspan="2"></td>
+                                    <th scope="row" class="fw-title">Jumlah</th>
+                                    <td class="text-end" data-label="Kompos Masuk (kg)"><?= e($kg($total['in'])) ?></td>
+                                    <td class="text-end" data-label="Keluar (kg)"><?= e($kg($total['out'])) ?></td>
+                                    <td class="text-end" data-label="Pelarasan (kg)"><?= e($signed($total['adjusted'])) ?></td>
+                                    <td class="text-end" data-label="Baki (kg)"><?= e($kg($total['balance'])) ?></td>
+                                    <td colspan="2" class="fw-no"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -163,6 +165,7 @@ foreach ($view['byCentre'] as $s) {
                                             <option value="<?= e($code) ?>" <?= $code === $view['type'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                    <?php $fwDateOf = 'tarikh rekod stok'; require dirname(__DIR__, 2) . '/Record/DateInputs.php'; ?>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>
@@ -178,17 +181,17 @@ foreach ($view['byCentre'] as $s) {
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Tarikh</th>
                                             <th scope="col">Pusat Kompos</th>
                                             <th scope="col">Jenis</th>
                                             <th scope="col">Penerima / Butiran</th>
                                             <th scope="col" class="text-end">Berat (kg)</th>
                                             <th scope="col" class="text-end">Nilai (RM)</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -199,29 +202,29 @@ foreach ($view['byCentre'] as $s) {
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
                                                     <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted text-nowrap"><?= e($row['date']) ?></div>
                                                 </td>
-                                                <td><?= e($row['centre']) ?></td>
-                                                <td>
+                                                <td data-label="Pusat Kompos"><?= e($row['centre']) ?></td>
+                                                <td data-label="Jenis">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['type']) ?>
                                                     </span>
                                                 </td>
-                                                <td>
+                                                <td data-label="Penerima / Butiran">
                                                     <div><?= e($row['recipient']) ?></div>
                                                     <?php if ($row['details'] !== []): ?>
                                                         <div class="small text-muted"><?= e(implode(' · ', $row['details'])) ?></div>
                                                     <?php endif; ?>
                                                     <?php foreach ($row['flags'] as [$tone, $text]): ?>
-                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted fst-italic' : 'text-' . e($tone) ?>"><?= e($text) ?></div>
+                                                        <div class="small mt-1 <?= $tone === 'muted' ? 'text-muted fst-italic' : 'text-' . e($tone === 'warning' ? 'warning-emphasis' : $tone) ?>"><?= e($text) ?></div>
                                                     <?php endforeach; ?>
                                                 </td>
-                                                <td class="text-end text-nowrap"><?= e($row['weight']) ?></td>
-                                                <td class="text-end"><?= $row['value'] === '' ? '<span class="text-muted">-</span>' : e($row['value']) ?></td>
-                                                <td class="text-center">
+                                                <td class="text-end text-nowrap" data-label="Berat (kg)"><?= e($row['weight']) ?></td>
+                                                <td class="text-end" data-label="Nilai (RM)"><?= $row['value'] === '' ? '<span class="text-muted">-</span>' : e($row['value']) ?></td>
+                                                <td class="text-center" data-label="Tindakan">
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('waste-food-stock-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat rekod stok <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                                         <?php if ($row['can_edit']): ?>

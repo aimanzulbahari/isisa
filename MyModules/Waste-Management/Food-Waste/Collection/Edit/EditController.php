@@ -43,7 +43,7 @@ if (!function_exists('fwCollectionEditChoices')) {
 
         return [
             'premises' => $premises,
-            'vehicles' => FwCollectionNewModel::vehicleOptions(),
+            'vehicles' => FwCollectionNewModel::vehicleOptions([(string) $row['vehicle']]),   // also its own vehicle if switched off
             'centres'  => FwCollectionNewModel::centreOptions(),
             'methods'  => FwCollectionNewModel::methodOptions(),
         ];
@@ -64,15 +64,27 @@ if (!function_exists('handleFwCollectionEdit')) {
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $data  = fwCollectionRead();
-            $error = fwCollectionCheck($data, $choices, date('Y-m-d'));
-            fwEditSave($row, $data, $error, $error === null ? fwCollectionValues($data, $choices) : []);
+            $error = fwCollectionCheck($data, $choices, date('Y-m-d'), (string) $row['date']);
+            $values = $error === null ? fwCollectionValues($data, $choices) : [];
+            $both   = [$row, array_replace($row, $values)];   // it may move to another date, centre or contractor
+            $before = fwCollectionReceipts($both);
+            fwEditSave($row, $data, $error, $values, static function () use ($both, $before, $row): void {
+                fwCollectionReceiptChanges($before, $both, "Kutipan {$row['reference_no']} disunting.");
+            });
         }
 
         // ---------- Normal page view ----------
-        return $choices + fwEditView($row, fwCollectionFormData($row)) + [
+        $view = fwEditView($row, fwCollectionFormData($row));
+        foreach (fwCollectionReceipts([$row]) as $id => $receipt) {
+            $view['notices'][] = sprintf('Kutipan ini dibandingkan dengan penerimaan %s (%s kg diterima, beza kini %s). Jika berat, tarikh, pusat atau premis diubah, beza itu turut berubah.',
+                $id, number_format((float) $receipt['received_kg'], 2), fwPct((float) $receipt['diff_pct']));
+        }
+
+        return $choices + $view + [
+            'dateWas' => (string) $row['date'],   // an old date it already has needs no confirmation
             // 'today' here is the day the record was sent: the page script uses it to show "lewat"
             'refData' => FwCollectionNewModel::referenceData($choices['premises'], (string) $row['reference_no'])
-                + ['today' => (string) $row['submitted'], 'deadlineDays' => FwCollectionSampleData::deadlineDays()],
+                + ['today' => (string) $row['submitted']],
         ];
     }
 }

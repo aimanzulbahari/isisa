@@ -12,12 +12,12 @@
 const WEIGHT = /^\d{1,4}(\.\d{1,2})?$/;
 const MAX_KG = 3000;
 
-function fmt(n, digits = 1) {
+function fmt(n, digits = 2) {
     return n.toLocaleString('ms-MY', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function show(cell, kind, text) {
-    const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-info-circle' }[kind];
+    const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-exclamation-triangle' }[kind];
     const tone = { ok: 'text-success', bad: 'text-danger', note: 'text-warning-emphasis' }[kind];
     cell.replaceChildren();
     if (!kind) {
@@ -43,6 +43,7 @@ function checkRow(row, capacity) {
     const cell = row.querySelector('[data-daily-check]');
     const raw = weightBox.value.trim().replace(',', '.');
     let state = 'ok';
+    let unusual = false;
 
     if (raw === '') {
         show(cell, '', '');
@@ -55,17 +56,19 @@ function checkRow(row, capacity) {
         state = 'bad';
     } else if (row.dataset.median && (Number(raw) > Number(row.dataset.high) || Number(raw) < Number(row.dataset.low))) {
         const median = fmt(Number(row.dataset.median));
+        unusual = true;
         if (note === '') {
-            show(cell, 'bad', `Jauh daripada median ${median} kg: tulis sebab dalam Catatan.`);
+            show(cell, 'bad', `Luar biasa, biasanya sekitar ${median} kg: tulis sebab dalam Catatan.`);
             state = 'bad';
         } else {
-            show(cell, 'note', `Jauh daripada median ${median} kg; ada catatan.`);
+            show(cell, 'note', `Luar biasa, biasanya sekitar ${median} kg; ada catatan.`);
         }
     } else {
         show(cell, 'ok', 'OK');
     }
 
     weightBox.setAttribute('aria-invalid', state === 'bad' ? 'true' : 'false');
+    weightBox.classList.toggle('is-warning', unusual); // ikon amaran kuning: berat jauh daripada median premis
     row.classList.toggle('table-danger', state === 'bad');
     return state;
 }
@@ -107,7 +110,18 @@ export function initFwDailyForm() {
         (next ? next.querySelector('[data-daily-weight]') : form.querySelector('[data-daily-submit]')).focus();
     });
 
+    // Tarikh terlalu lama (Record/OldDateField.php): satu tanda untuk seluruh pusingan
+    const oldDate = form.querySelector('input[name="tarikh_lama"]:not(:disabled)');
+    const oldDateMsg = form.querySelector('[data-group-feedback="tarikh_lama"]');
+    oldDate?.addEventListener('change', () => oldDateMsg.classList.remove('d-block'));
+
     form.addEventListener('submit', (e) => {
+        if (oldDate && !oldDate.checked) {
+            e.preventDefault();
+            oldDateMsg.classList.add('d-block');
+            oldDate.focus();
+            return;
+        }
         const states = rows.map((row) => (row.querySelector('[data-daily-weight]').value.trim() === '' ? 'empty' : checkRow(row, capacity())));
         const bad = rows.filter((_, i) => states[i] === 'bad');
         if (bad.length) {

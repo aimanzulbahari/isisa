@@ -35,6 +35,7 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
     <?= cssLibrary('dashboard') ?>
     <!-- Page styles: must come AFTER the libraries so they can override them -->
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -64,12 +65,12 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                     <?php
                     $cards = [
                         ['bi-truck', number_format($stats['total']), 'Jumlah Rekod Kutipan'],
-                        ['bi-box-seam', number_format($stats['weight_kg'], 1), 'Jumlah Berat Dikutip (kg)'],
+                        ['bi-box-seam', number_format($stats['weight_kg'], 2), 'Jumlah Berat Dikutip (kg)'],
                         ['bi-hourglass-split', number_format($stats['under_review']), 'Dalam Semakan'],
-                        ['bi-exclamation-triangle', number_format($stats['needs_correction']), 'Perlu Pembetulan'],
+                        ['bi-arrow-return-left', number_format($stats['needs_correction']), 'Perlu Pembetulan'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -99,7 +100,7 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                                 <form method="get" action="<?= e(routeUrl('waste-food-collection')) ?>" class="table-toolbar" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
-                                        <input type="search" id="collectionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID atau nama premis..." aria-label="Carian kutipan">
+                                        <input type="search" id="collectionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, premis atau kontraktor..." aria-label="Carian kutipan">
                                     </div>
                                     <select id="collectionFilterStatus" name="status" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut status">
                                         <option value="">Semua Status</option>
@@ -113,8 +114,7 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                                             <option value="<?= e($code) ?>" <?= $code === $view['centre'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <input type="date" id="collectionFrom" name="from" value="<?= e($view['from']) ?>" class="form-control toolbar-ctl" aria-label="Dari tarikh" title="Dari tarikh">
-                                    <input type="date" id="collectionTo" name="to" value="<?= e($view['to']) ?>" class="form-control toolbar-ctl" aria-label="Hingga tarikh" title="Hingga tarikh">
+                                    <?php $fwDateOf = 'tarikh kutipan'; require dirname(__DIR__, 2) . '/Record/DateInputs.php'; ?>
                                     <button type="submit" class="btn btn-primary toolbar-ctl">
                                         <i class="bi bi-funnel" aria-hidden="true"></i><span>Tapis</span>
                                     </button>
@@ -133,17 +133,17 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Tarikh</th>
-                                            <th scope="col">Premis</th>
+                                            <th scope="col" style="min-width: 11rem;">Premis</th>
                                             <th scope="col">Kontraktor / Kenderaan</th>
                                             <th scope="col" class="text-end">Berat (kg)</th>
                                             <th scope="col">Pusat Kompos</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -154,35 +154,35 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['centre'] !== '
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
                                                     <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted"><?= e($row['date']) ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Premis">
                                                     <div><?= e(strLimit($row['premise'], 40)) ?></div>
                                                     <div class="small text-muted"><?= e($row['section']) ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Kontraktor / Kenderaan">
                                                     <div><?= e($row['contractor']) ?></div>
                                                     <div class="small text-muted"><?= e($row['vehicle']) ?></div>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end" data-label="Berat (kg)">
                                                     <div><?= e($row['weight']) ?></div>
                                                     <?php if ($row['estimated'] !== ''): ?>
                                                         <div class="small text-muted"><?= e($row['estimated']) ?></div>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td><?= e($row['centre']) ?></td>
-                                                <td>
+                                                <td data-label="Pusat Kompos"><?= e($row['centre']) ?></td>
+                                                <td data-label="Status">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['status']) ?>
                                                     </span>
                                                     <?php if ($row['late'] !== ''): ?>
-                                                        <div class="small text-danger mt-1"><?= e($row['late']) ?></div>
+                                                        <div class="small text-warning-emphasis mt-1"><?= e($row['late']) ?></div>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Tindakan">
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('waste-food-collection-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat kutipan <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                                         <?php if ($row['can_edit']): ?>

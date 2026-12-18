@@ -28,6 +28,7 @@ $old  = $view['old'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -62,6 +63,21 @@ $old  = $view['old'];
                                 <!-- Peringatan, bukan ralat (URS C4.6) -->
                                 <div class="alert alert-<?= e($view['yieldNote']['tone']) ?> small mt-3 mb-0" role="note"><?= e($view['yieldNote']['text']) ?></div>
                             <?php endif; ?>
+                            <?php if ($view['reweigh'] !== null): ?>
+                                <!-- Penerimaan dibetulkan selepas sisa masuk ke mesin -->
+                                <div class="alert alert-warning small mt-3 mb-0" id="berat-terkini" style="scroll-margin-top: 5rem;" role="note">
+                                    <p class="mb-0"><?= e($view['reweigh']['text']) ?></p>
+                                    <?php if ($view['reweigh']['block'] !== null): ?>
+                                        <p class="mt-2 mb-0"><?= e($view['reweigh']['block']) ?></p>
+                                    <?php elseif ($view['mayEdit']): ?>
+                                        <form method="post" action="<?= e($view['postUrl']) ?>" class="mt-2">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
+                                            <button type="submit" name="tindakan" value="REWEIGH" class="btn toolbar-ctl toolbar-ctl-outline"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Guna Berat Terkini</span></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                         </section>
 
                         <?php require dirname(__DIR__, 2) . '/Record/Related.php'; ?>
@@ -71,7 +87,25 @@ $old  = $view['old'];
                         <!-- Langkah seterusnya (URS C4.5, C4.7) dan Sunting. Disemak semula oleh pelayan -->
                         <section class="isisa-card p-3 p-md-4" id="kompos-keluar" style="scroll-margin-top: 5rem;" aria-labelledby="actionTitle">
                             <?php if ($view['inMachine']): ?>
-                                <h3 class="h6 fw-semibold mb-1" id="actionTitle">Kompos Keluar</h3>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                                    <h3 class="h6 fw-semibold mb-0" id="actionTitle">Kompos Keluar</h3>
+                                    <?php if ($view['queue'] !== null && $view['queue']['total'] > 1): $queue = $view['queue']; ?>
+                                        <!-- Giliran: mesin yang menunggu berat kompos keluar, paling lama dahulu -->
+                                        <nav class="d-flex align-items-center gap-2" aria-label="Giliran mesin menunggu berat">
+                                            <span class="small text-muted tabular-nums"><?= e($queue['now']) ?> daripada <?= e($queue['total']) ?></span>
+                                            <?php if ($queue['prev'] !== null): ?>
+                                                <a href="<?= e($queue['prev']) ?>" class="btn-action" aria-label="Mesin sebelumnya" title="Mesin sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                                            <?php endif; ?>
+                                            <?php if ($queue['next'] !== null): ?>
+                                                <a href="<?= e($queue['next']) ?>" class="btn-action" aria-label="Mesin seterusnya" title="Mesin seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                                            <?php endif; ?>
+                                        </nav>
+                                    <?php endif; ?>
+                                </div>
+                                <p class="small mb-2"><span class="fw-semibold"><?= e($view['centre']) ?></span><br><?= e($view['batch']) ?></p>
+                                <?php if ($view['daysLate'] !== null): ?>
+                                    <div class="alert alert-warning small py-2 px-3 mb-3" role="note">Sudah <?= e($view['daysLate']) ?> hari dalam mesin. Biasanya siap dalam kira-kira 24 jam.</div>
+                                <?php endif; ?>
                                 <?php if (!$view['mayEdit']): ?>
                                     <p class="small mb-0">Sisa masih dalam mesin. Berat kompos keluar diisi selepas siap.</p>
                                 <?php else: ?>
@@ -86,7 +120,7 @@ $old  = $view['old'];
                                                 <span class="input-group-text">kg</span>
                                                 <div class="invalid-feedback">Sila masukkan berat antara 0 dan <?= e(number_format($view['inputKg'], 2)) ?> kg (sisa dimasukkan).</div>
                                             </div>
-                                            <div id="outputKgHelp" class="form-text">Julat rujukan: <?= e(number_format($view['bandKg'][0], 1)) ?> hingga <?= e(number_format($view['bandKg'][1], 1)) ?> kg (<?= FwCompostingSampleData::yieldMin() ?>–<?= FwCompostingSampleData::yieldMax() ?>% daripada sisa dimasukkan).</div>
+                                            <div id="outputKgHelp" class="form-text">Julat rujukan: <?= e(number_format($view['bandKg'][0], 2)) ?> hingga <?= e(number_format($view['bandKg'][1], 2)) ?> kg (<?= FwCompostingSampleData::yieldMin($view['startDate']) ?>–<?= FwCompostingSampleData::yieldMax($view['startDate']) ?>% daripada sisa dimasukkan).</div>
                                         </div>
                                         <div class="mb-3">
                                             <label for="outputDate" class="form-label">Tarikh Siap</label>
@@ -104,7 +138,7 @@ $old  = $view['old'];
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <h3 class="h6 fw-semibold mb-2" id="actionTitle">Langkah Seterusnya</h3>
+                                <h3 class="h6 fw-semibold <?= $view['next'] !== null && $view['mayEdit'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Langkah Seterusnya</h3>
                                 <?php if ($view['next'] === null): ?>
                                     <p class="small mb-0">Semua langkah selesai. Kompos daripada rekod ini dalam edaran.</p>
                                 <?php elseif (!$view['mayEdit']): ?>

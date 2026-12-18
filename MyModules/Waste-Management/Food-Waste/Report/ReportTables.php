@@ -15,13 +15,14 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ReportModel.php';
+require_once __DIR__ . '/ReportChanges.php';
 
 const FW_REPORT_MAX_YEARS = 5;
 
 /** On the page, the PDF and the Excel file. Remove it when the reports read the database. */
 const FW_REPORT_SAMPLE_NOTE = 'Data contoh (2 hingga 14 November 2026), bukan angka sebenar JKAKS. Jangan guna laporan ini untuk urusan rasmi.';
 
-/** Excel files can be changed, so only MBSA roles may download them (URS D10). PDF: everyone. */
+/** Excel files can be changed, so only MBSA roles may download them (URS D10). PDF: everyone who may open the report (see Access.php). */
 const FW_REPORT_EXCEL_ROLES = ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'];
 
 if (!function_exists('fwReportDate')) {
@@ -153,11 +154,39 @@ if (!function_exists('fwReportPickRange')) {
     }
 }
 
+if (!function_exists('fwReportRecordsUrl')) {
+    /**
+     * The address of the Kutipan or Penerimaan list with exactly the records behind a figure.
+     *
+     * @param string $route  waste-food-collection or waste-food-receipt
+     * @param string $status VERIFIED (counted) or NOT_VERIFIED (not counted yet)
+     */
+    function fwReportRecordsUrl(string $route, string $status, string $from, string $to, string $centre = ''): string
+    {
+        return routeUrl($route, array_filter(['status' => $status, 'centre' => $centre, 'from' => $from, 'to' => $to]));
+    }
+}
+
 if (!function_exists('fwReportSum')) {
     /** Total of one key over the rows. */
     function fwReportSum(array $rows, string $key): float
     {
         return round(array_sum(array_column($rows, $key)), 2);
+    }
+}
+
+if (!function_exists('fwReportDeadline')) {
+    /** The deadline for sending a collection record in this period: "1 hari", or every limit when it changed. */
+    function fwReportDeadline(string $from, string $to): string
+    {
+        $text = FwCollectionSampleData::deadlineDays($from) . ' hari';
+        foreach (FwReferenceSampleData::periods('COLLECTION_DEADLINE_DAYS') as [$since, $days]) {
+            if ($since > $from && $since <= $to) {
+                $text .= sprintf(' (%d hari bagi kutipan mulai %s)', $days, fwReportDate($since));
+            }
+        }
+
+        return $text;
     }
 }
 
@@ -218,7 +247,8 @@ if (!function_exists('fwMonthlyReport')) {
         }
         $notes[] = 'Kumulatif dikira dari 1 Januari ' . substr($month, 0, 4) . ' hingga ' . fwReportDate(date('Y-m-t', strtotime($month . '-01'))) . ', daripada rekod dalam sistem ini sahaja.';
         $notes[] = 'Makanan tidak terjual (D) belum direkod dalam sistem ini dan tidak termasuk dalam jumlah.';
-        $notes[] = 'Baja kompos dikira pada tarikh kompos keluar dari mesin.';
+        $notes[] = 'Baja kompos dikira pada tarikh kompos keluar dari mesin.'
+            . ($c['in_machine'] > 0 ? ' ' . number_format($c['in_machine']) . ' rekod mesin yang bermula sehingga akhir ' . $name . ' belum ada berat kompos keluar, jadi komposnya belum dikira.' : '');
 
         $item = [['Bil', 'no'], ['Lokasi', 'text'], ['Perkara', 'text']];
 
@@ -304,6 +334,9 @@ if (!function_exists('fwFlowReport')) {
             $notes[] = 'Berat dikutip termasuk ' . number_format($c['estimated']) . ' rekod (' . number_format($c['estimated_kg'], 2) . ' kg) yang dianggar, bukan ditimbang.';
         }
         $notes[] = 'Kadar hasil membandingkan kompos dengan sisa daripada rekod mesin yang sama. Pelarasan stok tidak dikira sebagai kompos keluar.';
+        if ($c['in_machine'] > 0) {
+            $notes[] = number_format($c['in_machine']) . ' rekod mesin yang bermula dalam tempoh ini belum ada berat kompos keluar, jadi komposnya belum dikira.';
+        }
 
         return [
             'title'   => 'Laporan Aliran Sisa Makanan dan Kompos',
@@ -320,7 +353,7 @@ if (!function_exists('fwFlowReport')) {
                 ],
                 [
                     'title'   => 'Mengikut Kontraktor',
-                    'note'    => 'Bilangan rekod dan rekod lewat termasuk rekod yang belum disahkan. Lewat: dihantar lebih ' . FwCollectionSampleData::deadlineDays() . ' hari selepas tarikh kutipan. Beza timbangan membandingkan berat di pusat dengan berat kutipan bagi penerimaan yang sama.',
+                    'note'    => 'Bilangan rekod dan rekod lewat termasuk rekod yang belum disahkan. Lewat: dihantar lebih ' . fwReportDeadline($from, $to) . ' selepas tarikh kutipan. Beza timbangan membandingkan berat di pusat dengan berat kutipan bagi penerimaan yang sama.',
                     'columns' => [['Kontraktor', 'text'], ['Rekod Kutipan', 'int'], ['Dihantar Lewat', 'int'], ['Dikutip (kg)', 'kg'], ['Diterima (kg)', 'kg'], ['Beza Timbangan', 'diff']],
                     'rows'    => array_map(static fn (array $r): array => [$r['name'], ...$pick($r, ['records', 'late', 'collected', 'received', 'received_diff'])], $f['contractors']),
                     'total'   => count($f['contractors']) > 1 ? ['Jumlah', [

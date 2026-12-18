@@ -28,6 +28,7 @@ $old  = $view['old'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -61,8 +62,11 @@ $old  = $view['old'];
                             <?php if ($view['late']): ?>
                                 <div class="alert alert-warning small mt-3 mb-0" role="note">Tarikh diperlukan sudah lepas dan permohonan belum selesai.</div>
                             <?php endif; ?>
+                            <?php if ($view['short'] !== ''): ?>
+                                <div class="alert alert-warning small mt-3 mb-0" role="note"><?= e($view['short']) ?></div>
+                            <?php endif; ?>
                             <?php if ($view['stockUrl'] !== ''): ?>
-                                <p class="small mt-3 mb-0">Agihan percuma: <a href="<?= e($view['stockUrl']) ?>" class="fw-semibold tabular-nums"><?= e($view['stockNo']) ?></a> dalam Stok &amp; Agihan.</p>
+                                <p class="small mt-3 mb-0">Agihan percuma: <a href="<?= e($view['stockUrl']) ?>" class="fw-semibold tabular-nums text-nowrap"><?= e($view['stockNo']) ?></a> dalam Stok &amp; Agihan.</p>
                             <?php endif; ?>
                         </section>
 
@@ -72,14 +76,14 @@ $old  = $view['old'];
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Langkah seterusnya: Hantar atau Selesai. Disemak semula oleh pelayan (ViewController.php) -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold mb-2" id="actionTitle">Tindakan</h3>
+                            <h3 class="h6 fw-semibold <?= $view['status'] !== 'REQUEST_DONE' && $view['mayAct'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Tindakan</h3>
 
                             <?php if ($view['status'] === 'REQUEST_DONE'): ?>
-                                <p class="small mb-0"><i class="bi bi-check2-circle text-success" aria-hidden="true"></i> Selesai. Jika berat agihan salah, betulkan rekod agihan dalam Stok &amp; Agihan.</p>
+                                <p class="small mb-0"><i class="bi bi-check2-circle text-success" aria-hidden="true"></i> Selesai. Jika berat agihan salah, betulkan rekod agihan dalam Stok &amp; Agihan. Permohonan ini turut dikemas kini.</p>
                             <?php elseif (!$view['mayAct']): ?>
                                 <p class="small mb-0">Hanya orang yang merekod atau pentadbir boleh mengemas kini status permohonan ini.</p>
                             <?php elseif ($view['status'] === 'REQUEST_NEW'): ?>
-                                <form method="post" action="<?= e($view['postUrl']) ?>" novalidate data-fw-validate>
+                                <form method="post" action="<?= e($view['postUrl']) ?>" class="form-isisa" novalidate data-fw-validate>
                                     <?= csrfField() ?>
                                     <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
                                     <input type="hidden" name="tindakan" value="SEND">
@@ -92,12 +96,12 @@ $old  = $view['old'];
                                             <?php endforeach; ?>
                                         </select>
                                         <div class="invalid-feedback">Sila pilih pusat kompos.</div>
-                                        <div id="sendCentreHelp" class="form-text">Pusat yang akan menyediakan dan menghantar kompos.</div>
+                                        <div id="sendCentreHelp" class="form-text">Pusat yang akan menyediakan dan menghantar kompos. Berat di sebelah nama pusat ialah baki yang boleh diberi, selepas ditolak kompos yang dijanjikan kepada permohonan lain.</div>
                                     </div>
                                     <button type="submit" class="btn btn-primary toolbar-ctl w-100 justify-content-center"><i class="bi bi-truck" aria-hidden="true"></i><span>Tandakan Hantar</span></button>
                                 </form>
                             <?php else: ?>
-                                <form method="post" action="<?= e($view['postUrl']) ?>" novalidate data-fw-validate>
+                                <form method="post" action="<?= e($view['postUrl']) ?>" class="form-isisa" novalidate data-fw-validate>
                                     <?= csrfField() ?>
                                     <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
                                     <input type="hidden" name="tindakan" value="DONE">

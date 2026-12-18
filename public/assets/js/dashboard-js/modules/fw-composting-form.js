@@ -5,10 +5,13 @@
  *  - "Sisa Makanan Dimasukkan" = jumlah berat bersih penerimaan yang ditanda (tidak ditaip);
  *  - semakan semasa diisi: sekurang-kurangnya satu penerimaan, tarikh mula tidak sebelum
  *    tarikh penerimaan, kompos keluar tidak melebihi sisa dimasukkan, tarikh siap;
+ *  - amaran (bukan ralat) jika mesin masih berisi kelompok lain pada tempoh yang sama;
  *  - panel "Kadar Hasil" dengan julat rujukan (peringatan sahaja, bukan ralat).
  * Data rujukan dalam <script type="application/json" id="fwCompostingData">.
  * Pelayan tetap menyemak semula (Composting/New/NewController.php).
  */
+import { limitOn } from './fw-limits.js';
+
 export function initFwCompostingForm() {
     const form = document.getElementById('fwCompostingForm');
     const dataEl = document.getElementById('fwCompostingData');
@@ -23,9 +26,11 @@ export function initFwCompostingForm() {
     const endFeedback = document.getElementById('compostingEndFeedback');
     const inputBox = document.getElementById('compostingInput');
     const panel = document.getElementById('compostingYield');
+    const machineBusy = document.getElementById('compostingMachineBusy');
 
     const fmt = (n, d = 2) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const day = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const MONTHS = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];   // sama seperti fwDate() dalam Record/Format.php
+    const day = iso => { const [y, m, d] = iso.split('-'); return `${d} ${MONTHS[Number(m) - 1]} ${y}`; };
     const addDay = iso => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
     const alertBox = (kind, html) => `<div class="alert alert-${kind} small py-2 px-3 mt-3 mb-0">${html}</div>`;
 
@@ -53,7 +58,21 @@ export function initFwCompostingForm() {
         noReceipt.classList.toggle('d-none', shown);
     }
 
+    // Mesin masih berisi kelompok lain? Sama seperti machineClash() dalam CompostingSampleData.php
+    function checkMachine() {
+        const start = E.tarikh_mula.value;
+        const end = E.tarikh_siap.value;
+        const clashes = start ? (ref.batches[E.mesin.value] || []).filter(b => (!end || b.start < end) && (!b.end || start < b.end)) : [];
+        const other = clashes.find(b => !b.end) || clashes[0];
+        const text = !other ? ''
+            : !other.end ? `Mesin ini masih berisi ${other.no} sejak ${day(other.start)}. Boleh diteruskan, tetapi semak mesin dahulu.`
+                : `Mesin ini juga digunakan untuk ${other.no} (${day(other.start)} hingga ${day(other.end)}). Semak mesin dan tarikh.`;
+        if (machineBusy.textContent !== text) machineBusy.textContent = text;
+        E.mesin.classList.toggle('is-warning', !!other);
+    }
+
     function update() {
+        checkMachine();
         const boxes = groups.filter(g => !g.hidden).flatMap(g => [...g.querySelectorAll('input[type="checkbox"]')]);
         const ticked = boxes.filter(b => b.checked).map(b => ref.receipts[b.value]).filter(Boolean);
         const input = Math.round(ticked.reduce((a, r) => a + r.net, 0) * 100) / 100;
@@ -78,6 +97,7 @@ export function initFwCompostingForm() {
         const output = outText === '' ? null : parseFloat(outText);
         const over = output !== null && ticked.length && output > input;
         E.berat_keluar.setCustomValidity(over ? 'lebih' : '');
+        E.berat_keluar.classList.remove('is-warning');
 
         const end = E.tarikh_siap.value;
         let endMsg = '';
@@ -102,19 +122,23 @@ export function initFwCompostingForm() {
             return;
         }
         const pct = input > 0 ? output / input * 100 : 0;
-        const mark = Math.min(50, Math.max(0, pct)) / 50 * 100;
+        const yieldMin = limitOn(ref.yieldMin, start);
+        const yieldMax = limitOn(ref.yieldMax, start);
+        const top = Math.max(50, Math.ceil(yieldMax / 10) * 10); // hujung skala: julat rujukan boleh ditetapkan lebih tinggi
+        const mark = Math.min(top, Math.max(0, pct)) / top * 100;
         html += `<dt class="col-7 fw-normal text-muted">Kompos keluar</dt><dd class="col-5 mb-1">${fmt(output)} kg</dd></dl>` +
             `<div class="stat-value tabular-nums mt-2">${fmt(pct, 1)}%</div>` +
             '<div class="position-relative rounded-pill bg-body-secondary mt-2" style="height: 8px;" aria-hidden="true">' +
-            `<span class="position-absolute top-0 h-100 rounded-pill" style="left: ${ref.yieldMin / 50 * 100}%; width: ${(ref.yieldMax - ref.yieldMin) / 50 * 100}%; background: rgba(106, 153, 78, 0.45);"></span>` +
+            `<span class="position-absolute top-0 h-100 rounded-pill" style="left: ${yieldMin / top * 100}%; width: ${(yieldMax - yieldMin) / top * 100}%; background: rgba(106, 153, 78, 0.45);"></span>` +
             `<span class="position-absolute rounded" style="left: calc(${mark}% - 2px); top: -4px; width: 4px; height: 16px; background: #1f2a22;"></span></div>` +
-            '<div class="d-flex justify-content-between small text-muted mt-1" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span></div>';
+            `<div class="d-flex justify-content-between small text-muted mt-1" aria-hidden="true"><span>0%</span><span>${top / 2}%</span><span>${top}%</span></div>`;
         if (over) {
             html += alertBox('danger', `<strong>Melebihi sisa dimasukkan.</strong> Kompos keluar tidak boleh lebih daripada ${fmt(input)} kg.`);
-        } else if (pct < ref.yieldMin || pct > ref.yieldMax) {
-            html += alertBox('warning', `<strong>Di luar julat rujukan ${ref.yieldMin}–${ref.yieldMax}%.</strong> Semak berat; jika betul, nyatakan sebab dalam Catatan.`);
+        } else if (pct < yieldMin || pct > yieldMax) {
+            E.berat_keluar.classList.add('is-warning'); // ikon amaran kuning: di luar julat, boleh disimpan dengan catatan
+            html += alertBox('warning', `<strong>Di luar julat rujukan ${yieldMin}–${yieldMax}%.</strong> Semak berat; jika betul, nyatakan sebab dalam Catatan.`);
         } else {
-            html += alertBox('success', `Dalam julat rujukan ${ref.yieldMin}–${ref.yieldMax}%.`);
+            html += alertBox('success', `Dalam julat rujukan ${yieldMin}–${yieldMax}%.`);
         }
         panel.innerHTML = html;
     }

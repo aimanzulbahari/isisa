@@ -31,6 +31,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -71,13 +72,16 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="requestStockTitle">
                             <h3 class="h6 fw-semibold mb-1" id="requestStockTitle">Baki Stok Semua Pusat</h3>
-                            <p class="text-muted small mb-2">Sebagai panduan. Pusat pembekal dipilih kemudian.</p>
+                            <p class="text-muted small mb-3">Sebagai panduan. Pusat pembekal dipilih kemudian.</p>
                             <div class="stat-value tabular-nums mb-2"><?= e(number_format($view['balance'], 2)) ?> kg</div>
+                            <?php if ($view['promised'] > 0): ?>
+                                <p class="small mb-2"><?= e(number_format($view['promised'], 2)) ?> kg daripadanya sudah dijanjikan kepada permohonan lain.</p>
+                            <?php endif; ?>
                             <a class="small" href="<?= e(routeUrl('waste-food-stock')) ?>">Baki mengikut pusat</a>
                         </aside>
 
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-3" aria-labelledby="requestStepsTitle">
-                            <h3 class="h6 fw-semibold mb-2" id="requestStepsTitle">Langkah Seterusnya</h3>
+                            <h3 class="h6 fw-semibold mb-3" id="requestStepsTitle">Langkah Seterusnya</h3>
                             <ol class="small mb-0 ps-3">
                                 <li class="mb-1"><strong>Mohon:</strong> permohonan direkod.</li>
                                 <li class="mb-1"><strong>Hantar:</strong> pilih pusat yang membekalkan kompos.</li>

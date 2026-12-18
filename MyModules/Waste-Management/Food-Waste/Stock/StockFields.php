@@ -18,7 +18,12 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
 <!-- Bahagian 1: Pergerakan -->
 <h4 class="small fw-semibold text-uppercase text-muted mb-3">Pergerakan</h4>
 <div class="row g-3 mb-4">
-    <div class="col-12 col-md-6">
+    <div class="col-12 col-md-4">
+        <label for="stockRefNo" class="form-label">ID Rekod</label>
+        <input type="text" class="form-control" id="stockRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="stockRefNoHelp">
+        <div id="stockRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
+    </div>
+    <div class="col-12 col-md-8">
         <label for="stockCentre" class="form-label">Pusat Kompos</label>
         <select class="form-select" id="stockCentre" name="pusat_kompos" required>
             <option value="">Pilih pusat kompos</option>
@@ -27,11 +32,6 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
             <?php endforeach; ?>
         </select>
         <div class="invalid-feedback">Sila pilih pusat kompos.</div>
-    </div>
-    <div class="col-12 col-md-6">
-        <label for="stockRefNo" class="form-label">ID Rekod</label>
-        <input type="text" class="form-control" id="stockRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="stockRefNoHelp">
-        <div id="stockRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
     </div>
 
     <div class="col-12">
@@ -92,8 +92,8 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
                     <option value="<?= e($name) ?>"></option>
                 <?php endforeach; ?>
             </datalist>
-            <div id="stockRecipientHelp" class="form-text">Pilih daripada senarai atau taip nama baharu. Contoh: kebun komuniti, MPP, pembeli.</div>
             <div class="invalid-feedback">Sila isi nama penerima.</div>
+            <div id="stockRecipientHelp" class="form-text">Pilih daripada senarai atau taip nama baharu. Contoh: kebun komuniti, MPP, pembeli.</div>
         </div>
         <!-- Jualan sahaja -->
         <div class="col-12 col-md-6" <?= $part('SALE') ?>>
@@ -107,7 +107,8 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
         <div class="col-12 col-md-6" <?= $part('SALE') ?>>
             <label for="stockReceipt" class="form-label">No. Resit (Pilihan)</label>
             <input type="text" class="form-control" id="stockReceipt" name="no_resit" value="<?= e($val('no_resit')) ?>" maxlength="50" autocomplete="off" aria-describedby="stockReceiptHelp" <?= $off('SALE') ?>>
-            <div id="stockReceiptHelp" class="form-text">Jika ada resit jualan.</div>
+            <div id="stockReceiptHelp" class="form-text">Jika kosong, jualan ini disenaraikan dalam Maklum Balas Tindakan.</div>
+            <div id="stockReceiptSame" class="small text-warning-emphasis" aria-live="polite"></div>
         </div>
     </div>
 </div>
@@ -117,7 +118,7 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
     <div class="col-12">
         <label for="stockNote" class="form-label" id="stockNoteLabel"><?= e($note['label']) ?></label>
         <textarea class="form-control" id="stockNote" name="nota" rows="2" maxlength="255" aria-describedby="stockNoteHelp" <?= $note['required'] ? 'required' : '' ?>><?= e($val('nota')) ?></textarea>
-        <div id="stockNoteHelp" class="form-text"><?= e($note['help']) ?></div>
         <div class="invalid-feedback" id="stockNoteFeedback"><?= e($note['error']) ?></div>
+        <div id="stockNoteHelp" class="form-text"><?= e($note['help']) ?></div>
     </div>
 </div>

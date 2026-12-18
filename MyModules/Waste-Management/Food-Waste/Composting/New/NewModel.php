@@ -23,10 +23,24 @@ final class FwCompostingNewModel
         return FwPremiseSampleData::CENTRES;
     }
 
-    /** @return array<string,array<int,string>> centre code => machine codes */
-    public static function machineOptions(): array
+    /**
+     * The machines offered in the forms, by centre: the active ones, plus $keep (the machine of a
+     * record being edited).
+     *
+     * @param string[] $keep
+     * @return array<string,array<int,string>> centre code => machine codes
+     */
+    public static function machineOptions(array $keep = []): array
     {
-        return FwCompostingSampleData::MACHINES;
+        $out = [];
+        foreach (FwCompostingSampleData::machines() as $code => $m) {
+            if ($m['active'] || in_array($code, $keep, true)) {
+                $out[$m['centre']][] = (string) $code;
+            }
+        }
+        ksort($out);
+
+        return $out;
     }
 
     /**
@@ -89,10 +103,11 @@ final class FwCompostingNewModel
         }
 
         return [
-            'machines' => FwCompostingSampleData::MACHINES,
+            'machines' => self::machineOptions($editing === null ? [] : [(string) $editing['machine']]),
+            'batches'  => FwCompostingSampleData::machineBatches((string) ($editing['reference_no'] ?? '')),
             'receipts' => $receipts,
-            'yieldMin' => FwCompostingSampleData::yieldMin(),
-            'yieldMax' => FwCompostingSampleData::yieldMax(),
+            'yieldMin' => FwReferenceSampleData::periods('YIELD_MIN_PCT'),
+            'yieldMax' => FwReferenceSampleData::periods('YIELD_MAX_PCT'),
         ];
     }
 

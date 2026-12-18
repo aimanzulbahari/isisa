@@ -6,9 +6,9 @@
 ?>
 <section class="isisa-card p-3 p-md-4" aria-labelledby="relatedTitle">
     <h3 class="h6 fw-semibold mb-1" id="relatedTitle"><?= e($view['relatedTitle']) ?></h3>
-    <p class="text-muted small mb-2"><?= e($view['relatedHelp']) ?></p>
+    <p class="text-muted small mb-3"><?= e($view['relatedHelp']) ?></p>
     <?php if ($view['related'] === []): ?>
-        <p class="small mb-0">Belum ada rekod.</p>
+        <p class="small text-muted mb-0">Belum ada rekod.</p>
     <?php endif; ?>
     <ul class="list-unstyled mb-0">
         <?php foreach ($view['related'] as $r): ?>
@@ -17,7 +17,7 @@
                     <a href="<?= e($r['url']) ?>" class="fw-semibold tabular-nums"><?= e($r['id']) ?></a>
                     <div class="text-muted tabular-nums"><?= e($r['text']) ?></div>
                 </div>
-                <span class="badge-status badge-status-<?= e($r['badge']) ?>"><?= e($r['stage']) ?></span>
+                <span class="badge-status badge-status-<?= e($r['badge']) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($r['stage']) ?></span>
             </li>
         <?php endforeach; ?>
     </ul>
