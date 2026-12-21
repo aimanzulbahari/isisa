@@ -116,8 +116,8 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
                 <!-- Jumlah dicetak dalam kertas jawatankuasa -->
                 <?php if ($view['printed'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4" aria-labelledby="rcPrintedTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="rcPrintedTitle">Kertas Jawatankuasa <?= e(cwMonthName(CwSampleData::PRINTED['month'])) ?> (contoh)</h3>
-                        <p class="text-muted small mb-3">Jumlah Januari hingga <?= e(cwMonthName(CwSampleData::PRINTED['month'])) ?> yang dicetak dalam kertas, berbanding jumlah rekod dalam sistem. <?= $view['wrong'] > 0 ? e($view['wrong']) . ' jumlah tidak sepadan dan perlu disemak.' : 'Semua sepadan.' ?></p>
+                        <h3 class="h6 fw-semibold mb-1" id="rcPrintedTitle">Kertas Jawatankuasa <?= e(cwMonthName($view['paperMonth'])) ?> (contoh)</h3>
+                        <p class="text-muted small mb-3">Jumlah Januari hingga <?= e(cwMonthName($view['paperMonth'])) ?> yang dicetak dalam kertas, berbanding jumlah rekod dalam sistem. <?= $view['wrong'] > 0 ? e($view['wrong']) . ' jumlah tidak sepadan dan perlu disemak.' : 'Semua sepadan.' ?></p>
                         <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                             <?php foreach ($view['printed'] as $c): ?>
                                 <li class="d-flex gap-2">

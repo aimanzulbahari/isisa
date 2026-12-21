@@ -20,7 +20,7 @@ if (!function_exists('handleCwOverview')) {
             cwHandleTry(routeUrl('waste-construction-overview'));
         }
 
-        $all    = CwSampleData::all();
+        $all    = CwReport::all();
         $actor  = cwActor();
         $month  = cwPickMonth($_GET['bulan'] ?? null, $all);
         $r      = $all[$month];

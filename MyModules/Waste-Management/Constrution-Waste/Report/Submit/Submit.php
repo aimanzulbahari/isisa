@@ -121,7 +121,6 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
                             <div id="cwTripFileHelp" class="form-text">Excel (.xlsx, .xls) atau CSV, maksimum <?= CW_TRIP_FILE_MAX_BYTES / 1048576 ?> MB. Fail dengan helaian lain atau tajuk di atas lajur juga boleh dibaca.</div>
                             <div class="d-flex flex-wrap gap-3 small mt-2">
                                 <a href="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $r['month'], 'muat_turun' => 'templat'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Muat turun templat (CSV)</a>
-                                <a href="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $r['month'], 'muat_turun' => 'contoh'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Contoh fail (angka rekaan)</a>
                                 <?php if ($cur['pending']): ?>
                                     <button type="submit" form="cwDiscardForm" class="btn btn-link btn-sm p-0 small align-baseline">Buang fail baharu</button>
                                 <?php endif; ?>
@@ -198,7 +197,7 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <?php foreach (CwSampleData::MATERIALS as $code => [$name, $recovered]): ?>
+                                            <?php foreach (CwReport::MATERIALS as $code => [$name, $recovered]): ?>
                                                 <tr>
                                                     <th scope="row" class="fw-normal"><?= e($name) ?></th>
                                                     <td class="small text-muted"><?= $recovered ? 'Kitar semula' : 'Tapak pelupusan' ?></td>
@@ -256,7 +255,7 @@ $msg = static fn(string $key): string => isset($errors[$key]) ? '<div class="inv
 
                                 <div class="form-check mb-3">
                                     <input type="checkbox" class="form-check-input<?= $bad('akuan') ?>" id="cwDeclare" name="akuan" value="1" form="cwSendForm" <?= $raw['declare'] ? 'checked' : '' ?>>
-                                    <label for="cwDeclare" class="form-check-label small">Saya mengesahkan fail trip dan laporan PDF ini ialah laporan <?= e(CwSampleData::OPERATOR) ?> bagi <?= e($month) ?>.</label>
+                                    <label for="cwDeclare" class="form-check-label small">Saya mengesahkan fail trip dan laporan PDF ini ialah laporan <?= e(CwReport::OPERATOR) ?> bagi <?= e($month) ?>.</label>
                                     <?= $msg('akuan') ?>
                                 </div>
 

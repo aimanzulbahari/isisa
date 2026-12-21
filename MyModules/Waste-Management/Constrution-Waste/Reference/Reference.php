@@ -55,23 +55,23 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                 <?php endif; ?>
 
                 <div class="row g-3 g-lg-4">
-                    <!-- Had semakan fail trip (jadual cw_setting kelak) -->
+                    <!-- Had semakan fail trip (cw_setting) -->
                     <div class="col-12 col-lg-8">
                         <form id="had" method="post" action="<?= e($view['self']) ?>" novalidate class="isisa-card p-3 p-md-4 h-100" style="scroll-margin-top: 5rem;">
                             <?= csrfField() ?>
                             <input type="hidden" name="tindakan" value="LIMITS">
                             <h3 class="h6 fw-semibold mb-1">Had Semakan Fail Trip</h3>
-                            <p class="text-muted small mb-3">Digunakan semasa fail trip <?= e(CwSampleData::OPERATOR) ?> dibaca. Perubahan digunakan bagi fail yang dimuat naik selepas ini; bulan yang sudah dihantar tidak berubah.</p>
+                            <p class="text-muted small mb-3">Digunakan semasa fail trip <?= e(CwReport::OPERATOR) ?> dibaca. Perubahan digunakan bagi fail yang dimuat naik selepas ini; bulan yang sudah dihantar tidak berubah.</p>
                             <fieldset class="form-isisa"<?= $ro ?>>
                                 <div class="row g-3 mb-3">
-                                    <?php foreach (CwReference::LIMITS as $key => [$label, $default, $min, $max, $unit, $help]): $id = 'had' . str_replace('_', '', ucwords(strtolower($key), '_')); ?>
+                                    <?php foreach ($view['limits'] as $key => ['label' => $label, 'value' => $now, 'min' => $min, 'max' => $max, 'unit' => $unit]): [$default, $help] = CwReference::LIMIT_HELP[$key]; $id = 'had' . str_replace('_', '', ucwords(strtolower($key), '_')); ?>
                                         <div class="col-12 col-md-6">
                                             <label for="<?= e($id) ?>" class="form-label"><?= e($label) ?></label>
                                             <div class="input-group">
-                                                <input type="number" class="form-control text-end tabular-nums" id="<?= e($id) ?>" name="had[<?= e($key) ?>]" value="<?= e($old['form'] === 'had' && is_string($old['post']['had'][$key] ?? null) ? $old['post']['had'][$key] : (string) $view['limits'][$key]) ?>" min="<?= $min ?>" max="<?= $max ?>" step="1" inputmode="numeric" required aria-describedby="<?= e($id) ?>Help">
+                                                <input type="number" class="form-control text-end tabular-nums" id="<?= e($id) ?>" name="had[<?= e($key) ?>]" value="<?= e($old['form'] === 'had' && is_string($old['post']['had'][$key] ?? null) ? $old['post']['had'][$key] : (string) $now) ?>" min="<?= $min ?>" max="<?= $max ?>" step="1" inputmode="numeric" required aria-describedby="<?= e($id) ?>Help">
                                                 <span class="input-group-text"><?= e($unit) ?></span>
                                             </div>
-                                            <div id="<?= e($id) ?>Help" class="form-text"><?= e($help) ?> Asal: <?= e(number_format($default)) ?><?= $unit === '%' ? '%' : ' ' . e($unit) ?>.</div>
+                                            <div id="<?= e($id) ?>Help" class="form-text"><?= e($help) ?> Cadangan asal: <?= e(number_format($default)) ?><?= $unit === '%' ? '%' : ' ' . e($unit) ?>.</div>
                                         </div>
                                     <?php endforeach; ?>
                                     <div class="col-12">
@@ -89,13 +89,13 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                         </form>
                     </div>
 
-                    <!-- Sejarah perubahan (jadual audits kelak) -->
+                    <!-- Sejarah perubahan (audits) -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 h-100" aria-labelledby="refLogTitle">
                             <h3 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h3>
                             <p class="text-muted small mb-3">Siapa mengubah apa dan bila.</p>
                             <?php if ($view['log'] === []): ?>
-                                <p class="small text-muted mb-0">Belum ada perubahan. Senarai menggunakan nilai asal.</p>
+                                <p class="small text-muted mb-0">Belum ada perubahan.</p>
                             <?php else: ?>
                                 <ol class="list-unstyled small mb-3 d-flex flex-column gap-3">
                                     <?php foreach (array_slice($view['log'], 0, 15) as $entry): ?>
@@ -106,22 +106,15 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                         </li>
                                     <?php endforeach; ?>
                                 </ol>
-                                <?php if ($view['mayEdit']): ?>
-                                    <form method="post" action="<?= e($view['self']) ?>" class="border-top pt-3">
-                                        <?= csrfField() ?>
-                                        <input type="hidden" name="tindakan" value="RESET">
-                                        <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Buang Semua Perubahan</span></button>
-                                    </form>
-                                <?php endif; ?>
                             <?php endif; ?>
                         </aside>
                     </div>
 
-                    <!-- Panel kontraktor MBSA (ref_cw_panel_contractor kelak) -->
+                    <!-- Panel kontraktor MBSA (ref_cw_panel_contractor) -->
                     <div class="col-12">
                         <section class="isisa-card p-3 p-md-4" id="senarai-panel" style="scroll-margin-top: 5rem;" aria-labelledby="refPanelTitle">
                             <h3 class="h6 fw-semibold mb-1" id="refPanelTitle">Panel Kontraktor MBSA</h3>
-                            <p class="text-muted small mb-3">Trip dari Shah Alam yang menamakan kontraktor ini dalam lajur REMARKS dikira sebagai Panel MBSA. Tulis ejaan lain yang digunakan <?= e(CwSampleData::OPERATOR) ?>, dipisahkan dengan koma. Nama tanpa "Sdn Bhd", "Enterprise" dan seumpamanya dikenali sendiri. Kontraktor tidak dipadam: yang dikeluarkan daripada panel kekal bagi trip lama dan ditanda jika muncul lagi.</p>
+                            <p class="text-muted small mb-3">Trip dari Shah Alam yang menamakan kontraktor ini dalam lajur REMARKS dikira sebagai Panel MBSA. Tulis ejaan lain yang digunakan <?= e(CwReport::OPERATOR) ?>, dipisahkan dengan koma. Nama tanpa "Sdn Bhd", "Enterprise" dan seumpamanya dikenali sendiri. Kontraktor tidak dipadam: yang dikeluarkan daripada panel kekal bagi trip lama dan ditanda jika muncul lagi.</p>
                             <div class="table-responsive">
                                 <table class="table table-isisa align-middle mb-3">
                                     <thead>
@@ -197,7 +190,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                         </section>
                     </div>
 
-                    <!-- Kawasan (ref_cw_area kelak) -->
+                    <!-- Kawasan (ref_cw_area) -->
                     <div class="col-12">
                         <section class="isisa-card p-3 p-md-4" id="senarai-areas" style="scroll-margin-top: 5rem;" aria-labelledby="refAreaTitle">
                             <h3 class="h6 fw-semibold mb-1" id="refAreaTitle">Kawasan</h3>
@@ -214,7 +207,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <?php foreach ($view['areas'] as $code => [$name, $inside]): $formId = 'ref-areas-' . $code; $fixed = in_array($code, CwReference::FIXED_AREAS, true); ?>
+                                        <?php foreach ($view['areas'] as $code => [$name, $inside]): $formId = 'ref-areas-' . $code; $fixed = CwReference::isFixedArea($code); ?>
                                             <tr id="<?= e($formId) ?>" style="scroll-margin-top: 5rem;">
                                                 <td>
                                                     <?php if ($fixed): ?>
@@ -274,6 +267,62 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                     </div>
                                     <p class="form-text mb-0 mt-2">"Dalam Shah Alam" tidak boleh diubah selepas kawasan ditambah, kerana ia menentukan sumber setiap trip.</p>
                                 </form>
+                            <?php endif; ?>
+                        </section>
+                    </div>
+
+                    <!-- Akaun McSynergy (user_assignment CONTRACTOR -> contractor_company MCS) -->
+                    <div class="col-12">
+                        <section class="isisa-card p-3 p-md-4" id="akaun-mcs" style="scroll-margin-top: 5rem;" aria-labelledby="refAccountTitle">
+                            <h3 class="h6 fw-semibold mb-1" id="refAccountTitle">Akaun <?= e(CwReport::OPERATOR) ?></h3>
+                            <p class="text-muted small mb-3">Akaun yang dipaut boleh menghantar laporan bulanan sebagai <?= e(CwReport::OPERATOR) ?>. Senarai ini menunjukkan akaun aktif dengan jenis peranan Kontraktor; akaun baharu dicipta oleh pentadbir sistem dalam Pengurusan Pengguna.</p>
+                            <?php if ($view['accounts'] === []): ?>
+                                <p class="small text-muted mb-0">Tiada akaun dengan jenis peranan Kontraktor lagi.</p>
+                            <?php else: ?>
+                                <div class="table-responsive">
+                                    <table class="table table-isisa align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Nama</th>
+                                                <th scope="col">E-mel</th>
+                                                <th scope="col">Status</th>
+                                                <?php if ($view['mayEdit']): ?><th scope="col" class="text-end">Tindakan</th><?php endif; ?>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($view['accounts'] as $userId => $a): ?>
+                                                <tr>
+                                                    <td><?= e($a['name']) ?></td>
+                                                    <td class="text-break"><?= e($a['email']) ?></td>
+                                                    <td>
+                                                        <?php if ($a['linked']): ?>
+                                                            <span class="badge-status badge-status-success"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Dipaut</span>
+                                                        <?php elseif ($a['other'] !== null): ?>
+                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Dipaut kepada <?= e($a['other']) ?></span>
+                                                        <?php else: ?>
+                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Tidak dipaut</span>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                    <?php if ($view['mayEdit']): ?>
+                                                        <td class="text-end">
+                                                            <?php if ($a['other'] === null): ?>
+                                                                <form method="post" action="<?= e($view['self']) ?>" class="d-inline">
+                                                                    <?= csrfField() ?>
+                                                                    <input type="hidden" name="tindakan" value="ACCOUNT">
+                                                                    <input type="hidden" name="pengguna" value="<?= (int) $userId ?>">
+                                                                    <input type="hidden" name="paut" value="<?= $a['linked'] ? '0' : '1' ?>">
+                                                                    <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" aria-label="<?= $a['linked'] ? 'Buang pautan' : 'Paut' ?>: <?= e($a['name']) ?>">
+                                                                        <i class="bi <?= $a['linked'] ? 'bi-link-45deg' : 'bi-link' ?>" aria-hidden="true"></i><span class="d-none d-md-inline"><?= $a['linked'] ? 'Buang Pautan' : 'Paut' ?></span>
+                                                                    </button>
+                                                                </form>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                    <?php endif; ?>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
                             <?php endif; ?>
                         </section>
                     </div>

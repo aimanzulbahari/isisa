@@ -27,7 +27,7 @@ if (!function_exists('cwWithData')) {
     /** The list for a breakdown: 'types' or 'sources'. @return array<string,string> */
     function cwBreakdown(string $key): array
     {
-        return $key === 'types' ? CwSampleData::TYPES : CwSampleData::SOURCES;
+        return $key === 'types' ? CwReport::TYPES : CwReport::SOURCES;
     }
 
     function cwDays(string $from, string $to): int
@@ -141,9 +141,9 @@ if (!function_exists('cwWithData')) {
             };
 
             if ($r['step'] === 0 && $r['returned']) {
-                $add(1, 'dikembalikan untuk pembetulan', CwSampleData::OPERATOR);
+                $add(1, 'dikembalikan untuk pembetulan', CwReport::OPERATOR);
             } elseif (cwOverdue($r)) {
-                $add(1, 'laporan belum dihantar, tarikh akhir ' . cwDate(cwDue($r['month'])), CwSampleData::OPERATOR);
+                $add(1, 'laporan belum dihantar, tarikh akhir ' . cwDate(cwDue($r['month'])), CwReport::OPERATOR);
             }
             if (!cwHasData($r)) {
                 continue;
@@ -160,7 +160,7 @@ if (!function_exists('cwWithData')) {
                 $add(1, 'bahan keluar dari MRF berbeza ' . cwSigned($material - $types) . ' tan daripada berat diterima' . ($r['materials_example'] ? ' (angka contoh)' : ''), $who);
             }
             if (cwLate($r)) {
-                $add(2, 'laporan dihantar lewat ' . cwDays(cwDue($r['month']), $r['submitted_at']) . ' hari', CwSampleData::OPERATOR);
+                $add(2, 'laporan dihantar lewat ' . cwDays(cwDue($r['month']), $r['submitted_at']) . ' hari', CwReport::OPERATOR);
             }
             if ($r['step'] === 5 && $r['verified']) {
                 $add(2, 'sudah disahkan tetapi belum dikunci', 'PPKP Kanan');
@@ -182,7 +182,7 @@ if (!function_exists('cwWithData')) {
             $first = $noTrips[0]['month'];
             $last  = end($noTrips)['month'];
             $one   = count($noTrips) === 1;
-            $out[] = ['priority' => 3, 'who' => CwSampleData::OPERATOR,
+            $out[] = ['priority' => 3, 'who' => CwReport::OPERATOR,
                 'text' => ($one ? cwMonthName($first) : cwMonthName($first) . ' hingga ' . cwMonthName($last) . ' (' . count($noTrips) . ' bulan)') . ': tiada bilangan trip ikut jenis dan sumber',
                 'url'  => $one ? routeUrl('waste-construction-report-view', ['bulan' => $first]) : routeUrl('waste-construction-report')];
         }

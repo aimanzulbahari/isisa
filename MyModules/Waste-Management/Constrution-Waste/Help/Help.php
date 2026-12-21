@@ -28,10 +28,10 @@ $steps = [
 
 // Common questions, answered as the module works today
 $faq = [
-    ['Bila laporan perlu dihantar?', 'Dalam ' . CwSampleData::DAYS_TO_SUBMIT . ' hari selepas bulan tamat. Contohnya, laporan November perlu dihantar sebelum atau pada 7 Disember. Laporan lewat masih boleh dihantar, tetapi ditanda lewat.'],
+    ['Bila laporan perlu dihantar?', 'Dalam ' . CwReport::DAYS_TO_SUBMIT . ' hari selepas bulan tamat. Contohnya, laporan November perlu dihantar sebelum atau pada 7 Disember. Laporan lewat masih boleh dihantar, tetapi ditanda lewat.'],
     ['Semakan fail menunjukkan perkara perlu dijelaskan. Bolehkah saya menghantarnya?', 'Boleh, dengan penjelasan. Contohnya trip berulang yang memang dua muatan, atau bahan keluar yang berbeza daripada berat diterima. PPKP akan membaca penjelasan itu.'],
     ['Fail trip saya tidak diterima. Kenapa?', 'Sebabnya disenaraikan mengikut baris, contohnya tarikh di luar bulan atau berat bukan nombor. Betulkan dalam fail dan muat naik semula. Fail yang dilindungi (perlindungan data Microsoft) perlu disimpan semula sebagai salinan biasa atau CSV dahulu.'],
-    ['Lajur apa yang perlu ada dalam fail trip?', 'DATE, SISA, PLAT NO., WEIGHT (KG), DESTINATION dan REMARKS (nama syarikat panel), seperti helaian "raw data" McSynergy. Templat dan contoh fail boleh dimuat turun pada halaman Hantar Laporan.'],
+    ['Lajur apa yang perlu ada dalam fail trip?', 'DATE, SISA, PLAT NO., WEIGHT (KG), DESTINATION dan REMARKS (nama syarikat panel), seperti helaian "raw data" McSynergy. Templat kosong boleh dimuat turun pada halaman Hantar Laporan.'],
     ['Nama syarikat atau kawasan dalam fail tidak dikenali. Apa perlu dibuat?', 'Kawasan yang tidak dikenali menyebabkan baris itu ditolak. Nama syarikat yang tidak dikenali tidak menolak fail, tetapi trip itu dikira sebagai bukan panel. Jika nama itu betul, minta pentadbir menambahnya, atau ejaan lainnya, di halaman Senarai Rujukan. Fail yang dimuat naik selepas itu akan mengenalinya.'],
     ['Siapa menetapkan had semakan fail trip?', sprintf('Pentadbir, di halaman Senarai Rujukan, dengan sebab bagi setiap perubahan. Had sekarang: berat satu trip antara %s dan %s kg; berat tanpa kawasan melebihi %d%% perlu dijelaskan; lebih daripada %d trip sehari oleh satu kenderaan perlu dijelaskan.', number_format(CwReference::limit('TRIP_KG_MIN')), number_format(CwReference::limit('TRIP_KG_MAX')), CwReference::limit('UNSTATED_PCT'), CwReference::limit('VEHICLE_DAY_MAX'))],
     ['Satu trip salah. Perlu kembalikan seluruh laporan?', 'Tidak. Sebelum rekonsiliasi, PPKP atau PPKP Kanan boleh membetulkan atau membuang satu trip dalam tab Senarai Trip dengan sebab. Jumlah bulan itu dikira semula dan nilai lama disimpan dalam sejarah rekod. Kembalikan laporan hanya jika banyak trip salah.'],
@@ -74,7 +74,7 @@ $faq = [
                         <!-- Aliran kerja modul -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="helpStepsTitle">
                             <h3 class="h6 fw-semibold mb-1" id="helpStepsTitle">Cara Modul Ini Berfungsi</h3>
-                            <p class="text-muted small mb-3">Satu rekod bagi setiap bulan, dari laporan <?= e(CwSampleData::OPERATOR) ?> hingga laporan jawatankuasa.</p>
+                            <p class="text-muted small mb-3">Satu rekod bagi setiap bulan, dari laporan <?= e(CwReport::OPERATOR) ?> hingga laporan jawatankuasa.</p>
                             <ol class="list-unstyled mb-0 d-flex flex-column gap-3">
                                 <?php foreach ($steps as $i => [$title, $who, $text, $route, $page]): ?>
                                     <li class="d-flex gap-3">
@@ -111,8 +111,8 @@ $faq = [
                             <dl class="small mb-3">
                                 <dt>Pegawai bertanggungjawab modul</dt>
                                 <dd class="text-muted mb-2">Akan dimaklumkan</dd>
-                                <dt>Pegawai <?= e(CwSampleData::OPERATOR) ?></dt>
-                                <dd class="text-muted mb-2">Akan dimaklumkan · <?= e(CwSampleData::FACILITY) ?></dd>
+                                <dt>Pegawai <?= e(CwReport::OPERATOR) ?></dt>
+                                <dd class="text-muted mb-2">Akan dimaklumkan · <?= e(CwReport::facilityName()) ?></dd>
                             </dl>
                             <address class="small mb-0">
                                 <strong>Jabatan Kebersihan Awam dan Kelestarian Sisa</strong><br>

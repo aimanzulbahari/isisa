@@ -30,6 +30,9 @@ const CW_TRIP_FILE_MAX_ROWS  = 5000;
 const CW_TRIP_FILE_TYPES     = ['xlsx', 'xls', 'csv'];
 
 /** The columns of the trip file: key => names accepted in the header row (compared with CwReference::key). */
+/** The columns of the empty template, in the order of McSynergy's "raw data" sheet. */
+const CW_TRIP_TEMPLATE = ['DATE', 'SISA', 'PLAT NO.', 'WEIGHT (KG)', 'DESTINATION', 'REMARKS'];
+
 const CW_TRIP_COLUMNS = [
     'DATE'        => ['DATE', 'TARIKH'],
     'SISA'        => ['SISA', 'JENIS SISA', 'JENIS', 'WASTE', 'WASTE TYPE'],

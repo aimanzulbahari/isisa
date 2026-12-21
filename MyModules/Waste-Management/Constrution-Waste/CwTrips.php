@@ -165,7 +165,7 @@ if (!function_exists('cwTripTotals')) {
 
 if (!function_exists('cwTripFigures')) {
     /**
-     * The month's figures from its trips, in the shape of a monthly record (CwSampleData):
+     * The month's figures from its trips, in the shape of a monthly record (CwReport):
      * total trips, and [tonnes, trips] by waste type and by source. Every type and source is
      * present (0 when none), so the record's own checks always agree.
      *

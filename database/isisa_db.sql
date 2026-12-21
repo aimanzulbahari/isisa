@@ -21,6 +21,11 @@
 --   7. Starter maintenance row (needs the Superadmin user)
 --   8. program_basic_info, then program_target_group, program_partnership_agency,
 --      program_objective, program_summary_planning, program_management_info
+--  10. Shared waste tables: zone, ref_area_section, ref_facility_type, facility,
+--      contractor_company, vehicle, user_assignment (main-db/jadual_dikongsi.sql)
+--  13. Sisa Binaan: ref_cw_* and cw_setting, plus the MRF and McSynergy rows in
+--      facility and contractor_company (reference/cw_rujukan.sql),
+--      then cw_* (main-db/cw_sisa_binaan.sql)
 --
 -- All reference migration files now contain data.
 -- ==========================================================================
@@ -1743,4 +1748,1166 @@ CONSTRAINT `fk_public_holiday_updated_by` FOREIGN KEY (`updated_by`) REFERENCES 
 
 -- The end date can not be before the start date
 CONSTRAINT `chk_public_holiday_dates` CHECK (`public_holiday_end_date` >= `public_holiday_start_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================================
+-- Jadual dikongsi Pengurusan Sisa (ditambah oleh modul Sisa Makanan, 18 Dis 2026)
+-- Zon, seksyen kawasan Shah Alam, fasiliti, syarikat kontraktor, kenderaan
+-- dan pautan pengguna kepada zon/fasiliti/syarikat. Modul lain boleh guna:
+--   - facility           : pusat kompos (Sisa Makanan), MRF (Sisa Binaan), lain-lain
+--   - contractor_company : Sisa Makanan, Operasi dan Kontraktor
+--   - vehicle            : kenderaan kontraktor dengan kapasiti muatan
+--   - ref_area_section   : seksyen KAWASAN Shah Alam (bukan ref_section, iaitu
+--                          seksyen organisasi MBSA), dengan zon kutipan
+-- Jalankan selepas users. Selamat dijalankan semula (IF NOT EXISTS / INSERT IGNORE).
+-- Tiada CHECK pada lajur foreign key: MySQL 8 tidak membenarkannya bersama
+-- ON UPDATE CASCADE.
+-- =====================================================================
+SET NAMES utf8mb4;
+
+-- --------------------------------------------------------------------------
+-- 1. Status aliran semakan (dikongsi modul yang ada pengesahan dua peringkat)
+--    URS D1: Dalam Semakan, Perlu Pembetulan, Disahkan. C1.8: Dimohon.
+--    ID diberi mengikut turutan (14 ke atas); tambah juga dalam core/config/app.php.
+-- --------------------------------------------------------------------------
+INSERT IGNORE INTO `ref_status` (`ref_status_code`, `ref_status_description`)
+VALUES ('APPLIED', 'Dimohon'),
+    ('UNDER_REVIEW', 'Dalam Semakan'),
+    ('NEEDS_CORRECTION', 'Perlu Pembetulan'),
+    ('VERIFIED', 'Disahkan');
+
+-- --------------------------------------------------------------------------
+-- 2. zone: zon operasi (URS H2.4). Penyelia zon dipaut melalui user_assignment.
+--    Data permulaan: zon kutipan KSM 1 hingga KSM 8, seperti dalam laporan bulanan JKAKS
+--    November 2026. Seksyen dipaut kepada zon melalui ref_area_section.zone_id.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `zone` (
+  `zone_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `zone_code` VARCHAR(30) NOT NULL COMMENT 'Contoh: KSM1',
+  `zone_name` VARCHAR(150) NOT NULL COMMENT 'Contoh: KSM 1',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`zone_id`),
+  UNIQUE INDEX `idx_zone_code` (`zone_code`),
+  INDEX `idx_zone_status` (`ref_status_id`),
+  INDEX `idx_zone_created_by` (`created_by`),
+  INDEX `idx_zone_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_zone_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_zone_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_zone_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `zone` (`zone_code`, `zone_name`, `created_by`, `ref_status_id`)
+VALUES ('KSM1', 'KSM 1', 1, 1),
+    ('KSM2', 'KSM 2', 1, 1),
+    ('KSM3', 'KSM 3', 1, 1),
+    ('KSM4', 'KSM 4', 1, 1),
+    ('KSM5', 'KSM 5', 1, 1),
+    ('KSM6', 'KSM 6', 1, 1),
+    ('KSM7', 'KSM 7', 1, 1),
+    ('KSM8', 'KSM 8', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 3. ref_area_section: seksyen KAWASAN Shah Alam (contoh: Seksyen 7, U13).
+--    Berbeza daripada ref_section, iaitu seksyen ORGANISASI MBSA (URS H2.5).
+--    Senarai penuh daripada JKAKS / Jabatan Perancangan; tiada data permulaan.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_area_section` (
+  `ref_area_section_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_area_section_code` VARCHAR(50) NOT NULL COMMENT 'Contoh: S07, U13',
+  `ref_area_section_name` VARCHAR(150) NOT NULL COMMENT 'Contoh: Seksyen 7',
+  `zone_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Zon kutipan dalam laporan bulanan; NULL jika di luar zon (contoh Sungai Buloh)',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_area_section_id`),
+  UNIQUE INDEX `idx_ref_area_section_code` (`ref_area_section_code`),
+  INDEX `idx_ref_area_section_name` (`ref_area_section_name`),
+  INDEX `idx_ref_area_section_zone` (`zone_id`),
+  INDEX `idx_ref_area_section_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_area_section_zone`
+    FOREIGN KEY (`zone_id`)
+    REFERENCES `zone` (`zone_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_ref_area_section_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Seksyen kawasan yang digunakan modul Sisa Makanan, dengan zon kutipannya (laporan JKAKS November 2026)
+INSERT IGNORE INTO `ref_area_section` (`ref_area_section_code`, `ref_area_section_name`, `zone_id`, `created_by`, `ref_status_id`)
+VALUES ('S02', 'Seksyen 2', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S03', 'Seksyen 3', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S04', 'Seksyen 4', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S06', 'Seksyen 6', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S07', 'Seksyen 7', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S08', 'Seksyen 8', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S09', 'Seksyen 9', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S10', 'Seksyen 10', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S11', 'Seksyen 11', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('S13', 'Seksyen 13', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S15', 'Seksyen 15', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S16', 'Seksyen 16', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S17', 'Seksyen 17', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S18', 'Seksyen 18', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S19', 'Seksyen 19', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S20', 'Seksyen 20', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S22', 'Seksyen 22', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2'), 1, 1),
+    ('S23', 'Seksyen 23', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S24', 'Seksyen 24', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S25', 'Seksyen 25', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S26', 'Seksyen 26', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S27', 'Seksyen 27', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S28', 'Seksyen 28', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S30', 'Seksyen 30', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 3'), 1, 1),
+    ('S31', 'Seksyen 31', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('S32', 'Seksyen 32', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('S33', 'Seksyen 33', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('S34', 'Seksyen 34', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('S35', 'Seksyen 35', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('S36', 'Seksyen 36', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 4'), 1, 1),
+    ('U1', 'U1', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 5'), 1, 1),
+    ('U2', 'U2', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 5'), 1, 1),
+    ('U3', 'U3', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 5'), 1, 1),
+    ('U5', 'U5', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 6'), 1, 1),
+    ('U6', 'U6', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 6'), 1, 1),
+    ('U8', 'U8', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 6'), 1, 1),
+    ('U9', 'U9', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 6'), 1, 1),
+    ('U10', 'U10', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 6'), 1, 1),
+    ('U12', 'U12', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 1'), 1, 1),
+    ('U13', 'U13', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 7'), 1, 1),
+    ('U16', 'U16', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 8'), 1, 1),
+    ('U17', 'U17', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 8'), 1, 1),
+    ('U18', 'U18', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 8'), 1, 1),
+    ('U19', 'U19', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 8'), 1, 1),
+    ('U20', 'U20', (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 8'), 1, 1),
+    ('SGB', 'Sungai Buloh', NULL, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 4. ref_facility_type: jenis fasiliti
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_facility_type` (
+  `ref_facility_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_facility_type_code` VARCHAR(50) NOT NULL,
+  `ref_facility_type_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_facility_type_id`),
+  UNIQUE INDEX `idx_ref_facility_type_code` (`ref_facility_type_code`),
+  INDEX `idx_ref_facility_type_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_facility_type_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_facility_type` (`ref_facility_type_code`, `ref_facility_type_description`, `created_by`, `ref_status_id`)
+VALUES ('COMPOST_CENTRE', 'Pusat Kompos', 1, 1),
+    ('MRF', 'Pusat Pemulihan Bahan (MRF)', 1, 1),
+    ('OTHERS', 'Lain-Lain', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 5. facility: fasiliti dikongsi; bagi modul ini ialah pusat kompos (URS H2.2)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `facility` (
+  `facility_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `facility_code` VARCHAR(30) NOT NULL COMMENT 'Contoh: PK01',
+  `facility_name` VARCHAR(255) NOT NULL COMMENT 'Contoh: Pasar Seksyen 6',
+  `ref_facility_type_id` INT UNSIGNED NOT NULL,
+  `zone_id` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_area_section_id` INT UNSIGNED NULL DEFAULT NULL,
+  `facility_address` VARCHAR(255) NULL DEFAULT NULL,
+  `facility_daily_capacity_kg` DECIMAL(10,2) NULL DEFAULT NULL COMMENT 'Kapasiti sehari bagi semua mesin di fasiliti (kg)',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`facility_id`),
+  UNIQUE INDEX `idx_facility_code` (`facility_code`),
+  INDEX `idx_facility_name` (`facility_name`),
+  INDEX `idx_facility_type` (`ref_facility_type_id`),
+  INDEX `idx_facility_zone` (`zone_id`),
+  INDEX `idx_facility_area_section` (`ref_area_section_id`),
+  INDEX `idx_facility_status` (`ref_status_id`),
+  INDEX `idx_facility_created_by` (`created_by`),
+  INDEX `idx_facility_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_facility_type`
+    FOREIGN KEY (`ref_facility_type_id`)
+    REFERENCES `ref_facility_type` (`ref_facility_type_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_facility_zone`
+    FOREIGN KEY (`zone_id`)
+    REFERENCES `zone` (`zone_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_facility_area_section`
+    FOREIGN KEY (`ref_area_section_id`)
+    REFERENCES `ref_area_section` (`ref_area_section_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_facility_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_facility_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_facility_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 6. contractor_company: syarikat kontraktor (URS H2.1)
+--    Pengguna kontraktor (users, ref_role_type CONTRACTOR) dipaut melalui user_assignment.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `contractor_company` (
+  `contractor_company_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `contractor_company_code` VARCHAR(30) NOT NULL COMMENT 'Contoh: KT01',
+  `contractor_company_name` VARCHAR(255) NOT NULL,
+  `contractor_contract_no` VARCHAR(100) NULL DEFAULT NULL COMMENT 'No. kontrak dengan MBSA',
+  `zone_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Zon atau kawasan kontrak',
+  `contractor_phone` VARCHAR(20) NULL DEFAULT NULL,
+  `contractor_email` VARCHAR(150) NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`contractor_company_id`),
+  UNIQUE INDEX `idx_contractor_company_code` (`contractor_company_code`),
+  INDEX `idx_contractor_company_name` (`contractor_company_name`),
+  INDEX `idx_contractor_company_zone` (`zone_id`),
+  INDEX `idx_contractor_company_status` (`ref_status_id`),
+  INDEX `idx_contractor_company_created_by` (`created_by`),
+  INDEX `idx_contractor_company_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_contractor_company_zone`
+    FOREIGN KEY (`zone_id`)
+    REFERENCES `zone` (`zone_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_contractor_company_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_contractor_company_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_contractor_company_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 7. vehicle: kenderaan kontraktor dengan kapasiti muatan (URS H2.8, F30)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `vehicle` (
+  `vehicle_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `vehicle_registration_no` VARCHAR(20) NOT NULL COMMENT 'No. pendaftaran, contoh: BPK 4821',
+  `vehicle_type` VARCHAR(100) NULL DEFAULT NULL COMMENT 'Contoh: Lori tong, Van',
+  `vehicle_capacity_kg` DECIMAL(10,2) NULL DEFAULT NULL COMMENT 'Kapasiti muatan; berat kutipan tidak boleh melebihi (D4)',
+  `contractor_company_id` INT UNSIGNED NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`vehicle_id`),
+  UNIQUE INDEX `idx_vehicle_registration_no` (`vehicle_registration_no`),
+  INDEX `idx_vehicle_contractor` (`contractor_company_id`),
+  INDEX `idx_vehicle_status` (`ref_status_id`),
+  INDEX `idx_vehicle_created_by` (`created_by`),
+  INDEX `idx_vehicle_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_vehicle_contractor`
+    FOREIGN KEY (`contractor_company_id`)
+    REFERENCES `contractor_company` (`contractor_company_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_vehicle_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_vehicle_created_by`
+    FOREIGN KEY (`created_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_vehicle_updated_by`
+    FOREIGN KEY (`updated_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. user_assignment: pautan pengguna kepada zon, fasiliti atau syarikat (URS H2.6)
+--    ZONE_SUPERVISOR -> zone_id      (penyelia zon nampak rekod zonnya sahaja)
+--    FACILITY_STAFF  -> facility_id  (petugas terkunci kepada pusatnya)
+--    CONTRACTOR      -> contractor_company_id
+--    Hanya satu daripada tiga lajur diisi, mengikut jenis; disemak oleh aplikasi.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `user_assignment` (
+  `user_assignment_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `users_id` INT UNSIGNED NOT NULL,
+  `assignment_type` VARCHAR(30) NOT NULL COMMENT 'ZONE_SUPERVISOR, FACILITY_STAFF atau CONTRACTOR',
+  `zone_id` INT UNSIGNED NULL DEFAULT NULL,
+  `facility_id` INT UNSIGNED NULL DEFAULT NULL,
+  `contractor_company_id` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`user_assignment_id`),
+  INDEX `idx_user_assignment_user` (`users_id`, `assignment_type`),
+  INDEX `idx_user_assignment_zone` (`zone_id`),
+  INDEX `idx_user_assignment_facility` (`facility_id`),
+  INDEX `idx_user_assignment_contractor` (`contractor_company_id`),
+  INDEX `idx_user_assignment_status` (`ref_status_id`),
+
+  CONSTRAINT `chk_user_assignment_type`
+    CHECK (`assignment_type` IN ('ZONE_SUPERVISOR', 'FACILITY_STAFF', 'CONTRACTOR')),
+
+  CONSTRAINT `fk_user_assignment_user`
+    FOREIGN KEY (`users_id`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_user_assignment_zone`
+    FOREIGN KEY (`zone_id`)
+    REFERENCES `zone` (`zone_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_user_assignment_facility`
+    FOREIGN KEY (`facility_id`)
+    REFERENCES `facility` (`facility_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_user_assignment_contractor`
+    FOREIGN KEY (`contractor_company_id`)
+    REFERENCES `contractor_company` (`contractor_company_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_user_assignment_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================================
+-- Pengurusan Sisa > Sisa Binaan (MyModules/Waste-Management/Constrution-Waste)
+-- Senarai rujukan dan had bagi fail trip McSynergy, diurus pentadbir di halaman
+-- Senarai Rujukan. Semua jadual bermula dengan ref_cw_ atau cw_.
+-- Jalankan selepas main-db/jadual_dikongsi.sql. Selamat dijalankan semula.
+--
+-- Turutan:
+--   rekod dikongsi (MRF dalam facility, McSynergy dalam contractor_company),
+--   ref_cw_waste_type, ref_cw_source, ref_cw_material,
+--   ref_cw_area, ref_cw_area_spelling,
+--   ref_cw_panel_contractor, ref_cw_panel_alias,
+--   cw_setting
+--
+-- Kod (…_code) tidak berubah selepas dicipta: trip yang disimpan merujuk id, dan
+-- nama baharu dipaparkan di semua tempat. Item tidak dipadam; panel yang tamat
+-- ditanda tidak aktif supaya rekod lama kekal.
+-- Senarai panel MBSA sebenar dimasukkan di halaman Senarai Rujukan, bukan di sini
+-- (repositori ini awam). Hanya MBSA sendiri dimasukkan.
+-- =====================================================================
+SET NAMES utf8mb4;
+
+-- --------------------------------------------------------------------------
+-- 1. Rekod dikongsi yang diperlukan modul ini
+--    MRF Sisa Binaan ialah satu fasiliti jenis MRF; McSynergy ialah syarikat
+--    pengendalinya. Pengguna McSynergy dipaut melalui user_assignment (CONTRACTOR).
+-- --------------------------------------------------------------------------
+INSERT IGNORE INTO `facility` (`facility_code`, `facility_name`, `ref_facility_type_id`, `facility_address`, `created_by`, `ref_status_id`)
+SELECT 'MRF01', 'MRF Sisa Binaan, Pusat Ekonomi Kitaran Seksyen U1', `ref_facility_type_id`, 'Pusat Ekonomi Kitaran, Seksyen U1, Shah Alam', 1, 1
+FROM `ref_facility_type` WHERE `ref_facility_type_code` = 'MRF';
+
+INSERT IGNORE INTO `contractor_company` (`contractor_company_code`, `contractor_company_name`, `created_by`, `ref_status_id`)
+VALUES ('MCS', 'McSynergy', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 2. ref_cw_waste_type: jenis sisa (kertas jawatankuasa, bahagian J)
+--    Tetap: tidak diubah di Senarai Rujukan. waste_type_is_offered = 0 bermaksud
+--    jenis itu kekal bagi bulan lama tetapi tidak ditawarkan bagi bulan baharu.
+--    Ejaan dalam fail trip ("SISA P&P", "SISA KAYU") dibaca oleh kod modul.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_waste_type` (
+  `ref_cw_waste_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_waste_type_code` VARCHAR(30) NOT NULL,
+  `ref_cw_waste_type_name` VARCHAR(100) NOT NULL,
+  `waste_type_is_offered` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 ditawarkan bagi bulan baharu; 0 kekal bagi bulan lama sahaja',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_waste_type_id`),
+  UNIQUE INDEX `idx_ref_cw_waste_type_code` (`ref_cw_waste_type_code`),
+  INDEX `idx_ref_cw_waste_type_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_waste_type_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_waste_type` (`ref_cw_waste_type_code`, `ref_cw_waste_type_name`, `waste_type_is_offered`, `created_by`, `ref_status_id`)
+VALUES ('PNP', 'Sisa P&P', 1, 1, 1),
+    ('INDUSTRI', 'Sisa industri', 0, 1, 1),
+    ('KAYU', 'Sisa kayu', 1, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 3. ref_cw_source: sumber sisa (kertas jawatankuasa, bahagian K)
+--    Trip ialah PANEL jika dari Shah Alam dan REMARKS menamakan kontraktor panel MBSA.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_source` (
+  `ref_cw_source_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_source_code` VARCHAR(30) NOT NULL,
+  `ref_cw_source_name` VARCHAR(100) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_source_id`),
+  UNIQUE INDEX `idx_ref_cw_source_code` (`ref_cw_source_code`),
+  INDEX `idx_ref_cw_source_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_source_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_source` (`ref_cw_source_code`, `ref_cw_source_name`, `created_by`, `ref_status_id`)
+VALUES ('PANEL', 'Panel MBSA', 1, 1),
+    ('SA', 'Bukan panel, kawasan Shah Alam', 1, 1),
+    ('LUAR', 'Bukan panel, luar Shah Alam', 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 4. ref_cw_material: bahan yang keluar dari MRF (masih cadangan)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_material` (
+  `ref_cw_material_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_material_code` VARCHAR(30) NOT NULL,
+  `ref_cw_material_name` VARCHAR(100) NOT NULL,
+  `material_is_recovered` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 bahan dipulih; 0 dihantar untuk pelupusan',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_material_id`),
+  UNIQUE INDEX `idx_ref_cw_material_code` (`ref_cw_material_code`),
+  INDEX `idx_ref_cw_material_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_material_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_material` (`ref_cw_material_code`, `ref_cw_material_name`, `material_is_recovered`, `created_by`, `ref_status_id`)
+VALUES ('BATU', 'Batu', 1, 1, 1),
+    ('BESI', 'Besi', 1, 1, 1),
+    ('PLASTIK', 'Plastik', 1, 1, 1),
+    ('KOTAK', 'Kotak', 1, 1, 1),
+    ('KAYU', 'Kayu', 1, 1, 1),
+    ('LUPUS', 'Sisa pelupusan', 0, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 5. ref_cw_area: kawasan asal sisa (lajur DESTINATION dalam fail trip)
+--    area_is_fixed = 1: SA menentukan sumber, TD bermaksud "tidak dinyatakan";
+--    kedua-duanya tidak boleh diubah peranannya.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_area` (
+  `ref_cw_area_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_area_code` VARCHAR(30) NOT NULL,
+  `ref_cw_area_name` VARCHAR(100) NOT NULL,
+  `area_in_shah_alam` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 dalam kawasan Shah Alam',
+  `area_is_fixed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 kawasan sistem (SA, TD) yang tidak boleh diubah peranannya',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_area_id`),
+  UNIQUE INDEX `idx_ref_cw_area_code` (`ref_cw_area_code`),
+  INDEX `idx_ref_cw_area_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_area_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_area` (`ref_cw_area_code`, `ref_cw_area_name`, `area_in_shah_alam`, `area_is_fixed`, `created_by`, `ref_status_id`)
+VALUES ('SA', 'Shah Alam', 1, 1, 1, 1),
+    ('KL', 'Kuala Lumpur', 0, 0, 1, 1),
+    ('PJ', 'Petaling Jaya', 0, 0, 1, 1),
+    ('SJ', 'Subang Jaya', 0, 0, 1, 1),
+    ('TD', 'Tidak dinyatakan', 0, 1, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 6. ref_cw_area_spelling: ejaan kawasan dalam fail trip
+--    Dibandingkan tanpa mengira huruf besar dan ruang berlebihan.
+--    "DENY" ialah apa yang laporan McSynergy panggil "tidak dinyatakan".
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_area_spelling` (
+  `ref_cw_area_spelling_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_area_id` INT UNSIGNED NOT NULL,
+  `spelling_text` VARCHAR(100) NOT NULL COMMENT 'Huruf besar, satu ruang',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_area_spelling_id`),
+  UNIQUE INDEX `idx_ref_cw_area_spelling_text` (`spelling_text`),
+  INDEX `idx_ref_cw_area_spelling_area` (`ref_cw_area_id`),
+  INDEX `idx_ref_cw_area_spelling_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_area_spelling_area`
+    FOREIGN KEY (`ref_cw_area_id`)
+    REFERENCES `ref_cw_area` (`ref_cw_area_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_ref_cw_area_spelling_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_area_spelling` (`ref_cw_area_id`, `spelling_text`, `created_by`, `ref_status_id`)
+SELECT a.`ref_cw_area_id`, s.`spelling_text`, 1, 1
+FROM (
+    SELECT 'SA' AS `code`, 'SHAH ALAM' AS `spelling_text`
+    UNION ALL SELECT 'KL', 'KUALA LUMPUR'
+    UNION ALL SELECT 'PJ', 'PETALING JAYA'
+    UNION ALL SELECT 'SJ', 'SUBANG JAYA'
+    UNION ALL SELECT 'TD', 'DENY'
+    UNION ALL SELECT 'TD', 'TIDAK DINYATAKAN'
+) s
+JOIN `ref_cw_area` a ON a.`ref_cw_area_code` = s.`code`;
+
+-- --------------------------------------------------------------------------
+-- 7. ref_cw_panel_contractor: kontraktor panel MBSA
+--    panel_is_active = 0: tidak lagi dalam panel; dikekalkan untuk rekod lama.
+--    Kenderaan MBSA sendiri disenaraikan bersama panel.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_panel_contractor` (
+  `ref_cw_panel_contractor_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `panel_code` VARCHAR(30) NOT NULL,
+  `panel_name` VARCHAR(255) NOT NULL,
+  `panel_is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 dalam panel sekarang; 0 tidak lagi, kekal untuk rekod lama',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_panel_contractor_id`),
+  UNIQUE INDEX `idx_ref_cw_panel_contractor_code` (`panel_code`),
+  INDEX `idx_ref_cw_panel_contractor_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_panel_contractor_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_panel_contractor` (`panel_code`, `panel_name`, `panel_is_active`, `created_by`, `ref_status_id`)
+VALUES ('MBSA', 'Majlis Bandaraya Shah Alam', 1, 1, 1);
+
+-- --------------------------------------------------------------------------
+-- 8. ref_cw_panel_alias: ejaan lain nama panel dalam lajur REMARKS
+--    (contohnya nama pendek). Nama penuh dipadankan tanpa alias.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_cw_panel_alias` (
+  `ref_cw_panel_alias_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_cw_panel_contractor_id` INT UNSIGNED NOT NULL,
+  `alias_text` VARCHAR(100) NOT NULL COMMENT 'Huruf besar, satu ruang',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_cw_panel_alias_id`),
+  UNIQUE INDEX `idx_ref_cw_panel_alias_text` (`alias_text`),
+  INDEX `idx_ref_cw_panel_alias_panel` (`ref_cw_panel_contractor_id`),
+  INDEX `idx_ref_cw_panel_alias_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_cw_panel_alias_panel`
+    FOREIGN KEY (`ref_cw_panel_contractor_id`)
+    REFERENCES `ref_cw_panel_contractor` (`ref_cw_panel_contractor_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_ref_cw_panel_alias_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_cw_panel_alias` (`ref_cw_panel_contractor_id`, `alias_text`, `created_by`, `ref_status_id`)
+SELECT `ref_cw_panel_contractor_id`, 'MBSA', 1, 1
+FROM `ref_cw_panel_contractor` WHERE `panel_code` = 'MBSA';
+
+-- --------------------------------------------------------------------------
+-- 9. cw_setting: had semakan fail trip (cadangan sehingga JKAKS menetapkannya)
+--    Perubahan digunakan bagi fail trip yang dibaca selepasnya.
+--    Tidak berhubung dengan jadual lain.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_setting` (
+  `cw_setting_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `setting_key` VARCHAR(50) NOT NULL,
+  `setting_label` VARCHAR(255) NOT NULL,
+  `setting_value` VARCHAR(100) NOT NULL,
+  `setting_min` INT NULL DEFAULT NULL COMMENT 'Nilai terkecil yang dibenarkan di Senarai Rujukan',
+  `setting_max` INT NULL DEFAULT NULL COMMENT 'Nilai terbesar yang dibenarkan di Senarai Rujukan',
+  `setting_unit` VARCHAR(20) NULL DEFAULT NULL COMMENT 'Contoh: kg, %, trip',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_setting_id`),
+  UNIQUE INDEX `idx_cw_setting_key` (`setting_key`),
+  INDEX `idx_cw_setting_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_setting_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `cw_setting` (`setting_key`, `setting_label`, `setting_value`, `setting_min`, `setting_max`, `setting_unit`, `created_by`, `ref_status_id`)
+VALUES ('TRIP_KG_MIN', 'Berat minimum satu trip', '100', 10, 2000, 'kg', 1, 1),
+    ('TRIP_KG_MAX', 'Berat maksimum satu trip', '10000', 1000, 50000, 'kg', 1, 1),
+    ('UNSTATED_PCT', 'Had berat tanpa kawasan', '10', 0, 100, '%', 1, 1),
+    ('VEHICLE_DAY_MAX', 'Had trip satu kenderaan sehari', '8', 1, 50, 'trip', 1, 1);
+
+-- =====================================================================
+-- Pengurusan Sisa > Sisa Binaan (MyModules/Waste-Management/Constrution-Waste)
+-- Jadual utama modul Sisa Binaan: laporan bulanan McSynergy bagi MRF Sisa Binaan
+-- dan trip dalam fail tripnya. Semua jadual bermula dengan cw_.
+-- Jalankan selepas main-db/jadual_dikongsi.sql dan reference/cw_rujukan.sql.
+-- Selamat dijalankan semula (IF NOT EXISTS).
+--
+-- Turutan (jadual dirujuk mesti wujud dahulu):
+--   cw_monthly_report,
+--   cw_report_figure, cw_report_material, cw_report_summary,
+--   cw_report_log, cw_recon_check,
+--   cw_trip, cw_trip_correction
+--
+-- Satu rekod bagi setiap bulan bagi setiap fasiliti. Bulan yang belum ada laporan
+-- tidak mempunyai baris; aplikasi memaparkannya sebagai "Belum dihantar".
+-- Langkah (report_step): 0 serahan McSynergy, 1 semakan PPKP, 2 rekod PPKP,
+--   3 semakan atau pembetulan PPKP Kanan, 4 rekonsiliasi, 5 pengesahan, 6 dikunci.
+-- Sebab pemulangan, pembukaan semula dan pembetulan angka disimpan dalam
+-- log_text cw_report_log. Nilai asal McSynergy kekal dalam figure_original_*.
+--
+-- Nilai yang DIKIRA dan tidak disimpan:
+--   - jumlah tan bulan: hasil tambah cw_report_figure ikut jenis
+--   - angka bulan yang ada fail trip: dikira daripada cw_trip (trip_is_removed = 0)
+--   - status yang dipaparkan: daripada report_step dan bendera report_is_*
+-- =====================================================================
+SET NAMES utf8mb4;
+
+-- --------------------------------------------------------------------------
+-- 1. cw_monthly_report: laporan bulanan McSynergy, satu baris setiap bulan setiap fasiliti
+--    Fail trip tidak disimpan; trip yang dibaca daripadanya disimpan dalam cw_trip.
+--    Laporan PDF disimpan dalam storage/ dan laluannya dalam report_pdf_path.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_monthly_report` (
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `report_month` CHAR(7) NOT NULL COMMENT 'Bulan laporan, YYYY-MM',
+  `facility_id` INT UNSIGNED NOT NULL COMMENT 'MRF yang melapor (facility jenis MRF)',
+  `report_step` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '0 serahan, 1 semakan PPKP, 2 rekod PPKP, 3 semakan PPKP Kanan, 4 rekonsiliasi, 5 pengesahan, 6 dikunci',
+  `report_is_draft` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 disimpan sebagai draf oleh McSynergy, belum dihantar',
+  `report_is_returned` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 dipulangkan kepada McSynergy untuk dibetulkan',
+  `report_return_note` VARCHAR(1000) NULL DEFAULT NULL COMMENT 'Sebab dipulangkan, dipaparkan kepada McSynergy',
+  `trip_file_name` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Nama fail trip yang dimuat naik; NULL bagi bulan sebelum fail trip',
+  `trip_file_size` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Saiz fail trip (bait)',
+  `report_pdf_path` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Laluan laporan PDF McSynergy dalam storage/',
+  `report_explanation` VARCHAR(1000) NULL DEFAULT NULL COMMENT 'Penjelasan McSynergy bagi amaran semasa serahan',
+  `report_is_declared` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 McSynergy mengaku maklumat adalah benar semasa menghantar',
+  `report_submitted_at` DATETIME NULL DEFAULT NULL,
+  `report_submitted_by` INT UNSIGNED NULL DEFAULT NULL,
+  `report_is_verified` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 disahkan PPKP Kanan',
+  `report_is_amended` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 ada angka atau trip yang dibetulkan pegawai',
+  `report_is_imported` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 rekod lama yang diimport, bukan diserah melalui sistem',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_monthly_report_id`),
+  UNIQUE INDEX `idx_cw_monthly_report_month` (`facility_id`, `report_month`),
+  INDEX `idx_cw_monthly_report_step` (`report_step`),
+  INDEX `idx_cw_monthly_report_submitted_by` (`report_submitted_by`),
+  INDEX `idx_cw_monthly_report_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_monthly_report_facility`
+    FOREIGN KEY (`facility_id`)
+    REFERENCES `facility` (`facility_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_monthly_report_submitted_by`
+    FOREIGN KEY (`report_submitted_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_cw_monthly_report_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `chk_cw_monthly_report_month` CHECK (`report_month` REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  CONSTRAINT `chk_cw_monthly_report_step` CHECK (`report_step` <= 6)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 2. cw_report_figure: angka bulan ikut jenis sisa atau ikut sumber
+--    Satu baris bagi setiap jenis (ref_cw_waste_type_id diisi) dan setiap sumber
+--    (ref_cw_source_id diisi). Baris yang kedua-duanya NULL ialah jumlah trip bulan itu,
+--    bagi bulan lama yang tiada pecahan trip. Tidak boleh kedua-duanya diisi.
+--    figure_original_* ialah nilai asal McSynergy; figure_tonnes dan figure_trip_count
+--    ialah nilai semasa selepas pembetulan.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_report_figure` (
+  `cw_report_figure_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `ref_cw_waste_type_id` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_cw_source_id` INT UNSIGNED NULL DEFAULT NULL,
+  `figure_tonnes` DECIMAL(10,2) NULL DEFAULT NULL COMMENT 'Berat semasa (tan)',
+  `figure_trip_count` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Bilangan trip semasa; NULL jika tiada pecahan',
+  `figure_original_tonnes` DECIMAL(10,2) NULL DEFAULT NULL COMMENT 'Berat asal McSynergy (tan)',
+  `figure_original_trip_count` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Bilangan trip asal McSynergy',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_report_figure_id`),
+  INDEX `idx_cw_report_figure_report` (`cw_monthly_report_id`),
+  INDEX `idx_cw_report_figure_type` (`ref_cw_waste_type_id`),
+  INDEX `idx_cw_report_figure_source` (`ref_cw_source_id`),
+  INDEX `idx_cw_report_figure_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_report_figure_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_cw_report_figure_type`
+    FOREIGN KEY (`ref_cw_waste_type_id`)
+    REFERENCES `ref_cw_waste_type` (`ref_cw_waste_type_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_report_figure_source`
+    FOREIGN KEY (`ref_cw_source_id`)
+    REFERENCES `ref_cw_source` (`ref_cw_source_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_report_figure_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `chk_cw_report_figure_one` CHECK (`ref_cw_waste_type_id` IS NULL OR `ref_cw_source_id` IS NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 3. cw_report_material: berat bahan yang keluar dari MRF bulan itu (masih cadangan)
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_report_material` (
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `ref_cw_material_id` INT UNSIGNED NOT NULL,
+  `material_tonnes` DECIMAL(10,2) NOT NULL COMMENT 'Berat keluar (tan)',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_monthly_report_id`, `ref_cw_material_id`),
+  INDEX `idx_cw_report_material_material` (`ref_cw_material_id`),
+  INDEX `idx_cw_report_material_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_report_material_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_cw_report_material_material`
+    FOREIGN KEY (`ref_cw_material_id`)
+    REFERENCES `ref_cw_material` (`ref_cw_material_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_report_material_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 4. cw_report_summary: rumusan PPKP untuk mesyuarat jawatankuasa (bahagian L)
+--    Ditulis PPKP pada langkah 2; PPKP Kanan boleh menyuntingnya pada langkah 3.
+--    Suntingan terakhir: updated_by dan updated_at.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_report_summary` (
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `summary_text` VARCHAR(2000) NOT NULL COMMENT 'Perkara utama',
+  `summary_issues` VARCHAR(1500) NULL DEFAULT NULL COMMENT 'Isu yang dikesan',
+  `summary_actions` VARCHAR(1500) NULL DEFAULT NULL COMMENT 'Cadangan tindakan',
+  `summary_written_by` INT UNSIGNED NULL DEFAULT NULL,
+  `summary_written_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `summary_edit_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Bilangan suntingan selepas simpanan pertama',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_monthly_report_id`),
+  INDEX `idx_cw_report_summary_written_by` (`summary_written_by`),
+  INDEX `idx_cw_report_summary_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_report_summary_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_cw_report_summary_written_by`
+    FOREIGN KEY (`summary_written_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_cw_report_summary_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 5. cw_report_log: sejarah setiap langkah laporan bulanan
+--    Termasuk sebab pemulangan, pembukaan semula dan pembetulan angka.
+--    users_id dan log_role NULL bagi rekod yang diimport oleh sistem.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_report_log` (
+  `cw_report_log_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `log_text` VARCHAR(2000) NOT NULL,
+  `users_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Siapa; NULL bagi sistem',
+  `log_role` VARCHAR(50) NULL DEFAULT NULL COMMENT 'Peranan semasa tindakan: McSynergy, PPKP, PPKP Kanan atau Pentadbir; NULL bagi sistem',
+  `logged_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_report_log_id`),
+  INDEX `idx_cw_report_log_report` (`cw_monthly_report_id`, `logged_at`),
+  INDEX `idx_cw_report_log_user` (`users_id`),
+  INDEX `idx_cw_report_log_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_report_log_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_cw_report_log_user`
+    FOREIGN KEY (`users_id`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_cw_report_log_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 6. cw_recon_check: keputusan rekonsiliasi (langkah 4)
+--    Diganti setiap kali rekonsiliasi dijalankan semula. Semakan yang gagal
+--    (check_is_passed = 0) perlu penjelasan sebelum laporan disahkan.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_recon_check` (
+  `cw_recon_check_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `check_code` VARCHAR(50) NOT NULL COMMENT 'Contoh: WEIGHT, TRIPS, BALANCE, FILE_DUPLICATE',
+  `check_name` VARCHAR(255) NOT NULL,
+  `check_is_passed` TINYINT NULL DEFAULT NULL COMMENT '1 lulus, 0 perlu penjelasan, 2 makluman sahaja, NULL tidak berkenaan',
+  `check_text` VARCHAR(1000) NOT NULL,
+  `check_explanation` VARCHAR(1000) NULL DEFAULT NULL COMMENT 'Penjelasan PPKP Kanan bagi semakan yang gagal',
+  `checked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_recon_check_id`),
+  INDEX `idx_cw_recon_check_report` (`cw_monthly_report_id`),
+  INDEX `idx_cw_recon_check_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_recon_check_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_cw_recon_check_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `chk_cw_recon_check_passed` CHECK (`check_is_passed` IS NULL OR `check_is_passed` IN (0, 1, 2))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 7. cw_trip: satu baris bagi setiap trip dalam fail trip McSynergy
+--    trip_code dijana sistem (TRP-YYYYMM-NNNN) ikut tarikh, kemudian turutan fail,
+--    kerana fail tiada no. tiket. Trip yang dibuang pegawai ditanda trip_is_removed
+--    dan tidak dipadam; nilai sebelum pembetulan dalam cw_trip_correction.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_trip` (
+  `cw_trip_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cw_monthly_report_id` INT UNSIGNED NOT NULL,
+  `trip_code` VARCHAR(20) NOT NULL COMMENT 'TRP-YYYYMM-NNNN',
+  `file_row_no` INT UNSIGNED NOT NULL COMMENT 'Baris dalam fail trip, untuk mesej',
+  `trip_date` DATE NOT NULL,
+  `ref_cw_waste_type_id` INT UNSIGNED NOT NULL,
+  `vehicle_plate_no` VARCHAR(20) NOT NULL COMMENT 'Seperti ditulis: huruf besar, satu ruang',
+  `trip_weight_kg` INT UNSIGNED NOT NULL,
+  `ref_cw_area_id` INT UNSIGNED NOT NULL COMMENT 'Kawasan asal (lajur DESTINATION)',
+  `trip_remark` VARCHAR(100) NULL DEFAULT NULL COMMENT 'Lajur REMARKS seperti ditulis',
+  `ref_cw_panel_contractor_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Panel MBSA yang dipadankan daripada REMARKS',
+  `ref_cw_source_id` INT UNSIGNED NOT NULL,
+  `trip_is_removed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 dibuang pegawai; tidak dikira',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_trip_id`),
+  UNIQUE INDEX `idx_cw_trip_code` (`cw_monthly_report_id`, `trip_code`),
+  INDEX `idx_cw_trip_date` (`trip_date`),
+  INDEX `idx_cw_trip_plate` (`vehicle_plate_no`),
+  INDEX `idx_cw_trip_type` (`ref_cw_waste_type_id`),
+  INDEX `idx_cw_trip_area` (`ref_cw_area_id`),
+  INDEX `idx_cw_trip_panel` (`ref_cw_panel_contractor_id`),
+  INDEX `idx_cw_trip_source` (`ref_cw_source_id`),
+  INDEX `idx_cw_trip_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_trip_report`
+    FOREIGN KEY (`cw_monthly_report_id`)
+    REFERENCES `cw_monthly_report` (`cw_monthly_report_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_type`
+    FOREIGN KEY (`ref_cw_waste_type_id`)
+    REFERENCES `ref_cw_waste_type` (`ref_cw_waste_type_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_area`
+    FOREIGN KEY (`ref_cw_area_id`)
+    REFERENCES `ref_cw_area` (`ref_cw_area_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_panel`
+    FOREIGN KEY (`ref_cw_panel_contractor_id`)
+    REFERENCES `ref_cw_panel_contractor` (`ref_cw_panel_contractor_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_source`
+    FOREIGN KEY (`ref_cw_source_id`)
+    REFERENCES `ref_cw_source` (`ref_cw_source_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 8. cw_trip_correction: pembetulan satu trip oleh pegawai (langkah 1 hingga 3)
+--    value_before dan value_after ialah trip dalam JSON (jenis, kawasan, berat, REMARKS);
+--    value_after NULL bermaksud trip dibuang. Angka bulan dikira semula daripada trip.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cw_trip_correction` (
+  `cw_trip_correction_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cw_trip_id` INT UNSIGNED NOT NULL,
+  `value_before` TEXT NOT NULL COMMENT 'Trip sebelum pembetulan (JSON)',
+  `value_after` TEXT NULL DEFAULT NULL COMMENT 'Trip selepas pembetulan (JSON); NULL jika dibuang',
+  `correction_reason` VARCHAR(1000) NOT NULL,
+  `corrected_by` INT UNSIGNED NULL DEFAULT NULL,
+  `corrected_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`cw_trip_correction_id`),
+  INDEX `idx_cw_trip_correction_trip` (`cw_trip_id`),
+  INDEX `idx_cw_trip_correction_by` (`corrected_by`),
+  INDEX `idx_cw_trip_correction_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_cw_trip_correction_trip`
+    FOREIGN KEY (`cw_trip_id`)
+    REFERENCES `cw_trip` (`cw_trip_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `fk_cw_trip_correction_by`
+    FOREIGN KEY (`corrected_by`)
+    REFERENCES `users` (`users_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
+
+  CONSTRAINT `fk_cw_trip_correction_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -14,21 +14,20 @@ declare(strict_types=1);
  *                 the MRF by material. Warnings from the checks (and materials that differ from the
  *                 weight received) need an explanation before sending, as the URS says: the report
  *                 is not blocked, PPKP reads the explanation.
- * GET ?muat_turun=templat or contoh: the empty template, or a made-up example file (CSV).
+ * GET ?muat_turun=templat: the empty template (CSV).
  *
  * A month can be sent only after it ends, and only while it waits for McSynergy (new, draft or
  * returned). Who sends it: McSynergy uploads the file (JKAKS, 17 Dec 2026: "McSynergy upload atau
  * sistem"). "Atau sistem" probably means a direct feed from a system later; cwTripFileRead() and
  * cwTripFileCheck() do not depend on this page, so such a feed can reuse them.
  *
- * TEMPORARY: the files are not stored; only their names and sizes, and the trips, are kept in the
- * session. WHEN THE TABLES ARE READY: store the files under storage/ (outside public/) and the
- * trips in cw_trip.
+ * Saving (CwReport::save): the report, its figures and the trips (cw_trip) go into the database in
+ * one transaction. The PDF is kept in storage/uploads/sisa-binaan/<month>/ (the trip file itself is
+ * not kept: its trips are). An upload that is not yet sent or saved waits in the session.
  */
 
 require_once dirname(__DIR__, 2) . '/CwRules.php';
 require_once dirname(__DIR__, 2) . '/CwTripFile.php';
-require_once dirname(__DIR__, 2) . '/CwTripSampleData.php';
 
 const CW_PDF_MAX_BYTES = 20 * 1024 * 1024;
 const CW_TONNES_MAX    = 99999.99;
@@ -50,18 +49,16 @@ if (!function_exists('cwSubmitPending')) {
 }
 
 if (!function_exists('cwSubmitDownload')) {
-    /** Send the empty template or the made-up example as a CSV file. */
-    function cwSubmitDownload(string $what, string $ym): never
+    /** Send the empty template as a CSV file. */
+    function cwSubmitDownload(): never
     {
-        $csv  = $what === 'contoh' ? CwTripSampleData::csv($ym) : implode(',', CwTripSampleData::COLUMNS) . "\r\n";
-        $name = $what === 'contoh' ? 'contoh-fail-trip-' . $ym . '.csv' : 'templat-fail-trip.csv';
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
         header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Disposition: attachment; filename="templat-fail-trip.csv"');
         header('X-Content-Type-Options: nosniff');
-        echo "\xEF\xBB\xBF" . $csv;   // so Excel reads the file as UTF-8
+        echo "\xEF\xBB\xBF" . implode(',', CW_TRIP_TEMPLATE) . "\r\n";   // so Excel reads the file as UTF-8
         exit;
     }
 }
@@ -121,7 +118,7 @@ if (!function_exists('cwSubmitMaterials')) {
         $raw    = [];
         $errors = [];
         $any    = false;
-        foreach (CwSampleData::MATERIALS as $code => [$name]) {
+        foreach (CwReport::MATERIALS as $code => [$name]) {
             $m = is_string($post['bahan'][$code] ?? null) ? trim($post['bahan'][$code]) : '';
             $raw[$code] = $m;
             $ok = preg_match('/^\d{1,5}(\.\d{1,2})?$/', $m) === 1 && (float) $m <= CW_TONNES_MAX;
@@ -137,7 +134,7 @@ if (!function_exists('cwSubmitMaterials')) {
 }
 
 if (!function_exists('cwSubmitPdf')) {
-    /** Check the uploaded PDF. @return array{0:?array{name:string,size:int},1:?string} file, message */
+    /** Check the uploaded PDF. @return array{0:?array{name:string,size:int,tmp:string},1:?string} file, message */
     function cwSubmitPdf(): array
     {
         $f = $_FILES['lampiran'] ?? null;
@@ -156,7 +153,7 @@ if (!function_exists('cwSubmitPdf')) {
         }
         $name = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string) $f['name'])) ?? 'laporan.pdf', 0, 120);
 
-        return [['name' => $name, 'size' => (int) $f['size']], null];
+        return [['name' => $name, 'size' => (int) $f['size'], 'tmp' => (string) $f['tmp_name']], null];
     }
 }
 
@@ -175,7 +172,7 @@ if (!function_exists('cwSubmitTrips')) {
         }
         $file = $r['trip_file'] ?? null;
 
-        return ['file' => $file, 'trips' => $file !== null ? CwSampleData::trips($r['month']) : [], 'pending' => false];
+        return ['file' => $file, 'trips' => $file !== null ? CwReport::trips($r['month']) : [], 'pending' => false];
     }
 }
 
@@ -199,6 +196,32 @@ if (!function_exists('cwSubmitWarnings')) {
         }
 
         return $out;
+    }
+}
+
+if (!function_exists('cwSubmitStore')) {
+    /**
+     * Keep a new PDF in storage, then save the report with its trips (a new upload replaces the
+     * month's trips). If saving fails the new PDF is deleted again; after it succeeds, the PDF it
+     * replaced is deleted.
+     */
+    function cwSubmitStore(array &$r, array $current, ?array $pdf): void
+    {
+        $before = $r['attachment']['path'] ?? null;
+        if ($pdf !== null) {
+            $r['attachment'] = ['name' => $pdf['name'], 'size' => $pdf['size'], 'path' => CwReport::storePdf($pdf['tmp'], $r['month'], $pdf['name'])];
+        }
+        try {
+            CwReport::save($r, $current['pending'] ? $current['trips'] : null, $current['pending']);
+        } catch (Throwable $e) {
+            if ($pdf !== null) {
+                CwReport::deletePdf($r['attachment']['path']);
+            }
+            throw $e;
+        }
+        if ($pdf !== null && $before !== null && $before !== $r['attachment']['path']) {
+            CwReport::deletePdf($before);
+        }
     }
 }
 
@@ -259,27 +282,28 @@ if (!function_exists('cwSubmitSave')) {
         $r['materials'] = $materials;
         $r['materials_example'] = false;
         $r['explanation'] = $draft || $warnings !== [] ? $raw['explanation'] : '';
-        $r['attachment']  = $attachment;
-        CwSampleData::saveTrips($r['month'], $current['trips']);
-        unset($_SESSION['cw_upload'][$r['month']]);
+        // $r['attachment'] is set by cwSubmitStore() when a new PDF came
         $fileText = ' (' . $current['file']['name'] . ', ' . number_format($figures['trips']) . ' trip)';
 
         if ($draft) {
             $r['draft'] = true;
             cwLog($r, 'Draf disimpan' . $fileText, $actor);
-            CwSampleData::save($r);
-            setFlash('success', 'Draf ' . cwMonthName($r['month']) . ' disimpan. Hanya ' . CwSampleData::OPERATOR . ' boleh melihatnya sebelum dihantar.');
+        } else {
+            $r['submitted_at'] = date('Y-m-d H:i');
+            $r['original']     = $figures;
+            $r['step']         = 1;
+            $r['draft']        = false;
+            $r['returned']     = false;
+            $r['note']         = '';
+            cwLog($r, 'Laporan dihantar' . $fileText . (cwLate($r) ? ', lewat' : '') . ($warnings !== [] ? ', dengan penjelasan' : ''), $actor);
+        }
+        cwSubmitStore($r, $current, $pdf);
+        unset($_SESSION['cw_upload'][$r['month']]);
+
+        if ($draft) {
+            setFlash('success', 'Draf ' . cwMonthName($r['month']) . ' disimpan. Hanya ' . CwReport::OPERATOR . ' boleh melihatnya sebelum dihantar.');
             redirect($back, 303);
         }
-
-        $r['submitted_at'] = date('Y-m-d H:i');
-        $r['original']     = $figures;
-        $r['step']         = 1;
-        $r['draft']        = false;
-        $r['returned']     = false;
-        $r['note']         = '';
-        cwLog($r, 'Laporan dihantar' . $fileText . (cwLate($r) ? ', lewat' : '') . ($warnings !== [] ? ', dengan penjelasan' : ''), $actor);
-        CwSampleData::save($r);
 
         setFlash('success', 'Laporan ' . cwMonthName($r['month']) . ' dihantar kepada PPKP untuk disemak.');
         redirect(routeUrl('waste-construction-report-view', ['bulan' => $r['month']]), 303);
@@ -295,7 +319,7 @@ if (!function_exists('handleCwReportSubmit')) {
         requireAuth();
         $list  = routeUrl('waste-construction-report');
         $month = is_string($_GET['bulan'] ?? null) ? $_GET['bulan'] : '';
-        $r     = preg_match('/^\d{4}-\d{2}$/', $month) === 1 ? CwSampleData::find($month) : null;
+        $r     = preg_match('/^\d{4}-\d{2}$/', $month) === 1 ? CwReport::find($month) : null;
         if ($r === null) {
             setFlash('error', 'Bulan laporan tidak dijumpai.');
             redirect($list, 303);
@@ -313,13 +337,12 @@ if (!function_exists('handleCwReportSubmit')) {
             redirect($view, 303);
         }
         if ($actor['key'] !== 'MCS') {
-            setFlash('info', isSuperadmin() ? 'Pilih "McSynergy" dalam "Cuba halaman ini sebagai" untuk mencuba borang ini.' : 'Hanya ' . CwSampleData::OPERATOR . ' menghantar laporan bulanan.');
+            setFlash('info', isSuperadmin() ? 'Pilih "McSynergy" dalam "Cuba halaman ini sebagai" untuk mencuba borang ini.' : 'Hanya ' . CwReport::OPERATOR . ' menghantar laporan bulanan.');
             redirect($view, 303);
         }
 
-        $download = $_GET['muat_turun'] ?? '';
-        if ($download === 'templat' || $download === 'contoh') {
-            cwSubmitDownload($download, $month);
+        if (($_GET['muat_turun'] ?? '') === 'templat') {
+            cwSubmitDownload();
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -352,7 +375,7 @@ if (!function_exists('handleCwReportSubmit')) {
             $errors = $old['errors'];
         } else {
             $raw = ['materials' => [], 'explanation' => $r['explanation'], 'declare' => false];
-            foreach (CwSampleData::MATERIALS as $code => $m) {
+            foreach (CwReport::MATERIALS as $code => $m) {
                 $raw['materials'][$code] = isset($r['materials'][$code]) ? number_format((float) $r['materials'][$code], 2, '.', '') : '';
             }
             $errors = [];
