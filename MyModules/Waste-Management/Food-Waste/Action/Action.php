@@ -177,7 +177,7 @@ $hidden   = static function (array $back): string {
                                                             <input type="hidden" name="kunci" value="<?= e($a['key']) ?>">
                                                             <input type="hidden" name="tindakan" value="DONE">
                                                             <label for="<?= e($fid) ?>" class="visually-hidden">Tindakan yang diambil bagi <?= e($a['title']) ?></label>
-                                                            <input type="text" id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" value="<?= e($st['note'] ?? '') ?>" required placeholder="Tindakan yang diambil">
+                                                            <textarea id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" rows="2" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" required placeholder="Tindakan yang diambil"><?= e($st['note'] ?? '') ?></textarea>
                                                             <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline align-self-start"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Tandakan Selesai</span></button>
                                                         </form>
                                                         <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>" class="mt-1">

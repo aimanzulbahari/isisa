@@ -18,10 +18,16 @@ INSERT IGNORE INTO `facility` (`facility_code`, `facility_name`, `ref_facility_t
   ('PK08', 'Pusat Kompos Zon E', (SELECT `ref_facility_type_id` FROM `ref_facility_type` WHERE `ref_facility_type_code` = 'COMPOST_CENTRE' LIMIT 1), (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2' LIMIT 1), 1, 1),
   ('PK09', 'Pusat Kompos Zon F', (SELECT `ref_facility_type_id` FROM `ref_facility_type` WHERE `ref_facility_type_code` = 'COMPOST_CENTRE' LIMIT 1), (SELECT `zone_id` FROM `zone` WHERE `zone_name` = 'KSM 2' LIMIT 1), 1, 1);
 
-INSERT IGNORE INTO `contractor_company` (`contractor_company_code`, `contractor_company_name`, `created_by`, `ref_status_id`) VALUES
-  ('KT01', 'Kontraktor Kutipan A', 1, 1),
-  ('KT02', 'Kontraktor Kutipan B', 1, 1),
-  ('KT03', 'Kontraktor Kutipan C', 1, 1);
+INSERT IGNORE INTO `contractor_company` (`contractor_company_code`, `contractor_company_name`, `ref_contractor_type_id`, `created_by`, `ref_status_id`) VALUES
+  ('KT01', 'Kontraktor Kutipan A', (SELECT `ref_contractor_type_id` FROM `ref_contractor_type` WHERE `ref_contractor_type_code` = 'FOOD_WASTE_COLLECTION' LIMIT 1), 1, 1),
+  ('KT02', 'Kontraktor Kutipan B', (SELECT `ref_contractor_type_id` FROM `ref_contractor_type` WHERE `ref_contractor_type_code` = 'FOOD_WASTE_COLLECTION' LIMIT 1), 1, 1),
+  ('KT03', 'Kontraktor Kutipan C', (SELECT `ref_contractor_type_id` FROM `ref_contractor_type` WHERE `ref_contractor_type_code` = 'FOOD_WASTE_COLLECTION' LIMIT 1), 1, 1);
+
+-- Kontraktor contoh yang dimasukkan sebelum lajur jenis wujud: tandakan sebagai kutipan sisa makanan
+UPDATE `contractor_company` c
+JOIN `ref_contractor_type` t ON t.`ref_contractor_type_code` = 'FOOD_WASTE_COLLECTION'
+SET c.`ref_contractor_type_id` = t.`ref_contractor_type_id`
+WHERE c.`contractor_company_code` IN ('KT01', 'KT02', 'KT03') AND c.`ref_contractor_type_id` IS NULL;
 
 INSERT IGNORE INTO `vehicle` (`vehicle_registration_no`, `vehicle_type`, `vehicle_capacity_kg`, `contractor_company_id`, `created_by`, `ref_status_id`) VALUES
   ('BPK 4821', 'Lori tong', 3000, (SELECT `contractor_company_id` FROM `contractor_company` WHERE `contractor_company_code` = 'KT01' LIMIT 1), 1, 1),

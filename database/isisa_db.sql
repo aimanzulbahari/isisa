@@ -23,7 +23,7 @@
 --      program_objective, program_summary_planning, program_management_info
 --   9. public_holiday (Cuti Umum), then Kitar Semula (ks_*)
 --  10. Shared waste tables: zone, ref_area_section, ref_facility_type, facility,
---      contractor_company, vehicle, user_assignment (main-db/jadual_dikongsi.sql)
+--      ref_contractor_type, contractor_company, vehicle, user_assignment (main-db/jadual_dikongsi.sql)
 --  11. Sisa Makanan: ref_fw_* and fw_setting (reference/fw_rujukan.sql),
 --      then fw_* (main-db/fw_sisa_makanan.sql)
 --  12. opk_* (Modul Operasi & Kontraktor), then its reference data
@@ -2181,7 +2181,8 @@ INSERT IGNORE INTO `ks_lokasi` (`lokasi_id`, `nama`, `kategori`, `alamat`, `kete
 -- Zon, seksyen kawasan Shah Alam, fasiliti, syarikat kontraktor, kenderaan
 -- dan pautan pengguna kepada zon/fasiliti/syarikat. Modul lain boleh guna:
 --   - facility           : pusat kompos (Sisa Makanan), MRF (Sisa Binaan), lain-lain
---   - contractor_company : Sisa Makanan, Operasi dan Kontraktor
+--   - contractor_company : Sisa Makanan, Operasi dan Kontraktor, Sisa Binaan
+--                          (perkhidmatan setiap syarikat dalam ref_contractor_type)
 --   - vehicle            : kenderaan kontraktor dengan kapasiti muatan
 --   - ref_area_section   : seksyen KAWASAN Shah Alam (bukan ref_section, iaitu
 --                          seksyen organisasi MBSA), dengan zon kutipan
@@ -2437,11 +2438,44 @@ PRIMARY KEY (`facility_id`),
 -- --------------------------------------------------------------------------
 -- 6. contractor_company: syarikat kontraktor (URS H2.1)
 --    Pengguna kontraktor (users, ref_role_type CONTRACTOR) dipaut melalui user_assignment.
+--    ref_contractor_type menyatakan perkhidmatan syarikat, supaya setiap modul hanya
+--    menawarkan syarikatnya sendiri: modul Sisa Makanan menawarkan jenis
+--    FOOD_WASTE_COLLECTION sahaja, jadi McSynergy (pengendali MRF Sisa Binaan) tidak
+--    muncul sebagai kontraktor kutipan sisa makanan. Jenis boleh kosong bagi syarikat
+--    yang ditambah modul lain; syarikat itu tidak ditawarkan oleh modul yang menapis jenis.
 -- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `ref_contractor_type` (
+  `ref_contractor_type_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ref_contractor_type_code` VARCHAR(50) NOT NULL,
+  `ref_contractor_type_description` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` INT UNSIGNED NULL DEFAULT NULL,
+  `ref_status_id` INT UNSIGNED NOT NULL DEFAULT 1,
+
+-- Primary Key, Indexing & Foreign Key
+PRIMARY KEY (`ref_contractor_type_id`),
+  UNIQUE INDEX `idx_ref_contractor_type_code` (`ref_contractor_type_code`),
+  INDEX `idx_ref_contractor_type_status` (`ref_status_id`),
+
+  CONSTRAINT `fk_ref_contractor_type_status`
+    FOREIGN KEY (`ref_status_id`)
+    REFERENCES `ref_status` (`ref_status_id`)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `ref_contractor_type` (`ref_contractor_type_code`, `ref_contractor_type_description`, `created_by`, `ref_status_id`)
+VALUES ('FOOD_WASTE_COLLECTION', 'Kutipan Sisa Makanan', 1, 1),
+    ('MRF_OPERATOR', 'Pengendali MRF Sisa Binaan', 1, 1),
+    ('OTHERS', 'Lain-Lain', 1, 1);
+
 CREATE TABLE IF NOT EXISTS `contractor_company` (
   `contractor_company_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `contractor_company_code` VARCHAR(30) NOT NULL COMMENT 'Contoh: KT01',
   `contractor_company_name` VARCHAR(255) NOT NULL,
+  `ref_contractor_type_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Perkhidmatan syarikat (ref_contractor_type)',
   `contractor_contract_no` VARCHAR(100) NULL DEFAULT NULL COMMENT 'No. kontrak dengan MBSA',
   `zone_id` INT UNSIGNED NULL DEFAULT NULL COMMENT 'Zon atau kawasan kontrak',
   `contractor_phone` VARCHAR(20) NULL DEFAULT NULL,
@@ -2456,10 +2490,17 @@ CREATE TABLE IF NOT EXISTS `contractor_company` (
 PRIMARY KEY (`contractor_company_id`),
   UNIQUE INDEX `idx_contractor_company_code` (`contractor_company_code`),
   INDEX `idx_contractor_company_name` (`contractor_company_name`),
+  INDEX `idx_contractor_company_type` (`ref_contractor_type_id`),
   INDEX `idx_contractor_company_zone` (`zone_id`),
   INDEX `idx_contractor_company_status` (`ref_status_id`),
   INDEX `idx_contractor_company_created_by` (`created_by`),
   INDEX `idx_contractor_company_updated_by` (`updated_by`),
+
+  CONSTRAINT `fk_contractor_company_type`
+    FOREIGN KEY (`ref_contractor_type_id`)
+    REFERENCES `ref_contractor_type` (`ref_contractor_type_id`)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL,
 
   CONSTRAINT `fk_contractor_company_zone`
     FOREIGN KEY (`zone_id`)
@@ -2485,6 +2526,32 @@ PRIMARY KEY (`contractor_company_id`),
     ON UPDATE CASCADE
     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Jika contractor_company sudah wujud TANPA ref_contractor_type_id (CREATE di atas
+-- melangkau jadual yang sudah ada), tambah lajur, indeks dan foreign key sekarang.
+-- Tiada kesan jika lajur itu sudah ada.
+SET
+    @col_cc_type := (
+        SELECT COUNT(*)
+        FROM information_schema.COLUMNS
+        WHERE
+            TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'contractor_company'
+            AND COLUMN_NAME = 'ref_contractor_type_id'
+    );
+
+SET
+    @col_cc_type_sql := IF(
+        @col_cc_type = 0,
+        'ALTER TABLE `contractor_company` ADD COLUMN `ref_contractor_type_id` INT UNSIGNED NULL DEFAULT NULL COMMENT ''Perkhidmatan syarikat (ref_contractor_type)'' AFTER `contractor_company_name`, ADD INDEX `idx_contractor_company_type` (`ref_contractor_type_id`), ADD CONSTRAINT `fk_contractor_company_type` FOREIGN KEY (`ref_contractor_type_id`) REFERENCES `ref_contractor_type` (`ref_contractor_type_id`) ON UPDATE CASCADE ON DELETE SET NULL',
+        'SELECT ''contractor_company.ref_contractor_type_id already exists'' AS info'
+    );
+
+PREPARE col_cc_type_stmt FROM @col_cc_type_sql;
+
+EXECUTE col_cc_type_stmt;
+
+DEALLOCATE PREPARE col_cc_type_stmt;
 
 -- --------------------------------------------------------------------------
 -- 7. vehicle: kenderaan kontraktor dengan kapasiti muatan (URS H2.8, F30)

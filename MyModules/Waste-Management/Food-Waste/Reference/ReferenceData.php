@@ -219,14 +219,21 @@ final class FwReferenceData
         )->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
-    /** Active collection contractors. @return array<string,string> code => name */
+    /**
+     * Active food-waste collection contractors. contractor_company is shared with other modules
+     * (Sisa Binaan keeps McSynergy, its MRF operator, there), so only companies of the type
+     * FOOD_WASTE_COLLECTION are offered here.
+     *
+     * @return array<string,string> code => name
+     */
     public static function contractors(): array
     {
         return self::cached('contractors', static fn (): array => db()->query(
             "SELECT c.contractor_company_code, c.contractor_company_name
              FROM contractor_company c
              JOIN ref_status s ON s.ref_status_id = c.ref_status_id
-             WHERE s.ref_status_code = 'ACTIVE'
+             JOIN ref_contractor_type t ON t.ref_contractor_type_id = c.ref_contractor_type_id
+             WHERE s.ref_status_code = 'ACTIVE' AND t.ref_contractor_type_code = 'FOOD_WASTE_COLLECTION'
              ORDER BY c.contractor_company_code"
         )->fetchAll(PDO::FETCH_KEY_PAIR));
     }
@@ -593,6 +600,11 @@ final class FwReferenceData
             $new = json_decode((string) $r['new_values'], true);
             if (!is_array($new) || !isset($new['_what'], $new['_list'])) {
                 continue;   // a change made outside this page
+            }
+            // Shared tables (user_assignment, vehicle) are also changed by other modules, for example
+            // Sisa Binaan linking a McSynergy account: show only this page's own lists
+            if (!in_array($new['_list'], $list === '' ? array_values(self::LOG_TABLES) : [$list], true)) {
+                continue;
             }
             // One change of several limits is one line, not one per limit
             $key = $new['_list'] . '|' . $r['created_at'] . '|' . $new['_what'];

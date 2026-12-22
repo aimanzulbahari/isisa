@@ -192,19 +192,15 @@ final class FwPremiseData
     public static function update(array $row, array $entry): void
     {
         $cols = self::columns($entry['values']);
-        $pdo  = db();
-        $pdo->beginTransaction();
-        try {
+        // Joins the transaction of Record/RecordPages.php fwRecordSaveEdit() (beginning a second
+        // one made every premise edit fail with "There is already an active transaction")
+        FwReferenceData::transaction(static function (PDO $pdo) use ($row, $entry, $cols): void {
             if ($cols !== []) {
                 $pdo->prepare(sprintf('UPDATE fw_premise SET %s, updated_by = ? WHERE fw_premise_id = ?', implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($cols)))))
                     ->execute([...array_values($cols), currentUserId(), $row['_id']]);
             }
             FwRecordLog::add('fw_premise', $row['_id'], $entry);
-            $pdo->commit();
-        } catch (Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
+        });
         self::$rows = null;
     }
 }
