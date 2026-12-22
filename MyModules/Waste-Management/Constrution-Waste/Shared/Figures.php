@@ -120,7 +120,7 @@ if (!function_exists('cwMonthTable')) {
         if ($issues === []) {
             return '<p class="small text-muted mb-0">Tiada perkara yang perlu disusuli.</p>';
         }
-        $html = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Keutamaan</th><th scope="col">Perkara</th><th scope="col">Tindakan oleh</th></tr></thead><tbody>';
+        $html = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Keutamaan</th><th scope="col" style="min-width: 14rem;">Perkara</th><th scope="col">Tindakan oleh</th></tr></thead><tbody>';
         foreach ($issues as $i) {
             [$label, $badge] = CW_PRIORITY[$i['priority']];
             $html .= '<tr><td><span class="badge-status badge-status-' . $badge . '">' . $label . '</span></td><td><a href="' . e($i['url']) . '">' . e($i['text']) . '</a></td><td class="text-nowrap">' . e($i['who']) . '</td></tr>';

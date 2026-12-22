@@ -5,7 +5,8 @@
 -- Jalankan selepas main-db/jadual_dikongsi.sql. Selamat dijalankan semula.
 --
 -- Turutan:
---   rekod dikongsi (MRF dalam facility, McSynergy dalam contractor_company),
+--   rekod dikongsi (MRF dalam facility, McSynergy dalam contractor_company
+--   dengan jenis MRF_OPERATOR),
 --   ref_cw_waste_type, ref_cw_source, ref_cw_material,
 --   ref_cw_area, ref_cw_area_spelling,
 --   ref_cw_panel_contractor, ref_cw_panel_alias,
@@ -28,8 +29,15 @@ INSERT IGNORE INTO `facility` (`facility_code`, `facility_name`, `ref_facility_t
 SELECT 'MRF01', 'MRF Sisa Binaan, Pusat Ekonomi Kitaran Seksyen U1', `ref_facility_type_id`, 'Pusat Ekonomi Kitaran, Seksyen U1, Shah Alam', 1, 1
 FROM `ref_facility_type` WHERE `ref_facility_type_code` = 'MRF';
 
-INSERT IGNORE INTO `contractor_company` (`contractor_company_code`, `contractor_company_name`, `created_by`, `ref_status_id`)
-VALUES ('MCS', 'McSynergy', 1, 1);
+INSERT IGNORE INTO `contractor_company` (`contractor_company_code`, `contractor_company_name`, `ref_contractor_type_id`, `created_by`, `ref_status_id`)
+SELECT 'MCS', 'McSynergy', `ref_contractor_type_id`, 1, 1
+FROM `ref_contractor_type` WHERE `ref_contractor_type_code` = 'MRF_OPERATOR';
+
+-- McSynergy yang dimasukkan sebelum lajur jenis wujud: tandakan sebagai pengendali MRF
+UPDATE `contractor_company` c
+JOIN `ref_contractor_type` t ON t.`ref_contractor_type_code` = 'MRF_OPERATOR'
+SET c.`ref_contractor_type_id` = t.`ref_contractor_type_id`
+WHERE c.`contractor_company_code` = 'MCS' AND c.`ref_contractor_type_id` IS NULL;
 
 -- --------------------------------------------------------------------------
 -- 2. ref_cw_waste_type: jenis sisa (kertas jawatankuasa, bahagian J)
