@@ -84,7 +84,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
                             <div>
                                 <h3 class="h6 fw-semibold mb-1">Laporan Bulanan MRF</h3>
-                                <p class="text-muted small mb-0">Satu rekod bagi setiap bulan, dari serahan <?= e(CwSampleData::OPERATOR) ?> hingga dikunci. Laporan perlu dihantar dalam <?= CwSampleData::DAYS_TO_SUBMIT ?> hari selepas akhir bulan.</p>
+                                <p class="text-muted small mb-0">Satu rekod bagi setiap bulan, dari serahan <?= e(CwReport::OPERATOR) ?> hingga dikunci. Laporan perlu dihantar dalam <?= CwReport::DAYS_TO_SUBMIT ?> hari selepas akhir bulan.</p>
                             </div>
                             <?php if ($view['toSubmit'] !== null): ?>
                                 <a href="<?= e(routeUrl('waste-construction-report-submit', ['bulan' => $view['toSubmit']])) ?>" class="btn btn-primary toolbar-ctl">

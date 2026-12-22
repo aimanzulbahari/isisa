@@ -44,7 +44,7 @@ if (!function_exists('cwSummaryDraft')) {
         if (($r['trip_file'] ?? null) === null) {
             return null;
         }
-        $trips = CwSampleData::trips($r['month']);
+        $trips = CwReport::trips($r['month']);
         if ($trips === []) {
             return null;
         }
@@ -68,7 +68,7 @@ if (!function_exists('cwSummaryDraft')) {
         $sources = (float) cwSum($r, 'sources');
         $part    = static fn (string $label, array $v, float $whole): string => $label . ' ' . cwTonnes((float) $v[0]) . ' tan (' . cwPercent((float) $v[0], $whole) . ')';
 
-        $text = "Pada bulan {$name}, " . CwSampleData::FACILITY . ' menerima ' . cwTonnes($types) . ' tan sisa binaan daripada ' . cwInt((int) $r['trips']) . ' trip';
+        $text = "Pada bulan {$name}, " . CwReport::facilityName() . ' menerima ' . cwTonnes($types) . ' tan sisa binaan daripada ' . cwInt((int) $r['trips']) . ' trip';
         $prevYm = date('Y-m', strtotime($r['month'] . '-01 -1 month'));
         $prev   = $all[$prevYm] ?? null;
         if ($prev !== null && cwHasData($prev) && (float) cwSum($prev, 'types') > 0) {
@@ -81,7 +81,7 @@ if (!function_exists('cwSummaryDraft')) {
         $text .= '.';
 
         $byType = [];
-        foreach (CwSampleData::TYPES as $code => $label) {
+        foreach (CwReport::TYPES as $code => $label) {
             if ((float) ($r['types'][$code][0] ?? 0) > 0) {
                 $byType[] = $part(lcfirst($label), $r['types'][$code], $types);
             }

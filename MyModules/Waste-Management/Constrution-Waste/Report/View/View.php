@@ -41,7 +41,7 @@ $checkList = static function (array $items, array $explain = []): string {
 
 /** A return form inside <details> (steps 1 and 3). */
 $returnForm = static function () use ($view, $r, $old): string {
-    return '<details class="mt-3"><summary class="small fw-semibold">Kembalikan kepada ' . e(CwSampleData::OPERATOR) . '</summary>'
+    return '<details class="mt-3"><summary class="small fw-semibold">Kembalikan kepada ' . e(CwReport::OPERATOR) . '</summary>'
         . '<form method="post" action="' . e($view['postUrl']) . '" class="mt-2">' . csrfField()
         . '<input type="hidden" name="versi" value="' . e($r['version']) . '"><input type="hidden" name="tindakan" value="KEMBALI">'
         . '<label for="cwReturnNote" class="form-label small">Apa yang perlu dibetulkan?</label>'
@@ -128,7 +128,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                             <table class="table table-isisa align-middle mb-3">
                                                 <thead><tr><th scope="col">Jenis / Sumber</th><th scope="col" class="text-end" style="width: 9rem;">Trip</th><th scope="col" class="text-end" style="width: 11rem;">Berat (tan)</th></tr></thead>
                                                 <tbody>
-                                                    <?php foreach (['types' => ['jenis', CwSampleData::TYPES], 'sources' => ['sumber', CwSampleData::SOURCES]] as $key => [$field, $list]): ?>
+                                                    <?php foreach (['types' => ['jenis', CwReport::TYPES], 'sources' => ['sumber', CwReport::SOURCES]] as $key => [$field, $list]): ?>
                                                         <?php foreach ($list as $code => $name): [$w, $t] = $r[$key][$code]; ?>
                                                             <tr>
                                                                 <th scope="row" class="fw-normal"><?= e($name) ?></th>
@@ -154,7 +154,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                 <h3 class="h6 fw-semibold mb-3" id="cwChecksTitle">Semakan Semasa Serahan</h3>
                                 <?= $checkList($view['checks']) ?>
                                 <?php if ($r['explanation'] !== ''): ?>
-                                    <div class="alert alert-light border small mt-3 mb-0"><span class="fw-semibold">Penjelasan <?= e(CwSampleData::OPERATOR) ?>:</span> <?= e($r['explanation']) ?></div>
+                                    <div class="alert alert-light border small mt-3 mb-0"><span class="fw-semibold">Penjelasan <?= e(CwReport::OPERATOR) ?>:</span> <?= e($r['explanation']) ?></div>
                                 <?php endif; ?>
                             </section>
 
@@ -188,7 +188,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                         <table class="table table-isisa align-middle mb-0">
                                             <thead><tr><th scope="col">Bahan</th><th scope="col">Kategori</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th></tr></thead>
                                             <tbody class="tabular-nums">
-                                                <?php foreach (CwSampleData::MATERIALS as $code => [$name, $recovered]): $w = (float) ($r['materials'][$code] ?? 0); ?>
+                                                <?php foreach (CwReport::MATERIALS as $code => [$name, $recovered]): $w = (float) ($r['materials'][$code] ?? 0); ?>
                                                     <tr><th scope="row" class="fw-normal"><?= e($name) ?></th><td class="small text-muted"><?= $recovered ? 'Dipulihkan' : 'Dilupuskan' ?></td><td class="text-end"><?= e(cwTonnes($w)) ?></td><td class="text-end"><?= $mt > 0 ? number_format($w / $mt * 100) . '%' : '—' ?></td></tr>
                                                 <?php endforeach; ?>
                                             </tbody>
@@ -201,7 +201,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                             <?php $sum = $view['summary']; $sOld = isset($old['rumusan']) ? $old : null; ?>
                             <section class="isisa-card p-3 p-md-4" id="rumusan" style="scroll-margin-top: 5rem;" aria-labelledby="cwSumTitle">
                                 <h3 class="h6 fw-semibold mb-1" id="cwSumTitle">Rumusan PPKP untuk Jawatankuasa</h3>
-                                <p class="text-muted small mb-3">Ringkasan laporan <?= e(CwSampleData::OPERATOR) ?> bulan ini oleh PPKP, untuk Mesyuarat Jawatankuasa Kebersihan &amp; Pengindahan Bandar. Ia dimuatkan dalam laporan jawatankuasa sebagai bahagian L.</p>
+                                <p class="text-muted small mb-3">Ringkasan laporan <?= e(CwReport::OPERATOR) ?> bulan ini oleh PPKP, untuk Mesyuarat Jawatankuasa Kebersihan &amp; Pengindahan Bandar. Ia dimuatkan dalam laporan jawatankuasa sebagai bahagian L.</p>
                                 <?php if ($sum !== null): ?>
                                     <?= cwSummaryHtml($sum) ?>
                                     <p class="small text-muted mb-0"><?= e(cwSummaryByline($sum)) ?><?= (int) ($sum['edits'] ?? 0) > 0 ? ' Perubahan dalam Sejarah Rekod.' : '' ?></p>
@@ -299,7 +299,7 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                     <?= $tripFixLink() ?>
 
                                 <?php elseif ($step === 3): ?>
-                                    <p class="small">Semak angka dan rumusan PPKP (boleh diubah). Pembetulan memerlukan sebab dan nilai asal <?= e(CwSampleData::OPERATOR) ?> dikekalkan.</p>
+                                    <p class="small">Semak angka dan rumusan PPKP (boleh diubah). Pembetulan memerlukan sebab dan nilai asal <?= e(CwReport::OPERATOR) ?> dikekalkan.</p>
                                     <?= $stepButton('SEMAK', 'bi-check2-square', 'Semakan Selesai') ?>
                                     <?php if ($view['trips'] !== []): ?>
                                         <?= $tripFixLink() ?>
@@ -358,14 +358,16 @@ $stepButton = static function (string $action, string $icon, string $label) use 
                                     <dt class="col-5 fw-normal text-muted">Dihantar</dt><dd class="col-7"><?= $r['imported'] ? 'Diimport' : e(cwDate($r['submitted_at'])) . (cwLate($r) ? ' <span class="text-danger fw-medium">Lewat</span>' : '') ?></dd>
                                     <dt class="col-5 fw-normal text-muted">Jumlah trip</dt><dd class="col-7 tabular-nums"><?= e(cwInt($r['trips'])) ?></dd>
                                     <dt class="col-5 fw-normal text-muted">Berat diterima</dt><dd class="col-7 tabular-nums"><?= e(cwTonnes(cwSum($r, 'types'))) ?> tan</dd>
-                                    <dt class="col-5 fw-normal text-muted">Kemudahan</dt><dd class="col-7"><?= e(CwSampleData::FACILITY) ?></dd>
+                                    <dt class="col-5 fw-normal text-muted">Kemudahan</dt><dd class="col-7"><?= e(CwReport::facilityName()) ?></dd>
                                     <?php if (($r['trip_file'] ?? null) !== null): ?>
                                         <dt class="col-5 fw-normal text-muted">Fail trip</dt><dd class="col-7 text-break"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> <?= e($r['trip_file']['name']) ?> <span class="text-muted">(<?= e(cwInt($r['trip_file']['count'])) ?> trip)</span></dd>
                                     <?php elseif (cwHasData($r)): ?>
                                         <dt class="col-5 fw-normal text-muted">Fail trip</dt><dd class="col-7 text-muted">Tiada (angka bulanan sahaja)</dd>
                                     <?php endif; ?>
                                     <?php if ($r['attachment'] !== null): ?>
-                                        <dt class="col-5 fw-normal text-muted">Laporan PDF</dt><dd class="col-7 text-break mb-0"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> <?= e($r['attachment']['name']) ?> <span class="text-muted">(<?= e(number_format($r['attachment']['size'] / 1048576, 1)) ?> MB)</span></dd>
+                                        <dt class="col-5 fw-normal text-muted">Laporan PDF</dt><dd class="col-7 text-break mb-0"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                            <?php if ($r['attachment']['size'] !== null): ?><a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $r['month'], 'pdf' => 1])) ?>" target="_blank" rel="noopener"><?= e($r['attachment']['name']) ?></a> <span class="text-muted">(<?= e(number_format($r['attachment']['size'] / 1048576, 1)) ?> MB)</span>
+                                            <?php else: ?><?= e($r['attachment']['name']) ?> <span class="text-muted">(rekod contoh: tiada fail)</span><?php endif; ?></dd>
                                     <?php endif; ?>
                                 </dl>
                             </section>

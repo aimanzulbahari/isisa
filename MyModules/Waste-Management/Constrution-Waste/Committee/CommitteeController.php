@@ -57,7 +57,7 @@ if (!function_exists('handleCwCommittee')) {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             cwHandleTry(routeUrl('waste-construction-committee'));
         }
-        $all   = CwSampleData::all();
+        $all   = CwReport::all();
         $month = cwPickMonth($_GET['bulan'] ?? null, $all);
 
         return ['report' => cwCommitteeReport($month, $all), 'options' => cwMonthOptions($all), 'flash' => pullFlash()];
@@ -106,7 +106,7 @@ if (!function_exists('handleCwCommittee')) {
     function cwCommitteePdf(): never
     {
         requireAuth();
-        $all   = CwSampleData::all();
+        $all   = CwReport::all();
         $month = cwPickMonth($_GET['bulan'] ?? null, $all);
         $logo  = PUBLIC_PATH . '/favicon/favicon.svg';   // the MBSA emblem, as in MyModules/Print
         $html  = renderTemplate('Reporting-Template/Construction-Waste/Construction-Waste.php', [

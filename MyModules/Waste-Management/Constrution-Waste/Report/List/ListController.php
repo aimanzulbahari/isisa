@@ -7,8 +7,7 @@ declare(strict_types=1);
  * One row per month, newest first, with its status, who has to act, trips, tonnes and the date
  * submitted (or the due date). Filters: month text, status, and "perlu tindakan saya".
  *
- * POST (sample data only): SUPERADMIN chooses a role to try (cuba_sebagai), or resets the
- * sample data (set_semula). Both redirect back to the list.
+ * POST (sample data only): SUPERADMIN chooses a role to try (cuba_sebagai); redirects back to the list.
  */
 
 require_once dirname(__DIR__, 2) . '/CwRules.php';
@@ -26,7 +25,7 @@ if (!function_exists('handleCwReportList')) {
         }
 
         $actor = cwActor();
-        $all   = CwSampleData::all();
+        $all   = CwReport::all();
 
         $q      = trim((string) ($_GET['q'] ?? ''));
         $status = (string) ($_GET['status'] ?? '');

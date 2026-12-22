@@ -69,7 +69,7 @@ if (!function_exists('handleCwAnalysis')) {
         $out = [$n === 1
             ? 'Pada ' . cwMonthName($first) . ', MRF menerima ' . cwTonnes($tonnes) . " tan sisa binaan dalam {$trips} trip."
             : 'Dari ' . cwMonthName($first) . ' hingga ' . cwMonthName($last) . ', MRF menerima ' . cwTonnes($tonnes) . " tan sisa binaan dalam {$trips} trip, purata " . number_format($tonnes / $n) . ' tan sebulan.'];
-        $out[] = CwSampleData::TYPES[$top] . ' ialah ' . cwPercent($types[$top], $tonnes) . ' daripada berat. Sisa dari luar Shah Alam ialah ' . cwPercent($sources['LUAR'], array_sum($sources)) . '.';
+        $out[] = CwReport::TYPES[$top] . ' ialah ' . cwPercent($types[$top], $tonnes) . ' daripada berat. Sisa dari luar Shah Alam ialah ' . cwPercent($sources['LUAR'], array_sum($sources)) . '.';
 
         if ($n > 1) {
             $sorted = $used;
@@ -101,7 +101,7 @@ if (!function_exists('handleCwAnalysis')) {
             cwHandleTry(routeUrl('waste-construction-analysis'));
         }
 
-        $all     = CwSampleData::all();
+        $all     = CwReport::all();
         $choices = cwAnalysisChoices($all);
         ['dari' => $from, 'hingga' => $to, 'semua' => $withOpen] = $choices;
         $inRange = array_filter($all, static fn (array $r): bool => $r['month'] >= $from && $r['month'] <= $to);
@@ -113,7 +113,7 @@ if (!function_exists('handleCwAnalysis')) {
         $max   = $used === [] ? 0.0 : max(array_map(static fn (array $r): float => (float) cwSum($r, 'types'), $used));
         foreach ($used as $i => $r) {
             $tonnes  = (float) cwSum($r, 'types');
-            $before  = $i > 0 && CwSampleData::nextMonth($used[$i - 1]['month']) === $r['month'] ? (float) cwSum($used[$i - 1], 'types') : 0.0;
+            $before  = $i > 0 && CwReport::nextMonth($used[$i - 1]['month']) === $r['month'] ? (float) cwSum($used[$i - 1], 'types') : 0.0;
             $trend[] = ['r' => $r, 'tonnes' => $tonnes, 'bar' => $max > 0 ? round($tonnes / $max * 100, 1) : 0, 'change' => $before > 0 ? ($tonnes / $before - 1) * 100 : null];
         }
         $sources = cwTotals($used, 'sources');
@@ -177,7 +177,7 @@ if (!function_exists('handleCwAnalysis')) {
         if (!in_array(cwActor()['key'], CW_CSV_ACTORS, true)) {
             respondError(403, 'Fail data hanya untuk kegunaan dalaman MBSA.');
         }
-        $all     = CwSampleData::all();
+        $all     = CwReport::all();
         $choices = cwAnalysisChoices($all);
         $used    = cwCounted($all, $choices['dari'], $choices['hingga'], $choices['semua']);
         audit('EXPORTED', 'cw_report', 0, null, ['report' => 'analysis'] + $choices);
@@ -194,7 +194,7 @@ if (!function_exists('handleCwAnalysis')) {
         $cell = static fn (array $v): string => $num((float) $v[0]);
         $f    = fopen('php://output', 'wb');
         fwrite($f, "\xEF\xBB\xBF");   // so Excel reads the file as UTF-8
-        fputcsv($f, ['Bulan', 'Status', 'Trip', ...array_map($tan, array_values(CwSampleData::TYPES)), 'Jumlah ikut jenis (tan)', ...array_map($tan, array_values(CwSampleData::SOURCES)), 'Jumlah ikut sumber (tan)'], ',', '"', '');
+        fputcsv($f, ['Bulan', 'Status', 'Trip', ...array_map($tan, array_values(CwReport::TYPES)), 'Jumlah ikut jenis (tan)', ...array_map($tan, array_values(CwReport::SOURCES)), 'Jumlah ikut sumber (tan)'], ',', '"', '');
         foreach ($used as $r) {
             fputcsv($f, [$r['month'], cwStatus($r)['name'], $r['trips'], ...array_map($cell, array_values($r['types'])), $num(cwSum($r, 'types')), ...array_map($cell, array_values($r['sources'])), $num(cwSum($r, 'sources'))], ',', '"', '');
         }

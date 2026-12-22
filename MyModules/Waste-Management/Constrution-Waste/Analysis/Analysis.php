@@ -129,7 +129,7 @@ $c    = $view['choices'];
 
                         <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anAreaTitle">
                             <h3 class="h6 fw-semibold mb-1" id="anAreaTitle">Mengikut Kawasan</h3>
-                            <p class="text-muted small mb-3">Daripada fail trip <?= e(CwSampleData::OPERATOR) ?>, jadi hanya bagi bulan yang dihantar dengan fail trip.</p>
+                            <p class="text-muted small mb-3">Daripada fail trip <?= e(CwReport::OPERATOR) ?>, jadi hanya bagi bulan yang dihantar dengan fail trip.</p>
                             <?php if ($view['areaMonths'] === []): ?>
                                 <p class="small text-muted mb-0">Tiada bulan dengan fail trip dalam tempoh ini.</p>
                             <?php else: ?>

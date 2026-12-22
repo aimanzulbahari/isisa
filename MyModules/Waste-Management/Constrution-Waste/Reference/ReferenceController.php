@@ -4,19 +4,20 @@ declare(strict_types=1);
 /**
  * ReferenceController: the logic of "Senarai Rujukan" (Reference.php) of Sisa Binaan.
  *
- * The administrator (SUPERADMIN, ADMIN) manages, without a new release (see CwReference.php):
+ * The administrator (SUPERADMIN, ADMIN) manages, without a new release (see CwReference.php and CwAccount.php):
  *   - the limits used to check McSynergy's trip file; a reason is required for every change;
  *   - the MBSA panel contractors: name, other spellings seen in REMARKS, on or off the panel;
  *   - the areas: name, spellings seen in DESTINATION, and whether the area is in Shah Alam
- *     (chosen when the area is added, because it decides the source of every trip).
+ *     (chosen when the area is added, because it decides the source of every trip);
+ *   - which portal accounts belong to McSynergy (they submit the monthly report).
  * Waste types are shown only: they are the rows of committee paper section J.
  * Items are never deleted, so trips already kept keep their name. Everyone else may look only.
  *
  * GET shows the page. POST does one action (field "tindakan") and ALWAYS redirects back.
  * Flash messages show only fixed text, numbers and list names, never free text as HTML.
  *
- * TEMPORARY: changes are kept in the session (CwReference). When the tables exist, write them
- * there and in the audits table: audit('UPDATED', 'ref_cw_area' / 'ref_cw_panel_contractor' / 'cw_setting', ...).
+ * Every change is saved in the tables with an audit row (CwReference, CwAccount); the change
+ * history on the page reads those audit rows.
  */
 
 require_once dirname(__DIR__) . '/Shared/Figures.php';
@@ -25,23 +26,13 @@ const CW_REF_NAME_MAX     = 100;
 const CW_REF_SPELLING_MAX = 60;
 const CW_REF_SPELLINGS    = 15;   // spellings per item
 const CW_REF_NOTE_MAX     = 500;
-const CW_REF_LISTS        = ['panel' => 'Panel Kontraktor MBSA', 'areas' => 'Kawasan', 'limits' => 'Had Semakan Fail Trip'];
+const CW_REF_LISTS        = ['panel' => 'Panel Kontraktor MBSA', 'areas' => 'Kawasan', 'limits' => 'Had Semakan Fail Trip', 'accounts' => 'Akaun McSynergy'];
 
 if (!function_exists('handleCwReference')) {
-    /** Trips kept in this session that use each item. @return array{panel:array<string,int>,areas:array<string,int>} */
+    /** Saved trips (cw_trip, not removed) that use each item. @return array{panel:array<string,int>,areas:array<string,int>} */
     function cwReferenceUses(): array
     {
-        $out = ['panel' => [], 'areas' => []];
-        foreach (array_keys(CwSampleData::all()) as $ym) {
-            foreach (CwSampleData::trips($ym) as $t) {
-                $out['areas'][$t['area']] = ($out['areas'][$t['area']] ?? 0) + 1;
-                if ($t['panel'] !== null) {
-                    $out['panel'][$t['panel']] = ($out['panel'][$t['panel']] ?? 0) + 1;
-                }
-            }
-        }
-
-        return $out;
+        return CwReport::tripUses();
     }
 
     /** The name from the form, checked against the other items of the list. [name, error] */
@@ -109,14 +100,14 @@ if (!function_exists('handleCwReference')) {
             case 'LIMITS':
                 $values  = [];
                 $changes = [];
-                foreach (CwReference::LIMITS as $key => [$label, , $min, $max, $unit]) {
+                foreach (CwReference::limitRows() as $key => ['label' => $label, 'min' => $min, 'max' => $max, 'unit' => $unit]) {
                     $v = is_string($_POST['had'][$key] ?? null) ? trim($_POST['had'][$key]) : '';
                     if (preg_match('/^\d{1,6}$/', $v) !== 1 || (int) $v < $min || (int) $v > $max) {
                         $fail(sprintf('%s mesti nombor bulat antara %s dan %s.', $label, number_format($min), number_format($max)), 'had');
                     }
                     $values[$key] = (int) $v;
                     if ((int) $v !== CwReference::limit($key)) {
-                        $changes[] = $label . ' ' . number_format(CwReference::limit($key)) . ' → ' . number_format((int) $v) . ($unit === '%' ? '%' : ' ' . $unit);
+                        $changes[$key] = $label . ' ' . number_format(CwReference::limit($key)) . ' → ' . number_format((int) $v) . ($unit === '%' ? '%' : ' ' . $unit);
                     }
                 }
                 if ($values['TRIP_KG_MIN'] >= $values['TRIP_KG_MAX']) {
@@ -129,7 +120,7 @@ if (!function_exists('handleCwReference')) {
                 if (mb_strlen($note) < 5 || mb_strlen($note) > CW_REF_NOTE_MAX) {
                     $fail(sprintf('Sebab perubahan mesti antara 5 dan %d aksara.', CW_REF_NOTE_MAX), 'had');
                 }
-                CwReference::setLimits($values, implode('; ', $changes), $note);
+                CwReference::setLimits($values, $changes, $note);
                 setFlash('success', 'Had semakan disimpan. Ia digunakan bagi fail trip yang dimuat naik selepas ini.');
                 redirect($self . '#had', 303);
 
@@ -143,13 +134,9 @@ if (!function_exists('handleCwReference')) {
                 $new                  = CwReference::newCode($list);
                 [$spellings, $error]  = cwReferenceSpellings($list, $new);
                 $error !== null && $fail($error, $anchor);
-                $values = ['name' => $name, 'spellings' => $spellings];
-                if ($list === 'areas') {
-                    $values['inside'] = ($_POST['dalam'] ?? '') === '1';
-                } else {
-                    $values['active'] = true;
-                }
-                CwReference::setItem($list, $new, $values, '"' . $name . '" ditambah' . ($list === 'areas' ? ($values['inside'] ? ' (dalam Shah Alam)' : ' (luar Shah Alam)') : ''));
+                $inside = $list === 'areas' && ($_POST['dalam'] ?? '') === '1';
+                CwReference::addItem($list, $name, $spellings, $list === 'areas' ? $inside : true,
+                    '"' . $name . '" ditambah' . ($list === 'areas' ? ($inside ? ' (dalam Shah Alam)' : ' (luar Shah Alam)') : ''));
                 setFlash('success', CW_REF_LISTS[$list] . ': item baharu ditambah.');
                 redirect($self . '#' . $anchor, 303);
 
@@ -161,7 +148,7 @@ if (!function_exists('handleCwReference')) {
                 $anchor = 'ref-' . $list . '-' . $code;
                 $old    = $items[$code][0];
                 $name   = $old;
-                if (!($list === 'areas' && in_array($code, CwReference::FIXED_AREAS, true))) {
+                if (!($list === 'areas' && CwReference::isFixedArea($code))) {
                     [$name, $error] = cwReferenceName($list, $code);
                     $error !== null && $fail($error, $anchor);
                 }
@@ -178,7 +165,7 @@ if (!function_exists('handleCwReference')) {
                 if ($changes === []) {
                     $fail('Tiada perubahan pada item ini.', $anchor);
                 }
-                CwReference::setItem($list, $code, ['name' => $name, 'spellings' => $spellings], $old . ': ' . implode('; ', $changes));
+                CwReference::updateItem($list, $code, $name, $spellings, $old . ': ' . implode('; ', $changes));
                 setFlash('success', CW_REF_LISTS[$list] . ': perubahan disimpan.');
                 redirect($self . '#' . $anchor, 303);
 
@@ -188,14 +175,29 @@ if (!function_exists('handleCwReference')) {
                     break;
                 }
                 [$name, $active] = $panel[$code];
-                CwReference::setItem('panel', $code, ['active' => !$active], '"' . $name . '" ' . ($active ? 'dikeluarkan daripada panel' : 'dimasukkan semula ke dalam panel'));
+                CwReference::setPanelActive($code, !$active, '"' . $name . '" ' . ($active ? 'dikeluarkan daripada panel' : 'dimasukkan semula ke dalam panel'));
                 setFlash('success', $active ? 'Kontraktor ditanda bukan lagi panel. Trip lama kekal.' : 'Kontraktor dimasukkan semula ke dalam panel.');
                 redirect($self . '#ref-panel-' . $code, 303);
 
-            case 'RESET':
-                CwReference::reset();
-                setFlash('success', 'Semua perubahan senarai rujukan dibuang. Nilai asal digunakan semula.');
-                redirect($self, 303);
+            case 'ACCOUNT':
+                $accounts = CwAccount::candidates();
+                $user     = is_string($_POST['pengguna'] ?? null) && ctype_digit($_POST['pengguna']) ? (int) $_POST['pengguna'] : 0;
+                if (!isset($accounts[$user])) {
+                    break;
+                }
+                $on = ($_POST['paut'] ?? '') === '1';
+                if ($on === $accounts[$user]['linked']) {
+                    setFlash('info', 'Tiada perubahan: akaun ini ' . ($on ? 'sudah' : 'belum') . ' dipaut kepada ' . CwReport::OPERATOR . '.');
+                    redirect($self . '#akaun-mcs', 303);
+                }
+                try {
+                    CwAccount::link($user, $on, $accounts[$user]['name'] . ' ' . ($on ? 'dipaut kepada ' : 'tidak lagi dipaut kepada ') . CwReport::OPERATOR);
+                } catch (DomainException) {
+                    setFlash('error', 'Akaun ini dipaut kepada syarikat lain. Buang pautan itu dahulu dalam modul berkenaan.');
+                    redirect($self . '#akaun-mcs', 303);
+                }
+                setFlash('success', $on ? 'Akaun dipaut. Ia kini boleh menghantar laporan bulanan sebagai ' . CwReport::OPERATOR . '.' : 'Pautan akaun dibuang. Ia tidak lagi boleh menghantar laporan.');
+                redirect($self . '#akaun-mcs', 303);
         }
 
         setFlash('error', 'Tindakan tidak sah.');
@@ -207,7 +209,7 @@ if (!function_exists('handleCwReference')) {
     {
         requireAuth();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            if (isset($_POST['cuba_sebagai']) || isset($_POST['set_semula'])) {
+            if (isset($_POST['cuba_sebagai'])) {
                 cwHandleTry(routeUrl('waste-construction-reference'));
             }
             cwReferenceSave();
@@ -223,14 +225,14 @@ if (!function_exists('handleCwReference')) {
         return [
             'self'     => routeUrl('waste-construction-reference'),
             'mayEdit'  => cwActor()['key'] === 'ADMIN',
-            'limits'   => CwReference::limits(),
+            'limits'   => CwReference::limitRows(),
+            'accounts' => CwAccount::candidates(),
             'panel'    => CwReference::panel(),
             'areas'    => CwReference::areas(),
             'types'    => CwReference::TYPES,
             'typeSpellings' => $typeSpellings,
             'uses'     => cwReferenceUses(),
             'log'      => CwReference::log(),
-            'changed'  => CwReference::log() !== [],
             'old'      => is_array($old) ? $old : ['form' => '', 'post' => []],
             'flash'    => pullFlash(),
         ];
