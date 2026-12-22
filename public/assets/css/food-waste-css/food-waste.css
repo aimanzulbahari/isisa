@@ -84,6 +84,11 @@ input[type="date"].toolbar-ctl {
     font-size: 0.875rem;
 }
 
+/* Teks contoh sama warna dengan kotak borang lain: #999 asal Select2 terlalu pudar (2.8:1, WCAG 1.4.3) */
+.form-isisa .select2-container--default .select2-selection__placeholder {
+    color: var(--isisa-text-muted);
+}
+
 .was-validated select:invalid + .select2-container .select2-selection--single {
     border-color: var(--bs-form-invalid-border-color);
 }

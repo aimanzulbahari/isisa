@@ -24,8 +24,9 @@ declare(strict_types=1);
  * Not yet: photos at the centre (C3.10, optional). They need file storage like the
  * Helpdesk attachments (storage/ + a download route).
  *
- * TEMPORARY: saving goes to FwReceiptSampleData (session only). When fw_receipt exists,
- * also write the audit log: audit('CREATED', FW_RECEIPT_TABLE, $id, null, $data).
+ * Saving inserts into fw_receipt and fw_receipt_reject_reason in one transaction, with a
+ * reference number from ref_no_counters and an audits row, and links the matched
+ * collections (Receipt/ReceiptData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
@@ -151,7 +152,7 @@ if (!function_exists('fwReceiptCheck')) {
                 return "Tiada kutipan {$contractorName} ke pusat ini pada tarikh ini: penjelasan wajib.";
             }
             $diff = ($received - $matched['kg']) / $matched['kg'] * 100;
-            $limit = FwReceiptSampleData::diffPct($data['tarikh_terima']);
+            $limit = FwReceiptData::diffPct($data['tarikh_terima']);
             if (abs($diff) > $limit) {
                 return sprintf('Beza dengan kutipan %s melebihi %d%%: penjelasan wajib.', fwPct($diff), $limit);
             }
@@ -204,8 +205,7 @@ if (!function_exists('fwReceiptSave')) {
         }
 
         $refNo = FwReceiptNewModel::create(fwReceiptValues($data) + [
-            'created_by'      => currentUserId(),   // cannot review this record (D2)
-            'created_by_name' => userDisplayName(),
+            'created_by' => currentUserId(),   // cannot review this record (D2)
         ]);
 
         // Offered again on the next receipt (see fwReceiptLast)

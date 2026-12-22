@@ -131,7 +131,7 @@ $faq = [
                                 <dd class="text-muted mb-2">Akan dimaklumkan</dd>
                                 <?php foreach ($view['zones'] as $zone): ?>
                                     <dt class="fw-semibold">Penyelia <?= e($zone['name']) ?></dt>
-                                    <dd class="text-muted mb-2">Akan dimaklumkan · <?= e(implode(', ', $zone['centres'])) ?></dd>
+                                    <dd class="text-muted mb-2"><?= e($zone['supervisors'] !== [] ? implode(', ', $zone['supervisors']) : 'Akan dimaklumkan') ?> · <?= e(implode(', ', $zone['centres'])) ?></dd>
                                 <?php endforeach; ?>
                             </dl>
                             <address class="small text-muted mb-0">

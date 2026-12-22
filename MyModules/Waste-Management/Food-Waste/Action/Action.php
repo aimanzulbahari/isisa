@@ -57,11 +57,7 @@ $hidden   = static function (array $back): string {
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'review'; require dirname(__DIR__) . '/Record/AreaTabs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Action/ActionModel.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Senarai ini dikira daripada rekod setiap kali halaman dibuka; tindakan yang ditanda disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
@@ -181,7 +177,7 @@ $hidden   = static function (array $back): string {
                                                             <input type="hidden" name="kunci" value="<?= e($a['key']) ?>">
                                                             <input type="hidden" name="tindakan" value="DONE">
                                                             <label for="<?= e($fid) ?>" class="visually-hidden">Tindakan yang diambil bagi <?= e($a['title']) ?></label>
-                                                            <input type="text" id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" value="<?= e($st['note'] ?? '') ?>" required placeholder="Tindakan yang diambil">
+                                                            <textarea id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" rows="2" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" required placeholder="Tindakan yang diambil"><?= e($st['note'] ?? '') ?></textarea>
                                                             <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline align-self-start"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Tandakan Selesai</span></button>
                                                         </form>
                                                         <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>" class="mt-1">

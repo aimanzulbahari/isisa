@@ -4,8 +4,7 @@ declare(strict_types=1);
 /**
  * FwReceiptNewModel: data for the "Rekod Penerimaan" page (New.php).
  *
- * TEMPORARY: reads and writes FwReceiptSampleData (session only) instead of the database.
- * When fw_receipt exists, rewrite these methods as SQL with the same names:
+ * Reads and writes fw_receipt through Receipt/ReceiptData.php:
  *   - the *Options() methods read facility, contractor_company, fw_field_staff, ref_fw_reject_reason;
  *   - collectedTo() sums fw_collection by centre + date + contractor;
  *   - exists() / ticketUsedBy() look up fw_receipt;
@@ -13,48 +12,48 @@ declare(strict_types=1);
  *     fw_collection.fw_receipt_id on the matched collections, and returns the reference number.
  */
 
-require_once dirname(__DIR__) . '/ReceiptSampleData.php';
+require_once dirname(__DIR__) . '/ReceiptData.php';
 
 final class FwReceiptNewModel
 {
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** @return array<string,string> */
     public static function contractorOptions(): array
     {
-        return FwPremiseSampleData::CONTRACTORS;
+        return FwReferenceData::contractors();
     }
 
     /** @return array<string,string> */
     public static function staffOptions(array $keep = []): array
     {
-        return FwReceiptSampleData::staffOptions($keep);
+        return FwReceiptData::staffOptions($keep);
     }
 
     /** @return array<string,string> */
     public static function reasonOptions(array $keep = []): array
     {
-        return FwReceiptSampleData::reasonOptions($keep);
+        return FwReceiptData::reasonOptions($keep);
     }
 
     /** @return array{count:int,kg:float,rows:array<int,array<string,mixed>>} */
     public static function collectedTo(string $centre, string $date, string $contractor): array
     {
-        return FwReceiptSampleData::collectedTo($centre, $date, $contractor);
+        return FwReceiptData::collectedTo($centre, $date, $contractor);
     }
 
     public static function exists(string $centre, string $date, string $contractor, string $except = ''): ?string
     {
-        return FwReceiptSampleData::exists($centre, $date, $contractor, $except);
+        return FwReceiptData::exists($centre, $date, $contractor, $except);
     }
 
     public static function ticketUsedBy(string $centre, string $ticket, string $except = ''): ?string
     {
-        return FwReceiptSampleData::ticketUsedBy($centre, $ticket, $except);
+        return FwReceiptData::ticketUsedBy($centre, $ticket, $except);
     }
 
     /**
@@ -69,7 +68,7 @@ final class FwReceiptNewModel
     {
         $receipts = [];
         $tickets  = [];
-        foreach (FwReceiptSampleData::rows() as $r) {
+        foreach (FwReceiptData::rows() as $r) {
             if ($r['reference_no'] === ($editing['reference_no'] ?? '')) {
                 continue;
             }
@@ -84,23 +83,23 @@ final class FwReceiptNewModel
         }
 
         return [
-            'collections' => FwReceiptSampleData::collectionIndex(),
+            'collections' => FwReceiptData::collectionIndex(),
             'receipts'    => $receipts,
             'tickets'     => $tickets,
-            'waiting'     => array_map(static fn (array $w): array => [$w['date'], $w['centre'], $w['contractor']], FwReceiptSampleData::waiting()),
-            'contractors' => FwPremiseSampleData::CONTRACTORS,
-            'diffPct'     => FwReferenceSampleData::periods('RECEIPT_DIFF_PCT'),
+            'waiting'     => array_map(static fn (array $w): array => [$w['date'], $w['centre'], $w['contractor']], FwReceiptData::waiting()),
+            'contractors' => FwReferenceData::contractors(),
+            'diffPct'     => FwReferenceData::periods('RECEIPT_DIFF_PCT'),
         ];
     }
 
     public static function previewReferenceNo(): string
     {
-        return FwReceiptSampleData::nextReferenceNo();
+        return FwReceiptData::nextReferenceNo();
     }
 
     /** Record a receipt. Returns its reference number. */
     public static function create(array $data): string
     {
-        return FwReceiptSampleData::add($data);
+        return FwReceiptData::create($data);
     }
 }

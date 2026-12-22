@@ -22,8 +22,7 @@ declare(strict_types=1);
  * Flash messages show only values from fixed lists and numbers, never what was typed
  * (toastr shows messages as HTML).
  *
- * TEMPORARY: saving goes to FwRequestSampleData (session only). When fw_compost_request exists,
- * also write the audit log: audit('CREATED', FW_REQUEST_TABLE, $id, null, $data).
+ * Saving inserts fw_compost_request with audit('CREATED') (Request/RequestData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';

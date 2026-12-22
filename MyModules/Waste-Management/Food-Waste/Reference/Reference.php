@@ -41,21 +41,13 @@ $view = handleFwReference();
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: perubahan disimpan dalam sesi (lihat Reference/ReferenceSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
+                <div class="alert alert-info small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span class="me-auto">Perubahan di halaman ini disimpan dalam sesi sahaja dan hilang apabila log keluar. Nilai asal ialah cadangan sehingga JKAKS menetapkannya.</span>
-                    <?php if ($view['log'] !== []): ?>
-                        <form method="post" action="<?= e($view['self']) ?>" class="flex-sm-shrink-0">
-                            <?= csrfField() ?>
-                            <input type="hidden" name="tindakan" value="RESET">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Buang semua perubahan</button>
-                        </form>
-                    <?php endif; ?>
+                    <span>Nilai asal had ialah cadangan sehingga JKAKS menetapkannya. Setiap perubahan di halaman ini direkod bersama nama dan masa.</span>
                 </div>
 
                 <div class="row g-3 g-lg-4">
-                    <!-- Had semakan (jadual fw_setting kelak) -->
+                    <!-- Had semakan (jadual fw_setting) -->
                     <div class="col-12 col-lg-8">
                         <form id="had" method="post" action="<?= e($view['self']) ?>" novalidate data-fw-validate class="isisa-card p-3 p-md-4 animate-in delay-1">
                             <?= csrfField() ?>
@@ -102,7 +94,7 @@ $view = handleFwReference();
                                     <?php foreach (array_slice($view['log'], 0, 15) as $entry): ?>
                                         <li>
                                             <div class="text-muted"><?= e(fwDate('d M Y, H:i', $entry['at'])) ?> · <?= e($entry['user_name']) ?></div>
-                                            <div><span class="fw-semibold"><?= e(FwReferenceSampleData::title($entry['list'])) ?>:</span> <?= e($entry['what']) ?></div>
+                                            <div><span class="fw-semibold"><?= e(FwReferenceData::title($entry['list'])) ?>:</span> <?= e($entry['what']) ?></div>
                                             <?php if (($entry['note'] ?? '') !== ''): ?><div class="text-muted fst-italic">"<?= e($entry['note']) ?>"</div><?php endif; ?>
                                         </li>
                                     <?php endforeach; ?>
@@ -294,6 +286,54 @@ $view = handleFwReference();
                             </section>
                         </div>
                     <?php endforeach; ?>
+
+                    <!-- Penyelia zon (jadual user_assignment): zon yang disemak oleh setiap akaun Penyemak -->
+                    <div class="col-12">
+                        <section class="isisa-card p-3 p-md-4 animate-in delay-6" id="penyelia-zon" aria-labelledby="penyeliaZonTitle">
+                            <h3 class="h6 fw-semibold mb-1" id="penyeliaZonTitle">Penyelia Zon</h3>
+                            <p class="text-muted small mb-3">Setiap akaun Penyemak menyemak rekod satu zon sahaja: rekod yang dihantar ke pusat kompos dalam zon itu. Akaun yang belum diberi zon tidak boleh menyokong apa-apa rekod. Akaun baharu dibuat oleh pentadbir portal dengan peranan Penyemak.</p>
+                            <?php if ($view['supervisors'] === []): ?>
+                                <p class="small text-muted mb-0">Belum ada akaun Penyemak yang aktif.</p>
+                            <?php else: ?>
+                                <div class="table-responsive form-isisa">
+                                    <table class="table table-isisa table-stack fw-table fw-list align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Nama</th>
+                                                <th scope="col">E-mel</th>
+                                                <th scope="col" style="min-width: 14rem;">Zon</th>
+                                                <th scope="col" class="text-end">Tindakan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($view['supervisors'] as $userId => $person): $formId = 'ref-supervisor-' . (int) $userId; ?>
+                                                <tr>
+                                                    <td class="fw-title"><?= e($person['name']) ?></td>
+                                                    <td data-label="E-mel" class="text-break"><?= e($person['email'] !== '' ? $person['email'] : '-') ?></td>
+                                                    <td data-label="Zon">
+                                                        <select class="form-select form-select-sm" form="<?= e($formId) ?>" name="zon" aria-label="Zon bagi <?= e($person['name']) ?>">
+                                                            <option value="">Belum diberi zon</option>
+                                                            <?php foreach ($view['zoneOptions'] as $code => $name): ?>
+                                                                <option value="<?= e($code) ?>" <?= $person['zone'] === $code ? 'selected' : '' ?>><?= e($name) ?><?= isset($view['zoneCentres'][$code]) ? ' (' . e($view['zoneCentres'][$code]) . ')' : '' ?></option>
+                                                            <?php endforeach; ?>
+                                                        </select>
+                                                    </td>
+                                                    <td class="text-end fw-full" data-label="Tindakan">
+                                                        <form id="<?= e($formId) ?>" method="post" action="<?= e($view['self']) ?>">
+                                                            <?= csrfField() ?>
+                                                            <input type="hidden" name="tindakan" value="SUPERVISOR">
+                                                            <input type="hidden" name="pengguna" value="<?= (int) $userId ?>">
+                                                            <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" title="Simpan" aria-label="Simpan zon <?= e($person['name']) ?>"><i class="bi bi-check2" aria-hidden="true"></i><span>Simpan</span></button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php endif; ?>
+                        </section>
+                    </div>
                 </div>
             </main>
 

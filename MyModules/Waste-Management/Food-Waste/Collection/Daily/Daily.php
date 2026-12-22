@@ -44,11 +44,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                 <?php $breadcrumbs = array_map(static fn(array $c): array => $c['label'] === 'Kutipan' ? ['label' => 'Senarai Kutipan'] + $c : $c, breadcrumbTrail()); ?>
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Collection/CollectionSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Pilih pusingan: tarikh dan kontraktor -->
                 <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 animate-in delay-1">
@@ -147,7 +143,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                                             <td class="small" data-label="Pusat Kompos"><?= e($p['centre_name']) ?></td>
                                             <td class="text-end tabular-nums small text-nowrap" data-label="Biasanya (kg)"><?= $band !== null ? e($kg($band['median'])) : '<span class="text-muted">-</span>' ?></td>
                                             <td data-label="Berat (kg)">
-                                                <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][berat]" value="<?= e($typed($ref, 'berat')) ?>" inputmode="decimal" maxlength="7" pattern="\d{1,4}(\.\d{1,2})?" placeholder="0.00" data-daily-weight aria-labelledby="<?= e($id) ?>Name" aria-describedby="<?= e($id) ?>Check" <?= $first ? 'autofocus' : '' ?>>
+                                                <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][berat]" value="<?= e($typed($ref, 'berat')) ?>" inputmode="decimal" maxlength="7" pattern="\d{1,4}(\.\d{1,2})?" placeholder="0.00" data-daily-weight aria-labelledby="<?= e($id) ?>Name" aria-describedby="<?= e($id) ?>Check" <?= $first ? 'data-daily-first' : '' ?>>
                                             </td>
                                             <td data-label="Cara">
                                                 <select class="form-select form-select-sm" name="baris[<?= e($ref) ?>][cara]" aria-label="Cara berat bagi <?= e($p['name']) ?>">
@@ -216,6 +212,12 @@ $kg    = static fn(float $v): string => number_format($v, 2);
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
+            // Start typing at the first weight on a wide screen only: on a phone, focusing on load
+            // scrolls past the instructions and may open the keyboard
+            var first = document.querySelector('[data-daily-first]');
+            if (first && window.matchMedia('(min-width: 768px)').matches) {
+                first.focus();
+            }
             <?php foreach ($view['flash'] as $f): ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>

@@ -112,6 +112,6 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
         <label for="receiptExplanation" class="form-label">Penjelasan Perbezaan</label>
         <textarea class="form-control" id="receiptExplanation" name="penjelasan" rows="3" maxlength="1000" aria-describedby="receiptExplanationHelp"><?= e($val('penjelasan')) ?></textarea>
         <div class="invalid-feedback">Penjelasan wajib bagi perbezaan ini.</div>
-        <div id="receiptExplanationHelp" class="form-text">Wajib jika berat diterima berbeza lebih daripada <?= FwReceiptSampleData::diffPct($view['dateWas'] ?? '') ?>% daripada kutipan kontraktor ini, atau tiada kutipan untuk dipadankan.</div>
+        <div id="receiptExplanationHelp" class="form-text">Wajib jika berat diterima berbeza lebih daripada <?= FwReceiptData::diffPct($view['dateWas'] ?? '') ?>% daripada kutipan kontraktor ini, atau tiada kutipan untuk dipadankan.</div>
     </div>
 </div>

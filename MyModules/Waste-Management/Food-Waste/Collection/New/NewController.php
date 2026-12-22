@@ -21,8 +21,8 @@ declare(strict_types=1);
  * Contractor (C2.4): taken from the premise for now. When contractor accounts are linked
  * (user_assignment), take it from the logged-in contractor and list only his / her premises.
  *
- * TEMPORARY: saving goes to FwCollectionSampleData (session only). When fw_collection
- * exists, also write the audit log: audit('CREATED', FW_COLLECTION_TABLE, $id, null, $data).
+ * Saving inserts into fw_collection with a reference number from ref_no_counters and an
+ * audits row (Collection/CollectionData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
@@ -162,8 +162,7 @@ if (!function_exists('fwCollectionSave')) {
         $values   = fwCollectionValues($data, $choices);
         $receipts = fwCollectionReceipts([$values]);   // before saving
         $refNo    = FwCollectionNewModel::create($values + [
-            'created_by'      => currentUserId(),   // cannot review this record (D2)
-            'created_by_name' => userDisplayName(),
+            'created_by' => currentUserId(),   // cannot review this record (D2)
         ]);
 
         setFlash('success', "Kutipan berjaya direkod dan dihantar untuk semakan. ID: {$refNo}");
@@ -172,7 +171,7 @@ if (!function_exists('fwCollectionSave')) {
                 . ' kg) sudah direkod untuk premis ini pada tarikh yang sama.');
         }
         fwCollectionReceiptChanges($receipts, [$values], "Kutipan {$refNo} ditambah.");
-        $late = FwCollectionSampleData::lateDays($data['tarikh_kutipan'], date('Y-m-d'));
+        $late = FwCollectionData::lateDays($data['tarikh_kutipan'], date('Y-m-d'));
         if ($late > 0) {
             setFlash('info', "Rekod ini ditanda lewat: dihantar {$late} hari selepas tarikh akhir.");
         }
