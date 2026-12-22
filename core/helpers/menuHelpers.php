@@ -35,7 +35,8 @@ if (!function_exists('menuRoles')) {
             'waste-food'         => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             'waste-construction' => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             'waste-industrial'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
-            'waste-recycling'    => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
+            // Kitar Semula: USERS untuk akaun pengusaha (dipautkan dalam ks_pengguna_pengusaha)
+            'waste-recycling'    => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER', 'USERS'],
             'waste-contractor'   => ['SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER'],
             // PENGURUSAN UTAMA
             'wisma'              => ['SUPERADMIN'],
@@ -82,5 +83,32 @@ if (!function_exists('canSeeAnyMenu')) {
             }
         }
         return false;
+    }
+}
+
+if (!function_exists('isLinkedContractor')) {
+    /**
+     * Is the logged-in user a contractor account (role USERS) linked to a contractor in
+     * Operasi-Kontraktor (opk_kontraktor.users_id)? Such users see the Operasi-Kontraktor
+     * menu with their own pages only (Dashboard, Laporan Operasi, KPI & Prestasi).
+     */
+    function isLinkedContractor(): bool
+    {
+        static $linked = null;
+
+        if ($linked === null) {
+            $linked = false;
+            $id = currentUserId();
+            if ($id !== null && hasRole('USERS')) {
+                try {
+                    $stmt = db()->prepare('SELECT 1 FROM opk_kontraktor WHERE users_id = :id AND ref_status_id = 1 LIMIT 1');
+                    $stmt->execute(['id' => $id]);
+                    $linked = (bool) $stmt->fetchColumn();
+                } catch (Throwable) {
+                    $linked = false; // Table not installed yet
+                }
+            }
+        }
+        return $linked;
     }
 }

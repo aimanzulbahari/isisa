@@ -27,6 +27,7 @@ $view = handleFwStockView();
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -60,12 +61,20 @@ $view = handleFwStockView();
                             <?php if ($view['noReceipt']): ?>
                                 <div class="alert alert-info small mt-3 mb-0" role="note">Jualan ini tiada no. resit. Jika ada resit, tambah nombornya dengan Sunting Rekod.</div>
                             <?php endif; ?>
+                            <?php if ($view['sameReceipt'] !== []): ?>
+                                <div class="alert alert-warning small mt-3 mb-0" role="note">No. resit ini juga digunakan dalam
+                                    <?php foreach ($view['sameReceipt'] as $i => $s): ?><?= $i > 0 ? ', ' : '' ?><a href="<?= e($s['url']) ?>" class="fw-semibold tabular-nums text-nowrap"><?= e($s['id']) ?></a><?php endforeach; ?>.
+                                    Semak jika jualan ini direkod dua kali.</div>
+                            <?php endif; ?>
+                            <?php if ($view['requestUrl'] !== ''): ?>
+                                <p class="small mt-3 mb-0">Dibuat daripada permohonan <a href="<?= e($view['requestUrl']) ?>" class="fw-semibold tabular-nums text-nowrap"><?= e($view['requestNo']) ?></a>.</p>
+                            <?php endif; ?>
                         </section>
 
                         <!-- Baki stok pusat sekarang, semua rekod -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="stockTitle">
                             <h3 class="h6 fw-semibold mb-1" id="stockTitle">Baki Stok <?= e($view['centre']) ?></h3>
-                            <p class="text-muted small mb-2">Sekarang, selepas semua rekod pusat ini.</p>
+                            <p class="text-muted small mb-3">Sekarang, selepas semua rekod pusat ini.</p>
                             <div class="stat-value tabular-nums mb-2"><?= e($view['balance']) ?></div>
                             <dl class="row g-3 mb-3">
                                 <?php foreach ($view['stock'] as $label => $value): ?>
@@ -82,7 +91,7 @@ $view = handleFwStockView();
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Tindakan: Sunting sahaja. Disemak semula oleh pelayan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold mb-2" id="actionTitle">Tindakan</h3>
+                            <h3 class="h6 fw-semibold mb-1" id="actionTitle">Tindakan</h3>
                             <p class="small mb-0">Rekod stok tidak melalui semakan penyelia.</p>
                             <?php require dirname(__DIR__, 2) . '/Record/EditButton.php'; ?>
                         </section>

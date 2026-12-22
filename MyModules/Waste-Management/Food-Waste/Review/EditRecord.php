@@ -11,8 +11,10 @@ declare(strict_types=1);
  * Both keep the old and new values and the note in "Perjalanan Rekod" on the record page.
  */
 
+require_once dirname(__DIR__) . '/Access.php';
 require_once __DIR__ . '/ReviewModel.php';
 require_once __DIR__ . '/ReviewDetails.php';
+require_once dirname(__DIR__) . '/Report/ReportChanges.php';
 
 /** Record type => [route of its Sunting page, route of its record page, route of its list] */
 const FW_EDIT_ROUTES = [
@@ -24,7 +26,7 @@ if (!function_exists('fwEditOpen')) {
     /** The record in ?id=. Goes back with a message when it does not exist or this user may not edit it. */
     function fwEditOpen(string $type): array
     {
-        requireAuth();
+        fwRequireAccess();
         [, $viewRoute, $listRoute] = FW_EDIT_ROUTES[$type];
 
         $id  = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
@@ -97,8 +99,9 @@ if (!function_exists('fwEditSave')) {
      * @param array<string,mixed>  $data   the form fields as typed (shown again when saving is refused)
      * @param string|null          $error  the message when a field is wrong
      * @param array<string,mixed>  $values the values to store ([] when $error is set)
+     * @param callable|null        $after  called after saving, to tell the user what else the edit changed
      */
-    function fwEditSave(array $row, array $data, ?string $error, array $values): never
+    function fwEditSave(array $row, array $data, ?string $error, array $values, ?callable $after = null): never
     {
         [$editRoute, $viewRoute] = FW_EDIT_ROUTES[$row['type']];
         $id   = (string) $row['reference_no'];
@@ -122,6 +125,12 @@ if (!function_exists('fwEditSave')) {
         setFlash('success', $row['status'] === 'VERIFIED'
             ? "{$id} diubah dan kekal Disahkan."
             : "{$id} dihantar semula untuk semakan penyelia zon.");
+        if ($after !== null) {
+            $after();
+        }
+        if ($row['status'] === 'VERIFIED') {
+            fwReportEditMessage($row['type'], $row, $changed);
+        }
         redirect(routeUrl($viewRoute, ['id' => $id]), 303);
     }
 }
@@ -175,6 +184,9 @@ if (!function_exists('fwEditView')) {
             }
         } elseif ($row['status'] === 'VERIFIED') {
             $notices[] = 'Rekod ini sudah disahkan. Sebagai pentadbir, anda boleh mengubahnya. Rekod kekal Disahkan, dan nilai lama dan baharu disimpan dalam Perjalanan Rekod.';
+            if (($notice = fwReportEditNotice($row['type'], $row)) !== null) {
+                $notices[] = $notice;
+            }
         } else {
             $notices[] = ($row['supported'] ? 'Rekod ini sudah disokong oleh penyelia zon.' : 'Rekod ini sedang menunggu semakan penyelia zon.')
                 . ' Selepas disunting, rekod disemak semula dari awal.';

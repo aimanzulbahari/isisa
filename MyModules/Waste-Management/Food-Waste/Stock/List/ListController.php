@@ -12,8 +12,10 @@ declare(strict_types=1);
  * see the "Sisa Makanan" menu. Later (URS A1 to A3): centre staff see only their centre.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/ListModel.php';
 require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
+require_once dirname(__DIR__, 2) . '/Record/DateFilter.php';
 
 const FW_STOCK_LIST_PER_PAGE = 10;
 
@@ -44,12 +46,15 @@ if (!function_exists('fwStockListRow')) {
         if ($row['type'] === 'SALE' && $row['receipt_no'] === '') {
             $flags[] = ['muted', 'Tiada no. resit'];
         }
+        if ($row['same_receipt'] !== []) {
+            $flags[] = ['warning', 'No. resit sama dengan ' . implode(', ', $row['same_receipt'])];
+        }
 
         $kg = number_format((float) $row['weight_kg'], 2);
 
         return [
             'ref_no'    => (string) $row['reference_no'],
-            'date'      => date('d M Y', strtotime((string) $row['date'])),
+            'date'      => fwDate('d M Y', (string) $row['date']),
             'centre'    => (string) $row['centre_name'],
             'recipient' => $adjustment
                 ? 'Pelarasan stok (' . mb_strtolower(FwStockSampleData::DIRECTIONS[$row['direction']] ?? '-') . ')'
@@ -73,7 +78,7 @@ if (!function_exists('handleFwStockList')) {
      */
     function handleFwStockList(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $typeOptions   = FwStockListModel::typeOptions();
         $centreOptions = FwStockListModel::centreOptions();
@@ -84,9 +89,10 @@ if (!function_exists('handleFwStockList')) {
         $q      = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $centre = $pick('centre', $centreOptions);
         $type   = $pick('type', $typeOptions);
+        [$from, $to] = fwListDates();
 
-        $page = paginate(FwStockListModel::count($q, $centre, $type), currentPage(), FW_STOCK_LIST_PER_PAGE);
-        $rows = FwStockListModel::search($q, $centre, $type, $page['per_page'], $page['offset']);
+        $page = paginate(FwStockListModel::count($q, $centre, $type, $from, $to), currentPage(), FW_STOCK_LIST_PER_PAGE);
+        $rows = FwStockListModel::search($q, $centre, $type, $from, $to, $page['per_page'], $page['offset']);
 
         return [
             'rows'          => array_map('fwStockListRow', $rows),
@@ -96,6 +102,8 @@ if (!function_exists('handleFwStockList')) {
             'typeOptions'   => $typeOptions,
             'centreOptions' => $centreOptions,
             'q'             => $q,
+            'from'          => $from,
+            'to'            => $to,
             'centre'        => $centre,
             'type'          => $type,
             'flash'         => pullFlash(),

@@ -15,8 +15,10 @@ declare(strict_types=1);
  * pages are $area . '-view' and $area . '-edit'.
  */
 
+require_once dirname(__DIR__) . '/Access.php';
 require_once __DIR__ . '/RecordSampleData.php';
 require_once dirname(__DIR__) . '/Review/EditRecord.php';
+require_once dirname(__DIR__) . '/Report/ReportChanges.php';
 
 if (!function_exists('fwRecordField')) {
     /** A posted text field, trimmed. */
@@ -34,7 +36,7 @@ if (!function_exists('fwRecordOpen')) {
      */
     function fwRecordOpen(string $area, callable $find): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $row = $find(is_string($_GET['id'] ?? null) ? $_GET['id'] : '');
         if ($row === null) {
@@ -75,7 +77,7 @@ if (!function_exists('fwRecordSave')) {
      *
      * SQL later: UPDATE the record and audit('UPDATED', table, id, old, new) in one transaction.
      *
-     * @param string              $action  EDIT, APPROVE, OUTPUT, STATUS, SEND or DONE
+     * @param string              $action  EDIT, APPROVE, OUTPUT, REWEIGH, STATUS, SEND, DONE or STOCK
      * @param array<string,mixed> $values  only the fields that change
      * @param callable            $details record => its fields as text (label => value), to keep old and new
      */
@@ -84,6 +86,7 @@ if (!function_exists('fwRecordSave')) {
         FwRecordSampleData::add((string) $row['reference_no'], [
             'action'    => $action,
             'values'    => $values,
+            'old'       => array_intersect_key($row, $values),
             'changes'   => fwDetailChanges($details($row), $details(array_replace($row, $values))),
             'note'      => $note,
             'at'        => date('Y-m-d H:i'),
@@ -102,8 +105,9 @@ if (!function_exists('fwRecordSaveEdit')) {
      * @param string|null         $error   the message when a field is wrong
      * @param array<string,mixed> $values  the values to store ([] when $error is set)
      * @param callable            $details record => its fields as text (label => value)
+     * @param callable|null       $after   called after saving, to tell the user what else the edit changed
      */
-    function fwRecordSaveEdit(string $area, array $row, array $data, ?string $error, array $values, callable $details): never
+    function fwRecordSaveEdit(string $area, array $row, array $data, ?string $error, array $values, callable $details, ?callable $after = null): never
     {
         $id   = (string) $row['reference_no'];
         $here = routeUrl($area . '-edit', ['id' => $id]);
@@ -118,6 +122,12 @@ if (!function_exists('fwRecordSaveEdit')) {
 
         fwRecordSave($row, 'EDIT', $changed, $details, $note);
         setFlash('success', "Perubahan pada {$id} disimpan.");
+        if ($after !== null) {
+            $after();
+        }
+        if (isset(FW_REPORT_AREAS[$area])) {
+            fwReportEditMessage(FW_REPORT_AREAS[$area], $row, $changed);
+        }
         redirect(routeUrl($area . '-view', ['id' => $id]), 303);
     }
 }
@@ -134,6 +144,9 @@ if (!function_exists('fwRecordEditView')) {
     {
         $id  = (string) $row['reference_no'];
         $old = fwEditOld($id);
+        if (isset(FW_REPORT_AREAS[$area]) && ($notice = fwReportEditNotice(FW_REPORT_AREAS[$area], $row)) !== null) {
+            $notices[] = $notice;
+        }
 
         return [
             'id'       => $id,
@@ -168,9 +181,11 @@ if (!function_exists('fwRecordTimeline')) {
             'EDIT'    => ['info', 'bi-pencil', 'Disunting'],
             'APPROVE' => ['success', 'bi-check-lg', 'Permohonan diluluskan'],
             'OUTPUT'  => ['success', 'bi-box-arrow-up', 'Kompos keluar direkod'],
+            'REWEIGH' => ['info', 'bi-arrow-repeat', 'Berat sisa dikemas kini ikut penerimaan'],
             'STATUS'  => ['success', 'bi-arrow-right', 'Status dikemas kini'],
             'SEND'    => ['info', 'bi-truck', 'Hantar: pusat pembekal dipilih'],
             'DONE'    => ['success', 'bi-check2-circle', 'Selesai: kompos diserahkan'],
+            'STOCK'   => ['info', 'bi-arrow-repeat', 'Dikemas kini ikut rekod stok'],
         ];
 
         $out = [];

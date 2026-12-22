@@ -17,7 +17,7 @@ $view = handleFwAction();
 $stats    = $view['stats'];
 $pg       = $view['page'];
 $filtered = $view['q'] !== '' || $view['priority'] !== '' || $view['type'] !== '' || $view['status'] !== '';
-$short    = static fn(string $d): string => date('d M Y', strtotime($d));
+$short    = static fn(string $d): string => fwDate('d M Y', $d);
 $hidden   = static function (array $back): string {
     $html = '';
     foreach ($back as $k => $v) {
@@ -40,6 +40,7 @@ $hidden   = static function (array $back): string {
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -72,14 +73,14 @@ $hidden   = static function (array $back): string {
                         ['bi-alarm', $stats['late'], 'Lewat · melepasi tarikh sasaran', ['status' => 'LATE']],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label, $params]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle"><i class="bi <?= e($icon) ?>" aria-hidden="true"></i></div>
                                 </div>
                                 <div>
                                     <div class="stat-value tabular-nums mb-1"><?= (int) $value ?></div>
-                                    <div class="stat-label"><a href="<?= e(routeUrl('waste-food-action', $params)) ?>" class="link-body-emphasis"><?= e($label) ?></a></div>
+                                    <div class="stat-label"><a href="<?= e(routeUrl('waste-food-action', $params)) ?>"><?= e($label) ?></a></div>
                                 </div>
                             </div>
                         </div>
@@ -114,7 +115,7 @@ $hidden   = static function (array $back): string {
                                         <?php endforeach; ?>
                                     </select>
                                     <select id="actionFilterStatus" name="status" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut status">
-                                        <?php foreach (['' => 'Belum Selesai', 'LATE' => 'Lewat Sahaja', 'NEW' => 'Baharu', 'IN_PROGRESS' => 'Dalam Tindakan', 'DONE' => 'Selesai', 'ALL' => 'Semua'] as $code => $label): ?>
+                                        <?php foreach (['' => 'Belum Selesai', 'MINE' => 'Tindakan Saya', 'LATE' => 'Lewat Sahaja', 'NEW' => 'Baharu', 'IN_PROGRESS' => 'Dalam Tindakan', 'DONE' => 'Selesai', 'ALL' => 'Semua'] as $code => $label): ?>
                                             <option value="<?= e($code) ?>" <?= $code === $view['status'] ? 'selected' : '' ?>><?= e($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>
@@ -126,15 +127,15 @@ $hidden   = static function (array $back): string {
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 110px;">Keutamaan</th>
-                                            <th scope="col" style="min-width: 20rem;">Perkara</th>
+                                            <th scope="col" style="width: 96px;">Keutamaan</th>
+                                            <th scope="col" style="min-width: 16rem;">Perkara</th>
                                             <th scope="col">Pegawai Bertanggungjawab</th>
-                                            <th scope="col" style="width: 130px;">Tarikh Sasaran</th>
-                                            <th scope="col" style="width: 150px;">Status</th>
-                                            <th scope="col" style="min-width: 220px;">Tindakan</th>
+                                            <th scope="col" style="width: 104px;">Tarikh Sasaran</th>
+                                            <th scope="col" style="width: 120px;">Status</th>
+                                            <th scope="col" style="min-width: 11rem;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -143,25 +144,28 @@ $hidden   = static function (array $back): string {
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $a): [$priName, $priBadge] = FwActionModel::PRIORITIES[$a['priority']]; [$stName, $stBadge] = FwActionModel::STATUSES[$a['status']]; $st = $a['state'] ?? []; $fid = 'act' . substr(md5($a['key']), 0, 10); ?>
                                             <tr>
-                                                <td><span class="badge-status badge-status-<?= e($priBadge) ?>"><?= e($priName) ?></span></td>
-                                                <td>
+                                                <td data-label="Keutamaan"><span class="badge-status badge-status-<?= e($priBadge) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($priName) ?></span></td>
+                                                <td class="fw-title">
                                                     <a href="<?= e($a['url']) ?>" class="fw-medium"><?= e($a['title']) ?></a>
                                                     <div class="small text-muted"><?= e($a['type_name']) ?> · <?= e($a['detail']) ?></div>
-                                                </td>
-                                                <td class="small"><?= e($a['officer']) ?></td>
-                                                <td class="small text-nowrap">
-                                                    <?= e($short($a['target'])) ?>
-                                                    <?php if ($a['late']): ?><span class="d-block text-danger fw-medium">Lewat</span><?php endif; ?>
-                                                </td>
-                                                <td>
-                                                    <span class="badge-status badge-status-<?= e($stBadge) ?>"><?= e($stName) ?></span>
-                                                    <?php if ($a['status'] === 'IN_PROGRESS'): ?>
-                                                        <div class="small text-muted mt-1"><?= e($st['taken_by'] ?? '') ?>, <?= e(date('d M, H:i', strtotime($st['taken_at'] ?? 'now'))) ?></div>
-                                                    <?php elseif ($a['status'] === 'DONE'): ?>
-                                                        <div class="small text-muted mt-1"><?= e($st['done_by'] ?? '') ?>, <?= e(date('d M, H:i', strtotime($st['done_at'] ?? 'now'))) ?></div>
+                                                    <?php if ($a['before'] !== null): ?>
+                                                        <div class="small text-warning-emphasis mt-1"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Ditandakan selesai pada <?= e($short(substr((string) $a['before']['done_at'], 0, 10))) ?> oleh <?= e($a['before']['done_by']) ?> (<?= e($a['before']['note']) ?>), tetapi puncanya masih ada.</div>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td>
+                                                <td data-label="Pegawai"><?= e($a['officer']) ?></td>
+                                                <td class="text-nowrap" data-label="Tarikh Sasaran">
+                                                    <?= e($short($a['target'])) ?>
+                                                    <?php if ($a['late']): ?><span class="d-block small text-warning-emphasis mt-1">Lewat</span><?php endif; ?>
+                                                </td>
+                                                <td data-label="Status">
+                                                    <span class="badge-status badge-status-<?= e($stBadge) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($stName) ?></span>
+                                                    <?php if ($a['status'] === 'IN_PROGRESS'): ?>
+                                                        <div class="small text-muted mt-1"><?= e($st['taken_by'] ?? '') ?>, <?= e(fwDate('d M, H:i', $st['taken_at'] ?? 'now')) ?></div>
+                                                    <?php elseif ($a['status'] === 'DONE'): ?>
+                                                        <div class="small text-muted mt-1"><?= e($st['done_by'] ?? '') ?>, <?= e(fwDate('d M, H:i', $st['done_at'] ?? 'now')) ?></div>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td class="fw-full" data-label="Tindakan">
                                                     <?php if ($a['status'] === 'NEW'): ?>
                                                         <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>">
                                                             <?= csrfField() ?><?= $hidden($view['back']) ?>
@@ -169,17 +173,36 @@ $hidden   = static function (array $back): string {
                                                             <input type="hidden" name="tindakan" value="TAKE">
                                                             <button type="submit" class="btn btn-sm btn-primary toolbar-ctl"><i class="bi bi-hand-index" aria-hidden="true"></i><span>Ambil Tindakan</span></button>
                                                         </form>
+                                                    <?php elseif ($a['status'] === 'IN_PROGRESS' && !fwActionMayFinish($a)): ?>
+                                                        <span class="small text-muted">Diuruskan oleh <?= e($st['taken_by'] ?? '') ?>.</span>
                                                     <?php elseif ($a['status'] === 'IN_PROGRESS'): ?>
                                                         <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>" class="d-flex flex-column gap-1">
                                                             <?= csrfField() ?><?= $hidden($view['back']) ?>
                                                             <input type="hidden" name="kunci" value="<?= e($a['key']) ?>">
                                                             <input type="hidden" name="tindakan" value="DONE">
                                                             <label for="<?= e($fid) ?>" class="visually-hidden">Tindakan yang diambil bagi <?= e($a['title']) ?></label>
-                                                            <input type="text" id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" required placeholder="Tindakan yang diambil">
+                                                            <input type="text" id="<?= e($fid) ?>" name="nota" class="form-control form-control-sm" minlength="5" maxlength="<?= FW_ACTION_NOTE_MAX ?>" value="<?= e($st['note'] ?? '') ?>" required placeholder="Tindakan yang diambil">
                                                             <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline align-self-start"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Tandakan Selesai</span></button>
+                                                        </form>
+                                                        <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>" class="mt-1">
+                                                            <?= csrfField() ?><?= $hidden($view['back']) ?>
+                                                            <input type="hidden" name="kunci" value="<?= e($a['key']) ?>">
+                                                            <input type="hidden" name="tindakan" value="RELEASE">
+                                                            <button type="submit" class="btn btn-sm btn-link px-0" aria-label="Batal ambil: <?= e($a['title']) ?>">Batal Ambil</button>
                                                         </form>
                                                     <?php else: ?>
                                                         <span class="small"><?= e($st['note'] ?? '') ?></span>
+                                                        <?php if ($a['again_on'] !== ''): ?>
+                                                            <div class="small text-muted mt-1">Dibuka semula pada <?= e($short($a['again_on'])) ?> jika puncanya masih ada.</div>
+                                                        <?php endif; ?>
+                                                        <?php if (fwActionMayUndo($a)): ?>
+                                                            <form method="post" action="<?= e(routeUrl('waste-food-action')) ?>" class="mt-1">
+                                                                <?= csrfField() ?><?= $hidden($view['back']) ?>
+                                                                <input type="hidden" name="kunci" value="<?= e($a['key']) ?>">
+                                                                <input type="hidden" name="tindakan" value="REOPEN">
+                                                                <button type="submit" class="btn btn-sm toolbar-ctl toolbar-ctl-outline" aria-label="Buka semula: <?= e($a['title']) ?>"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Buka Semula</span></button>
+                                                            </form>
+                                                        <?php endif; ?>
                                                     <?php endif; ?>
                                                 </td>
                                             </tr>

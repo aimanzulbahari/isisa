@@ -16,7 +16,9 @@ final class FwPremiseRecordModel
     /** One premise by its ID, or null. */
     public static function find(string $referenceNo): ?array
     {
-        return array_column(FwPremiseSampleData::rows(), null, 'reference_no')[$referenceNo] ?? null;
+        $row = array_column(FwPremiseSampleData::rows(), null, 'reference_no')[$referenceNo] ?? null;
+
+        return $row === null ? null : array_replace($row, ['avg_kg' => FwCollectionSampleData::averages()[$referenceNo] ?? 0.0]);
     }
 
     /**
@@ -52,7 +54,7 @@ if (!function_exists('fwPremiseDetails')) {
             'Pusat Kompos'       => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
             'Status'             => FwPremiseSampleData::STATUSES[$r['status']][0] ?? '-',
             'Tarikh Mohon'       => $r['applied_date'] ? fwReviewDateText((string) $r['applied_date']) : '-',
-            'Purata Kutipan'     => $r['avg_kg'] > 0 ? number_format((float) $r['avg_kg'], 1) . ' kg' : '-',   // C1.7
+            'Purata Kutipan'     => $r['avg_kg'] > 0 ? number_format((float) $r['avg_kg'], 2) . ' kg' : '-',   // C1.7
         ];
     }
 }

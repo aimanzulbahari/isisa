@@ -24,15 +24,16 @@ final class FwRequestListModel
         return FwRequestSampleData::typeLabels();
     }
 
-    /** Requests that match the search and filters. */
-    private static function filtered(string $q, string $status, string $type): array
+    /** Requests that match the search and filters. $from / $to compare the date (Y-m-d or ''). */
+    private static function filtered(string $q, string $status, string $type, string $from, string $to): array
     {
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
             FwRequestSampleData::rows(),
             static fn (array $r): bool =>
-                ($status === '' || $r['status'] === $status)
+                fwInDates((string) $r['date'], $from, $to)
+                && ($status === '' || $r['status'] === $status)
                 && ($type === '' || $r['applicant_type'] === $type)
                 && ($q === '' || str_contains(mb_strtolower(implode(' ', [
                     $r['reference_no'], $r['applicant'], $r['applicant_other'], $r['memo'], $r['stock_no'],
@@ -40,9 +41,9 @@ final class FwRequestListModel
         ));
     }
 
-    public static function count(string $q, string $status, string $type): int
+    public static function count(string $q, string $status, string $type, string $from, string $to): int
     {
-        return count(self::filtered($q, $status, $type));
+        return count(self::filtered($q, $status, $type, $from, $to));
     }
 
     /**
@@ -51,10 +52,10 @@ final class FwRequestListModel
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, string $status, string $type, int $limit, int $offset): array
+    public static function search(string $q, string $status, string $type, string $from, string $to, int $limit, int $offset): array
     {
         $order = ['REQUEST_NEW' => 0, 'REQUEST_SENT' => 1, 'REQUEST_DONE' => 2];
-        $rows  = self::filtered($q, $status, $type);
+        $rows  = self::filtered($q, $status, $type, $from, $to);
         usort($rows, static function (array $a, array $b) use ($order): int {
             $byStatus = $order[$a['status']] <=> $order[$b['status']];
             if ($byStatus !== 0) {

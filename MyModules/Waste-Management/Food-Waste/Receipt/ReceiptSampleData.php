@@ -24,10 +24,22 @@ final class FwReceiptSampleData
 {
     private const SESSION_KEY = 'fw_receipt_sample';
 
-    /** Above this difference with the collections, an explanation is required (C3.8, RECEIPT_DIFF_PCT). Set on "Senarai Rujukan". */
-    public static function diffPct(): int
+    /** Above this difference with the collections, an explanation is required (C3.8, RECEIPT_DIFF_PCT). Set on "Senarai Rujukan". $date = date received, '' = the limit now. */
+    public static function diffPct(string $date = ''): int
     {
-        return FwReferenceSampleData::setting('RECEIPT_DIFF_PCT');
+        return FwReferenceSampleData::setting('RECEIPT_DIFF_PCT', $date);
+    }
+
+    /** The difference with the collections as text, for example "-12.0%". */
+    public static function diffText(array $receipt): string
+    {
+        return $receipt['diff_pct'] === null ? 'tiada kutipan' : fwPct((float) $receipt['diff_pct']);
+    }
+
+    /** Is the difference above the limit? Also true when there are no collections to compare with. */
+    public static function diffOver(array $receipt): bool
+    {
+        return $receipt['diff_pct'] === null || abs((float) $receipt['diff_pct']) > self::diffPct((string) $receipt['date']);
     }
 
     /** Labels of every reject reason (also switched-off ones, for old records). */
@@ -42,6 +54,18 @@ final class FwReceiptSampleData
         return FwReferenceSampleData::active('reject_reason', self::REJECT_REASONS, $keep);
     }
 
+    /** Names of every field staff member (also switched-off ones, for old records). */
+    public static function staffLabels(): array
+    {
+        return FwReferenceSampleData::labels('centre_staff', self::STAFF);
+    }
+
+    /** Field staff offered in the form: the active ones, plus $keep (the one of a receipt being edited). */
+    public static function staffOptions(array $keep = []): array
+    {
+        return FwReferenceSampleData::active('centre_staff', self::STAFF, $keep);
+    }
+
     /** Reject reasons (C3.7, future table ref_fw_reject_reason). code => label */
     public const REJECT_REASONS = [
         'PLASTIC'       => 'Plastik',
@@ -52,7 +76,7 @@ final class FwReceiptSampleData
         'OTHERS'        => 'Lain-lain',
     ];
 
-    /** Field staff at the centres (C3.9, future table fw_field_staff). Real names come from JKAKS (F2). */
+    /** Field staff at the centres (C3.9, future table fw_field_staff). Real names come from JKAKS (F2) and are added on "Senarai Rujukan". */
     public const STAFF = [
         'FS01' => 'Petugas Pusat 1',
         'FS02' => 'Petugas Pusat 2',
@@ -215,7 +239,7 @@ final class FwReceiptSampleData
      * Deliveries still waiting for a receipt: collections whose centre + date + contractor
      * has no receipt yet (shown as "Kutipan belum diterima").
      *
-     * @return array<int,array{centre:string,date:string,contractor:string,count:int,kg:float}>
+     * @return array<int,array{centre:string,date:string,contractor:string,count:int,kg:float,recorded:string}> recorded = the day the last one was sent
      */
     public static function waiting(): array
     {
@@ -229,7 +253,8 @@ final class FwReceiptSampleData
             if (isset($received[$key])) {
                 continue;
             }
-            $groups[$key] ??= ['centre' => $c['centre'], 'date' => $c['date'], 'contractor' => $c['contractor'], 'count' => 0, 'kg' => 0.0];
+            $groups[$key] ??= ['centre' => $c['centre'], 'date' => $c['date'], 'contractor' => $c['contractor'], 'count' => 0, 'kg' => 0.0, 'recorded' => ''];
+            $groups[$key]['recorded'] = max($groups[$key]['recorded'], (string) $c['submitted']);
             $groups[$key]['count']++;
             $groups[$key]['kg'] += $c['weight_kg'];
         }
@@ -279,6 +304,7 @@ final class FwReceiptSampleData
         $refNo = self::nextReferenceNo();
         $_SESSION[self::SESSION_KEY][] = $data + [
             'reference_no' => $refNo,
+            'submitted'    => date('Y-m-d'),
             'acknowledged' => false,           // the contractor acknowledges later (C3.11)
             'status'       => 'UNDER_REVIEW',  // waits for the zone supervisor (D2)
         ];

@@ -12,6 +12,11 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
 <h4 class="small fw-semibold text-uppercase text-muted mb-3">Sisa Masuk</h4>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-6">
+        <label for="compostingRefNo" class="form-label">ID Rekod</label>
+        <input type="text" class="form-control" id="compostingRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="compostingRefNoHelp">
+        <div id="compostingRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
+    </div>
+    <div class="col-12 col-md-6">
         <label for="compostingCentre" class="form-label">Pusat Kompos</label>
         <select class="form-select" id="compostingCentre" name="pusat_kompos" required>
             <option value="">Pilih pusat kompos</option>
@@ -24,7 +29,7 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
     <div class="col-12 col-md-6">
         <label for="compostingMachine" class="form-label">Mesin</label>
         <!-- Semua mesin mengikut pusat; modules/fw-composting-form.js menapis mengikut pusat dipilih -->
-        <select class="form-select" id="compostingMachine" name="mesin" required aria-describedby="compostingMachineHelp">
+        <select class="form-select" id="compostingMachine" name="mesin" required aria-describedby="compostingMachineHelp compostingMachineBusy">
             <option value="">Pilih mesin</option>
             <?php foreach ($view['machines'] as $centre => $codes): ?>
                 <optgroup label="<?= e($view['centres'][$centre] ?? $centre) ?>">
@@ -35,18 +40,15 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
             <?php endforeach; ?>
         </select>
         <div id="compostingMachineHelp" class="form-text">Daripada senarai mesin di pusat ini.</div>
+        <!-- Amaran sahaja: mesin masih berisi kelompok lain (diisi oleh fw-composting-form.js) -->
+        <div id="compostingMachineBusy" class="small text-warning-emphasis" aria-live="polite"></div>
         <div class="invalid-feedback">Sila pilih mesin di pusat ini.</div>
     </div>
     <div class="col-12 col-md-6">
         <label for="compostingStart" class="form-label">Tarikh Mula</label>
         <input type="date" class="form-control" id="compostingStart" name="tarikh_mula" value="<?= e($val('tarikh_mula', $view['today'])) ?>" max="<?= e($view['today']) ?>" required aria-describedby="compostingStartHelp">
-        <div id="compostingStartHelp" class="form-text">Tarikh sisa dimasukkan ke mesin.</div>
         <div class="invalid-feedback" id="compostingStartFeedback">Sila pilih tarikh (bukan tarikh akan datang).</div>
-    </div>
-    <div class="col-12 col-md-6">
-        <label for="compostingRefNo" class="form-label">ID Rekod</label>
-        <input type="text" class="form-control" id="compostingRefNo" value="<?= e($view['refNo']) ?>" readonly aria-describedby="compostingRefNoHelp">
-        <div id="compostingRefNoHelp" class="form-text"><?= e($view['refHelp']) ?></div>
+        <div id="compostingStartHelp" class="form-text">Tarikh sisa dimasukkan ke mesin.</div>
     </div>
 
     <div class="col-12">
@@ -65,7 +67,7 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
                             <span class="isisa-check-box" aria-hidden="true"><?= $tickSvg ?></span>
                             <span class="isisa-check-label">
                                 <span class="d-block fw-semibold"><?= e($r['reference_no']) ?> · <?= e(number_format($r['net_kg'], 2)) ?> kg bersih</span>
-                                <span class="d-block small text-muted"><?= e(date('d M Y', strtotime($r['date']))) ?> · <?= e($r['contractor_name']) ?></span>
+                                <span class="d-block small text-muted"><?= e(fwDate('d M Y', $r['date'])) ?> · <?= e($r['contractor_name']) ?></span>
                             </span>
                         </label>
                     <?php endforeach; ?>
@@ -73,8 +75,8 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
             </div>
         <?php endforeach; ?>
         <p class="small text-muted mb-0 d-none" id="compostingNoReceipt">Tiada penerimaan menunggu di pusat ini. Rekod penerimaan dahulu.</p>
-        <div class="form-text"><?= e($view['receiptHelp']) ?></div>
         <div class="invalid-feedback" id="compostingReceiptFeedback">Pilih sekurang-kurangnya satu penerimaan.</div>
+        <div class="form-text"><?= e($view['receiptHelp']) ?></div>
     </div>
 
     <div class="col-12 col-md-6">
@@ -102,8 +104,8 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
     <div class="col-12 col-md-6">
         <label for="compostingEnd" class="form-label">Tarikh Siap</label>
         <input type="date" class="form-control" id="compostingEnd" name="tarikh_siap" value="<?= e($val('tarikh_siap')) ?>" max="<?= e($view['today']) ?>" aria-describedby="compostingEndHelp">
-        <div id="compostingEndHelp" class="form-text">Wajib jika berat kompos keluar diisi.</div>
         <div class="invalid-feedback" id="compostingEndFeedback">Sila pilih tarikh siap.</div>
+        <div id="compostingEndHelp" class="form-text">Wajib jika berat kompos keluar diisi.</div>
     </div>
     <div class="col-12">
         <label for="compostingNote" class="form-label">Catatan (Pilihan)</label>

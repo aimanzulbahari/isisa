@@ -70,7 +70,7 @@ if (!function_exists('handleFwCompostingEdit')) {
         $finished = array_map(static fn (array $s): string => $s[0], array_diff_key(FwCompostingSampleData::STATUSES, ['COMPOST_PROCESSING' => true]));
         $choices  = [
             'centres'  => array_intersect_key(FwCompostingNewModel::centreOptions(), $only),
-            'machines' => array_intersect_key(FwCompostingNewModel::machineOptions(), $only),
+            'machines' => array_intersect_key(FwCompostingNewModel::machineOptions([(string) $row['machine']]), $only),   // also its own machine if switched off
             'statuses' => $row['output_kg'] === null ? [] : $finished,   // no choice while still in the machine
         ];
 
@@ -80,8 +80,13 @@ if (!function_exists('handleFwCompostingEdit')) {
             $output = $data['berat_keluar'] === '' ? null : (float) $data['berat_keluar'];
             $error  = fwCompostingCheck($data, $choices, date('Y-m-d'), $row)
                 ?? (array_key_exists($data['status_kompos'], $finished) ? null : 'Sila pilih status.')
-                ?? fwCompostingStockCheck($row, $output);
-            fwRecordSaveEdit($area, $row, $data, $error, $error === null ? fwCompostingEditValues($data, $row) : [], 'fwCompostingDetails');
+                ?? fwCompostingStockCheck($row, $output, $output === null ? '' : $data['tarikh_siap']);
+            $values = $error === null ? fwCompostingEditValues($data, $row) : [];
+            fwRecordSaveEdit($area, $row, $data, $error, $values, 'fwCompostingDetails', static function () use ($row, $values): void {
+                if (array_intersect(array_keys(fwEditChanged($row, $values)), ['machine', 'start_date', 'end_date']) !== []) {
+                    fwCompostingMachineWarning($values, (string) $row['reference_no']);
+                }
+            });
         }
 
         // ---------- Normal page view ----------
@@ -97,6 +102,7 @@ if (!function_exists('handleFwCompostingEdit')) {
             'waiting'     => [$row['centre'] => FwCompostingNewModel::waitingReceipts($row)],
             'receiptHelp' => 'Penerimaan dalam rekod ini, dan penerimaan lain di pusat ini yang belum dimasukkan ke mana-mana mesin.',
             'inputKg'     => fwCompostingInput($chosen, FwCompostingNewModel::receipts($row)),
+            'startDate'   => (string) $row['start_date'],
             'refData'     => FwCompostingNewModel::referenceData($row),
         ];
     }

@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/New/NewController.php';
 require_once dirname(__DIR__, 2) . '/Review/EditRecord.php';
-require_once dirname(__DIR__, 2) . '/Composting/CompostingSampleData.php';
+require_once dirname(__DIR__, 2) . '/Composting/RecordModel.php';
 
 /** Changing one of these clears the contractor's acknowledgement (C3.11). */
 const FW_RECEIPT_ACKNOWLEDGED_FIELDS = ['date', 'centre', 'contractor', 'received_kg', 'rejected_kg'];
@@ -102,7 +102,7 @@ if (!function_exists('handleFwReceiptEdit')) {
         $choices = [
             'centres'     => FwReceiptNewModel::centreOptions(),
             'contractors' => FwReceiptNewModel::contractorOptions(),
-            'staff'       => FwReceiptNewModel::staffOptions(),
+            'staff'       => FwReceiptNewModel::staffOptions([(string) $row['staff']]),   // its staff, even if switched off since
             'reasons'     => FwReceiptNewModel::reasonOptions(array_map('strval', (array) $row['reasons'])),   // its reasons, even if switched off since
         ];
 
@@ -110,19 +110,23 @@ if (!function_exists('handleFwReceiptEdit')) {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $data  = fwReceiptRead();
             $error = fwReceiptCheck($data, $choices, date('Y-m-d'), $row) ?? fwReceiptMachineCheck($data, $row, $machine);
-            fwEditSave($row, $data, $error, $error === null ? fwReceiptEditValues($data, $row) : []);
+            fwEditSave($row, $data, $error, $error === null ? fwReceiptEditValues($data, $row) : [], static function () use ($machine): void {
+                if ($machine !== null && FwCompostingRecordModel::corrected($machine) !== null) {
+                    setFlash('warning', "Rekod mesin {$machine['reference_no']} masih guna berat lama. Buka rekod itu dan tekan \"Guna Berat Terkini\".");
+                }
+            });
         }
 
         // ---------- Normal page view ----------
         $view = fwEditView($row, fwReceiptFormData($row));
         if ($machine !== null) {
             $choices['centres'] = array_intersect_key($choices['centres'], [$row['centre'] => true]);   // the only one that will be accepted
-            $view['notices'][] = "Sisa ini sudah dimasukkan ke mesin ({$machine['reference_no']}). Pusat kompos tidak boleh diubah, dan berat dalam rekod mesin tidak ikut berubah.";
+            $view['notices'][] = "Sisa ini sudah dimasukkan ke mesin ({$machine['reference_no']}). Pusat kompos tidak boleh diubah, dan berat dalam rekod mesin tidak berubah sendiri. Selepas menyimpan, buka rekod mesin itu dan tekan \"Guna Berat Terkini\".";
         }
         if ($row['acknowledged']) {
             $view['notices'][] = 'Kontraktor sudah memberi pengakuan. Jika berat, tarikh, pusat atau kontraktor diubah, pengakuan itu dibatalkan dan perlu diberi semula.';
         }
 
-        return $choices + $view + ['refData' => FwReceiptNewModel::referenceData($row)];
+        return $choices + $view + ['dateWas' => (string) $row['date'], 'refData' => FwReceiptNewModel::referenceData($row)];
     }
 }

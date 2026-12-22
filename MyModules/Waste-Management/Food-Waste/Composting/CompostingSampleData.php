@@ -47,15 +47,32 @@ final class FwCompostingSampleData
         'PK09' => ['M10'],
     ];
 
-    /** Reference yield band in % (fw_setting YIELD_MIN_PCT / YIELD_MAX_PCT, F3). Outside it is a note, not an error. */
-    public static function yieldMin(): int
+    /**
+     * Every machine, with the changes made on "Senarai Rujukan" (MACHINES are the starting list).
+     *
+     * @return array<string,array{centre:string,active:bool,added:bool}> machine code => details
+     */
+    public static function machines(): array
     {
-        return FwReferenceSampleData::setting('YIELD_MIN_PCT');
+        $defaults = [];
+        foreach (self::MACHINES as $centre => $codes) {
+            foreach ($codes as $code) {
+                $defaults[$code] = ['centre' => $centre];
+            }
+        }
+
+        return FwReferenceSampleData::records('machine', $defaults);
     }
 
-    public static function yieldMax(): int
+    /** Reference yield band in % (fw_setting YIELD_MIN_PCT / YIELD_MAX_PCT, F3). Outside it is a note, not an error. $date = the day the waste went in, '' = the band now. */
+    public static function yieldMin(string $date = ''): int
     {
-        return FwReferenceSampleData::setting('YIELD_MAX_PCT');
+        return FwReferenceSampleData::setting('YIELD_MIN_PCT', $date);
+    }
+
+    public static function yieldMax(string $date = ''): int
+    {
+        return FwReferenceSampleData::setting('YIELD_MAX_PCT', $date);
     }
 
     /** @var array<int,array<string,mixed>>|null */
@@ -127,6 +144,26 @@ final class FwCompostingSampleData
         return self::$fixed = $rows;
     }
 
+    /**
+     * The net weight of each receipt in this record as it is now, or null when it is still what was
+     * put into the machine. They differ when a receipt is corrected afterwards.
+     *
+     * @param  array<string,array<string,mixed>> $receipts receipts by reference number
+     * @return array<string,float>|null
+     */
+    public static function correctedKg(array $row, array $receipts): ?array
+    {
+        $now     = [];
+        $changed = false;
+        foreach ($row['receipts'] as $id) {
+            $then     = $row['receipt_kg'][$id] ?? null;
+            $now[$id] = isset($receipts[$id]) ? self::net($receipts[$id]) : (float) $then;
+            $changed  = $changed || ($then !== null && abs($now[$id] - $then) >= 0.005);
+        }
+
+        return $changed ? $now : null;
+    }
+
     /** The fixed sample records only (without the ones recorded in this session). */
     public static function sampleOnly(): array
     {
@@ -137,7 +174,7 @@ final class FwCompostingSampleData
      * All composting records: the sample ones, then the ones recorded in this session, with the
      * changes of this session applied. receipt_kg = the net weight of each receipt when it was
      * put into the machine (future fw_composting_receipt; it stays when the receipt is corrected
-     * later, F17).
+     * later, F17, until somebody presses "Guna Berat Terkini" on the record page).
      *
      * @return array<int,array<string,mixed>>
      */
@@ -151,6 +188,67 @@ final class FwCompostingSampleData
         );
     }
 
+    /** Days since the waste went into the machine, or null when the compost out is recorded. */
+    public static function daysInMachine(array $row): ?int
+    {
+        return $row['output_kg'] !== null ? null : (int) date_diff(date_create((string) $row['start_date']), date_create(date('Y-m-d')))->format('%r%a');
+    }
+
+    /** It takes about 24 hours: from the second day, the compost out should have been recorded. */
+    public static function machineOverdue(array $row): bool
+    {
+        return (self::daysInMachine($row) ?? 0) > 1;
+    }
+
+    /** Received waste should go into a machine before this many days (waste over 48 hours may be rejected). */
+    public const WAITING_DAYS = 2;
+
+    /** Days since this waste was received. */
+    public static function waitingDays(string $received): int
+    {
+        return (int) date_diff(date_create($received), date_create(date('Y-m-d')))->format('%r%a');
+    }
+
+    /**
+     * When each machine was used. 'end' is '' while the waste is still inside.
+     *
+     * @param  string $except the record being edited
+     * @return array<string,array<int,array{no:string,start:string,end:string}>> machine => batches
+     */
+    public static function machineBatches(string $except = ''): array
+    {
+        $out = [];
+        foreach (self::rows() as $c) {
+            if ($c['reference_no'] !== $except) {
+                $out[$c['machine']][] = ['no' => (string) $c['reference_no'], 'start' => (string) $c['start_date'], 'end' => (string) $c['end_date']];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Another batch that was in the same machine at the same time, or null. One still inside comes
+     * first. One may go in on the day the other comes out.
+     *
+     * @param  string $end '' while the waste is still inside
+     * @return array{no:string,start:string,end:string}|null
+     */
+    public static function machineClash(string $machine, string $start, string $end, string $except = ''): ?array
+    {
+        $found = null;
+        foreach (self::machineBatches($except)[$machine] ?? [] as $b) {
+            if (($end === '' || $b['start'] < $end) && ($b['end'] === '' || $start < $b['end'])) {
+                if ($b['end'] === '') {
+                    return $b;
+                }
+                $found ??= $b;
+            }
+        }
+
+        return $found;
+    }
+
     /** Yield in % (compost out / waste in), or null while still in the machine. */
     public static function yieldPct(array $row): ?float
     {
@@ -158,9 +256,9 @@ final class FwCompostingSampleData
     }
 
     /** Is this yield outside the reference band? Only a reminder, never an error (C4.6). */
-    public static function yieldOutside(?float $yield): bool
+    public static function yieldOutside(?float $yield, string $date = ''): bool
     {
-        return $yield !== null && ($yield < self::yieldMin() || $yield > self::yieldMax());
+        return $yield !== null && ($yield < self::yieldMin($date) || $yield > self::yieldMax($date));
     }
 
     /**
@@ -182,7 +280,8 @@ final class FwCompostingSampleData
 
     /**
      * Receipts not in a machine yet (URS C4.4), newest first. A receipt sent back for
-     * correction cannot be used until it is fixed. Each row gets its net weight.
+     * correction cannot be used until it is fixed, and one that was rejected in full has nothing
+     * to put in a machine. Each row gets its net weight.
      *
      * @return array<int,array<string,mixed>>
      */
@@ -192,7 +291,10 @@ final class FwCompostingSampleData
         $out  = [];
         foreach (FwReceiptSampleData::rows() as $r) {
             if (!isset($used[$r['reference_no']]) && $r['status'] !== 'NEEDS_CORRECTION') {
-                $out[] = $r + ['net_kg' => self::net($r)];
+                $net = self::net($r);
+                if ($net > 0) {
+                    $out[] = $r + ['net_kg' => $net];
+                }
             }
         }
         usort($out, static fn (array $a, array $b): int => [$b['date'], $a['reference_no']] <=> [$a['date'], $b['reference_no']]);

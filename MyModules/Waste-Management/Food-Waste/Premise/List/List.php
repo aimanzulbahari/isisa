@@ -35,6 +35,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
     <?= cssLibrary('dashboard') ?>
     <!-- Page styles: must come AFTER the libraries so they can override them -->
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -70,7 +71,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                         ['bi-pause-circle', $stats['not_active'], 'Premis Tidak Aktif'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
-                        <div class="col-12 col-sm-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
+                        <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
                             <div class="isisa-card stat-card d-flex flex-column">
                                 <div class="d-flex align-items-start justify-content-between mb-3">
                                     <div class="stat-icon-circle">
@@ -130,18 +131,18 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                             </div>
 
                             <div class="table-responsive">
-                                <table class="table table-isisa align-middle">
+                                <table class="table table-isisa table-stack fw-table fw-list align-middle">
                                     <thead>
                                         <tr>
-                                            <th scope="col" style="width: 60px;">No.</th>
+                                            <th scope="col" style="width: 44px;">No.</th>
                                             <th scope="col">ID / Nama Premis</th>
                                             <th scope="col">Jenis Premis</th>
                                             <th scope="col">Seksyen</th>
                                             <th scope="col">Kontraktor Kutipan</th>
                                             <th scope="col">Pusat Kompos</th>
-                                            <th scope="col" class="text-end">Purata Kutipan</th>
+                                            <th scope="col" class="text-end">Purata Kutipan (kg)</th>
                                             <th scope="col">Status</th>
-                                            <th scope="col" class="text-center" style="width: 110px;">Tindakan</th>
+                                            <th scope="col" class="text-center" style="width: 92px;">Tindakan</th>
                                         </tr>
                                     </thead>
                                     <tbody class="tabular-nums">
@@ -152,17 +153,17 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                                         <?php endif; ?>
                                         <?php foreach ($view['rows'] as $i => $row): ?>
                                             <tr>
-                                                <td class="text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
-                                                <td>
+                                                <td class="fw-no text-muted"><?= e($pg['offset'] + $i + 1) ?></td>
+                                                <td class="fw-title">
                                                     <div class="fw-semibold text-nowrap"><?= e($row['ref_no']) ?></div>
                                                     <div class="small text-muted"><?= e(strLimit($row['name'], 50)) ?></div>
                                                 </td>
-                                                <td><?= e($row['type']) ?></td>
-                                                <td class="text-muted"><?= e($row['section']) ?></td>
-                                                <td><?= e($row['contractor']) ?></td>
-                                                <td><?= e($row['centre']) ?></td>
-                                                <td class="text-end"><?= e($row['avg']) ?></td>
-                                                <td>
+                                                <td data-label="Jenis Premis"><?= e($row['type']) ?></td>
+                                                <td data-label="Seksyen"><?= e($row['section']) ?></td>
+                                                <td data-label="Kontraktor Kutipan"><?= e($row['contractor']) ?></td>
+                                                <td data-label="Pusat Kompos"><?= e($row['centre']) ?></td>
+                                                <td class="text-end" data-label="Purata Kutipan (kg)"><?= e($row['avg']) ?></td>
+                                                <td data-label="Status">
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['status']) ?>
                                                     </span>
@@ -170,7 +171,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                                                         <div class="small text-muted mt-1"><?= e($row['applied']) ?></div>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Tindakan">
                                                     <div class="d-inline-flex gap-1">
                                                         <a href="<?= e(routeUrl('waste-food-premise-view', ['id' => $row['ref_no']])) ?>" class="btn-action" aria-label="Lihat premis <?= e($row['ref_no']) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                                         <?php if ($row['can_edit']): ?>

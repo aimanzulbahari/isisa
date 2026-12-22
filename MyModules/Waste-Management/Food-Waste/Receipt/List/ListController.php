@@ -13,8 +13,10 @@ declare(strict_types=1);
  * company's receipts (to acknowledge them), a zone supervisor only his / her zone.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/ListModel.php';
 require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // who may edit
+require_once dirname(__DIR__, 2) . '/Record/DateFilter.php';
 
 const FW_RECEIPT_LIST_PER_PAGE = 10;
 
@@ -28,12 +30,12 @@ if (!function_exists('fwReceiptListRow')) {
     {
         [$statusName, $badge] = FwCollectionSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
-        $diff = $row['diff_pct'] === null ? 'tiada kutipan' : sprintf('%+.1f%%', $row['diff_pct']);
+        $diff = $row['diff_pct'] === null ? 'tiada kutipan' : fwPct((float) $row['diff_pct']);
         $flags = [];
         if ($row['ticket_twice']) {
             $flags[] = ['danger', 'Tiket timbang berganda'];
         }
-        if (($row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::diffPct()) && $row['explanation'] === '') {
+        if (FwReceiptSampleData::diffOver($row) && $row['explanation'] === '') {
             $flags[] = ['warning', 'Beza dengan kutipan, tiada penjelasan'];
         }
         if (!$row['acknowledged']) {
@@ -42,14 +44,14 @@ if (!function_exists('fwReceiptListRow')) {
 
         return [
             'ref_no'     => (string) $row['reference_no'],
-            'date'       => date('d M Y', strtotime((string) $row['date'])),
+            'date'       => fwDate('d M Y', (string) $row['date']),
             'centre'     => (string) $row['centre_name'],
             'contractor' => (string) $row['contractor_name'],
             'ticket'     => (string) $row['ticket_no'],
             'received'   => number_format((float) $row['received_kg'], 2),
             'rejected'   => number_format((float) $row['rejected_kg'], 2),
             'diff'       => $diff,
-            'diffOff'    => $row['diff_pct'] === null || abs($row['diff_pct']) > FwReceiptSampleData::diffPct(),
+            'diffOff'    => FwReceiptSampleData::diffOver($row),
             'flags'      => $flags,
             'status'     => $statusName,
             'badge'      => $badge,
@@ -66,7 +68,7 @@ if (!function_exists('handleFwReceiptList')) {
      */
     function handleFwReceiptList(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $statusOptions     = FwReceiptListModel::statusOptions();
         $centreOptions     = FwReceiptListModel::centreOptions();
@@ -79,9 +81,10 @@ if (!function_exists('handleFwReceiptList')) {
         $centre     = $pick('centre', $centreOptions);
         $contractor = $pick('contractor', $contractorOptions);
         $status     = $pick('status', $statusOptions);
+        [$from, $to] = fwListDates();
 
-        $page = paginate(FwReceiptListModel::count($q, $centre, $contractor, $status), currentPage(), FW_RECEIPT_LIST_PER_PAGE);
-        $rows = FwReceiptListModel::search($q, $centre, $contractor, $status, $page['per_page'], $page['offset']);
+        $page = paginate(FwReceiptListModel::count($q, $centre, $contractor, $status, $from, $to), currentPage(), FW_RECEIPT_LIST_PER_PAGE);
+        $rows = FwReceiptListModel::search($q, $centre, $contractor, $status, $from, $to, $page['per_page'], $page['offset']);
 
         return [
             'rows'              => array_map('fwReceiptListRow', $rows),
@@ -92,10 +95,11 @@ if (!function_exists('handleFwReceiptList')) {
             'centreOptions'     => $centreOptions,
             'contractorOptions' => $contractorOptions,
             'q'                 => $q,
+            'from'              => $from,
+            'to'                => $to,
             'centre'            => $centre,
             'contractor'        => $contractor,
             'status'            => $status,
-            'diffPct'           => FwReceiptSampleData::diffPct(),
             'flash'             => pullFlash(),
         ];
     }

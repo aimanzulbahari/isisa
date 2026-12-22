@@ -14,6 +14,7 @@ declare(strict_types=1);
  * nobody approves values he / she has not seen.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once dirname(__DIR__) . '/ReviewModel.php';
 require_once dirname(__DIR__) . '/ReviewDetails.php';
 
@@ -39,12 +40,17 @@ if (!function_exists('fwReviewTimeline')) {
             'RETURN'  => ['warning', 'bi-arrow-return-left', 'Dikembalikan untuk pembetulan'],
             'EDIT'       => ['info', 'bi-pencil', 'Disunting dan dihantar semula'],
             'ADMIN_EDIT' => ['info', 'bi-pencil', 'Diubah selepas disahkan'],
+            'ACKNOWLEDGE' => ['success', 'bi-hand-thumbs-up', 'Diakui oleh kontraktor'],
+            'MATCH'      => ['warning', 'bi-arrow-left-right', 'Kutipan yang dibandingkan berubah'],
         ];
         $out = [];
         foreach (FwReviewModel::history($row) as $h) {
             $look = $looks[$h['action']];
             if ($h['action'] === 'EDIT' && $h['changes'] === []) {
                 $look[2] = 'Dihantar semula tanpa perubahan';
+            }
+            if (in_array($h['action'], ['SUPPORT', 'VERIFY'], true) && $h['note'] !== '') {
+                $h['note'] = 'Sebab diterima: ' . $h['note'];
             }
             $out[] = fwTimelineDone($look, $h);
         }
@@ -58,17 +64,6 @@ if (!function_exists('fwReviewTimeline')) {
         };
 
         return array_merge($out, fwTimelineWaiting($steps));
-    }
-}
-
-if (!function_exists('fwReviewNext')) {
-    /** The record to open after $id: the next one in the queue, or the first one again at the end. */
-    function fwReviewNext(array $queue, string $id): ?string
-    {
-        $pos  = array_search($id, $queue, true);
-        $rest = $pos === false ? $queue : array_merge(array_slice($queue, $pos + 1), array_slice($queue, 0, $pos));
-
-        return $rest[0] ?? null;
     }
 }
 
@@ -107,16 +102,18 @@ if (!function_exists('fwReviewSave')) {
         $id     = (string) $row['reference_no'];
         $here   = routeUrl($route, ['id' => $id]);
 
-        $error = fwRecordIsCurrent($row, $read('versi')) ? fwReviewCheck($reviewer, $row, $action, $note) : FW_RECORD_CHANGED;
+        $flagged = FwReviewModel::flags($row) !== [];
+        if ($action !== 'RETURN' && !$flagged) {
+            $note = '';   // nothing to explain
+        }
+        $error = fwRecordIsCurrent($row, $read('versi')) ? fwReviewCheck($reviewer, $row, $action, $note, $flagged) : FW_RECORD_CHANGED;
         if ($error !== null) {
             setFlash('error', $error);
-            if ($action === 'RETURN') {
-                $_SESSION['fw_review_old'] = ['id' => $id, 'catatan' => mb_substr($note, 0, FW_REVIEW_NOTE_MAX)];
-            }
+            $_SESSION['fw_review_old'] = ['id' => $id, 'form' => $action === 'RETURN' ? 'RETURN' : 'APPROVE', 'catatan' => mb_substr($note, 0, FW_REVIEW_NOTE_MAX)];
             redirect($here, 303);
         }
 
-        $next = fwReviewNext(FwReviewModel::queue($reviewer), $id);   // before saving: $id is still in the queue
+        $next = fwQueueNext(FwReviewModel::queue($reviewer), $id);   // before saving: $id is still in the queue
         FwReviewModel::save($reviewer, $row, $action, $note);
 
         $done = match ($action) {
@@ -130,6 +127,50 @@ if (!function_exists('fwReviewSave')) {
         }
         setFlash('success', $done . ($next !== null ? ' Rekod seterusnya dipaparkan.' : ' Tiada lagi rekod menunggu anda.'));
         redirect($next !== null ? routeUrl($route, ['id' => $next]) : routeUrl('waste-food-review'), 303);
+    }
+}
+
+if (!function_exists('fwReceiptAcknowledge')) {
+    /** Handle the "Akui Penerimaan" POST. Stays on the same record. */
+    function fwReceiptAcknowledge(array $row, string $route): never
+    {
+        $id   = (string) $row['reference_no'];
+        $here = routeUrl($route, ['id' => $id]);
+        $versi = is_string($_POST['versi'] ?? null) ? trim($_POST['versi']) : '';
+
+        $error = fwRecordIsCurrent($row, $versi) ? fwAckBlock((string) currentRole(), $row) : FW_RECORD_CHANGED;
+        if ($error !== null) {
+            setFlash('error', $error);
+            redirect($here, 303);
+        }
+
+        // Accounts are not linked to a contractor yet: SUPERADMIN tries it as the receipt's contractor
+        FwReviewModel::acknowledge($row, (int) currentUserId(), userDisplayName(), $row['contractor_name'] . ' (cubaan)');
+        setFlash('success', "{$id} diakui oleh {$row['contractor_name']}.");
+        redirect($here, 303);
+    }
+}
+
+if (!function_exists('fwReceiptAckView')) {
+    /**
+     * The "Pengakuan Kontraktor" box of a receipt, or null for a collection.
+     *
+     * @return array{done:bool,block:?string,contractor:string,weight:string,by:?string}|null
+     */
+    function fwReceiptAckView(array $row): ?array
+    {
+        if ($row['type'] !== 'RECEIPT') {
+            return null;
+        }
+        $entry = FwReviewModel::acknowledgement($row);
+
+        return [
+            'done'       => !empty($row['acknowledged']),
+            'block'      => fwAckBlock((string) currentRole(), $row),
+            'contractor' => (string) $row['contractor_name'],
+            'weight'     => number_format((float) $row['received_kg'], 2),
+            'by'         => $entry === null ? null : fwReviewDateText((string) $entry['at']) . ' · ' . implode(' · ', array_filter([$entry['title'], $entry['user_name']])),
+        ];
     }
 }
 
@@ -151,7 +192,7 @@ if (!function_exists('handleFwReviewView')) {
         if ($route === 'waste-food-review-view') {
             requireRole('SUPERADMIN', 'ADMIN', 'REVIEWER', 'APPROVER');
         } else {
-            requireAuth();
+            fwRequireAccess();
         }
 
         $id  = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
@@ -165,12 +206,18 @@ if (!function_exists('handleFwReviewView')) {
 
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (($_POST['tindakan'] ?? '') === 'ACKNOWLEDGE') {
+                fwReceiptAcknowledge($row, $route);
+            }
             fwReviewSave($reviewer, $row, $route);
         }
 
         // ---------- Normal page view ----------
         $old = $_SESSION['fw_review_old'] ?? [];
         unset($_SESSION['fw_review_old']);
+
+        $typed = static fn (string $form): ?string =>
+            is_array($old) && ($old['id'] ?? '') === $id && ($old['form'] ?? '') === $form ? (string) $old['catatan'] : null;
 
         $block = fwReviewBlock($reviewer, $row);
         $queue = $route === 'waste-food-review-view' ? FwReviewModel::queue($reviewer) : [];
@@ -202,8 +249,11 @@ if (!function_exists('handleFwReviewView')) {
             'reviewer'  => $reviewer,
             'block'     => $block,
             'edit'      => fwReviewEditLink($row, $block),
+            'ack'       => fwReceiptAckView($row),
             'version'   => (string) $row['version'],
-            'old'       => is_array($old) && ($old['id'] ?? '') === $id ? (string) $old['catatan'] : null,
+            'flags'     => FwReviewModel::flags($row),   // red checks: approving needs a reason
+            'old'       => $typed('RETURN'),
+            'oldReason' => $typed('APPROVE'),
             'postUrl'   => routeUrl($route, ['id' => $id]),
             'listUrl'   => routeUrl($listRoute),
             'listName'  => $listName,

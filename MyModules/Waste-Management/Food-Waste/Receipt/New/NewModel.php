@@ -30,9 +30,9 @@ final class FwReceiptNewModel
     }
 
     /** @return array<string,string> */
-    public static function staffOptions(): array
+    public static function staffOptions(array $keep = []): array
     {
-        return FwReceiptSampleData::STAFF;
+        return FwReceiptSampleData::staffOptions($keep);
     }
 
     /** @return array<string,string> */
@@ -89,7 +89,7 @@ final class FwReceiptNewModel
             'tickets'     => $tickets,
             'waiting'     => array_map(static fn (array $w): array => [$w['date'], $w['centre'], $w['contractor']], FwReceiptSampleData::waiting()),
             'contractors' => FwPremiseSampleData::CONTRACTORS,
-            'diffPct'     => FwReceiptSampleData::diffPct(),
+            'diffPct'     => FwReferenceSampleData::periods('RECEIPT_DIFF_PCT'),
         ];
     }
 

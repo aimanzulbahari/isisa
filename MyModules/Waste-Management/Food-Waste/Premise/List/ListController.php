@@ -13,6 +13,7 @@ declare(strict_types=1);
  * Later (URS A3): a zone supervisor sees only the premises in his / her zone.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/ListModel.php';
 require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
 
@@ -42,8 +43,8 @@ if (!function_exists('fwPremiseListRow')) {
             'contractor' => (string) $row['contractor_name'],
             'centre'     => (string) $row['centre_name'],
             // No average until the premise has verified collections (C1.7)
-            'avg'        => $row['avg_kg'] > 0 ? number_format((float) $row['avg_kg'], 1) . ' kg' : '–',
-            'applied'    => $row['status'] === 'APPLIED' && $row['applied_date'] ? 'Dimohon ' . date('d M Y', strtotime((string) $row['applied_date'])) : '',
+            'avg'        => $row['avg_kg'] > 0 ? number_format((float) $row['avg_kg'], 2) : '-',
+            'applied'    => $row['status'] === 'APPLIED' && $row['applied_date'] ? 'Dimohon ' . fwDate('d M Y', (string) $row['applied_date']) : '',
             'status'     => $statusName,
             'badge'      => $badge,
             'can_edit'   => fwCanEdit($row),
@@ -69,7 +70,7 @@ if (!function_exists('handleFwPremiseList')) {
      */
     function handleFwPremiseList(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $typeOptions   = FwPremiseListModel::typeOptions();
         $statusOptions = FwPremiseListModel::statusOptions();

@@ -18,7 +18,8 @@ final class FwReceiptListModel
     /** @return array<string,string> */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwCollectionSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwCollectionSampleData::STATUSES)
+            + ['NOT_VERIFIED' => 'Belum Disahkan (semua)'];   // used by the links in the reports
     }
 
     /** @return array<string,string> */
@@ -33,26 +34,27 @@ final class FwReceiptListModel
         return FwPremiseSampleData::CONTRACTORS;
     }
 
-    /** Receipts that match the search and filters. */
-    private static function filtered(string $q, string $centre, string $contractor, string $status): array
+    /** Receipts that match the search and filters. $from / $to compare the date (Y-m-d or ''). */
+    private static function filtered(string $q, string $centre, string $contractor, string $status, string $from, string $to): array
     {
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
             FwReceiptSampleData::rows(),
             static fn (array $r): bool =>
-                ($centre === '' || $r['centre'] === $centre)
+                fwInDates((string) $r['date'], $from, $to)
+                && ($centre === '' || $r['centre'] === $centre)
                 && ($contractor === '' || $r['contractor'] === $contractor)
-                && ($status === '' || $r['status'] === $status)
+                && ($status === '' || ($status === 'NOT_VERIFIED' ? $r['status'] !== 'VERIFIED' : $r['status'] === $status))
                 && ($q === ''
                     || str_contains(mb_strtolower((string) $r['reference_no']), $q)
                     || str_contains(mb_strtolower((string) $r['ticket_no']), $q))
         ));
     }
 
-    public static function count(string $q, string $centre, string $contractor, string $status): int
+    public static function count(string $q, string $centre, string $contractor, string $status, string $from, string $to): int
     {
-        return count(self::filtered($q, $centre, $contractor, $status));
+        return count(self::filtered($q, $centre, $contractor, $status, $from, $to));
     }
 
     /**
@@ -60,15 +62,17 @@ final class FwReceiptListModel
      *
      * @return array<int,array<string,mixed>>
      */
-    public static function search(string $q, string $centre, string $contractor, string $status, int $limit, int $offset): array
+    public static function search(string $q, string $centre, string $contractor, string $status, string $from, string $to, int $limit, int $offset): array
     {
-        $rows = self::filtered($q, $centre, $contractor, $status);
+        $rows = self::filtered($q, $centre, $contractor, $status, $from, $to);
         usort($rows, static fn (array $a, array $b): int => [$b['date'], $b['reference_no']] <=> [$a['date'], $a['reference_no']]);
+
+        $staff = FwReceiptSampleData::staffLabels();
 
         return array_map(static fn (array $r): array => $r + [
             'centre_name'     => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
             'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
-            'staff_name'      => FwReceiptSampleData::STAFF[$r['staff']] ?? '-',
+            'staff_name'      => $staff[$r['staff']] ?? '-',
         ], array_slice($rows, $offset, $limit));
     }
 

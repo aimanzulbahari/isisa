@@ -48,7 +48,8 @@ final class FwReviewSampleData
 
     /**
      * What was done to one record in this session, oldest first. Edits (EDIT, ADMIN_EDIT) also
-     * have 'values' (the new values) and 'changes' (label, from, to).
+     * have 'values' (the new values), 'old' (the same fields before) and 'changes' (label, from, to). MATCH = the collections a
+     * receipt is compared with changed (Collection/ReceiptDiff.php): 'from' and 'changes'.
      *
      * @return array<int,array<string,mixed>> each with action, note, at, user_id, user_name, title
      */
@@ -101,6 +102,9 @@ final class FwReviewSampleData
                     break;
                 case 'ADMIN_EDIT':   // after "Disahkan", by the administrator: stays "Disahkan" (D3)
                     $row = array_replace($row, $entry['values']);
+                    break;
+                case 'ACKNOWLEDGE':  // the contractor confirms the received weight (C3.11); review unchanged
+                    $row['acknowledged'] = true;
                     break;
             }
         }

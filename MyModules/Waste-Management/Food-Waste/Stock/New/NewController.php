@@ -32,7 +32,9 @@ declare(strict_types=1);
  * also write the audit log: audit('CREATED', FW_STOCK_TABLE, $id, null, $data).
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
+require_once dirname(__DIR__, 2) . '/Report/ReportChanges.php';   // an old record changes a finished report
 
 const FW_STOCK_TABLE  = 'fw_stock_movement';
 const FW_STOCK_MAX_KG = 5000;
@@ -46,7 +48,8 @@ if (!function_exists('fwStockRead')) {
      */
     function fwStockRead(): array
     {
-        $field = static fn (string $key, int $max): string => is_string($_POST[$key] ?? null) ? mb_substr(trim($_POST[$key]), 0, $max) : '';
+        // A line break is one character, as the browser counts it
+        $field = static fn (string $key, int $max): string => is_string($_POST[$key] ?? null) ? mb_substr(str_replace("\r\n", "\n", trim($_POST[$key])), 0, $max) : '';
 
         return [
             'pusat_kompos' => $field('pusat_kompos', 10),
@@ -97,14 +100,57 @@ if (!function_exists('fwStockOut')) {
     }
 }
 
+if (!function_exists('fwStockDateCheck')) {
+    /**
+     * Was there enough compost on that date? Nothing can leave before it came out of a machine, or
+     * take away what left later.
+     *
+     * @param array<int,array{0:string,1:float}> $days the centre's stock day by day
+     * @return string|null the message to show, or null when there was enough
+     */
+    function fwStockDateCheck(string $centreName, array $days, string $date, float $kg): ?string
+    {
+        $most = max(0.0, FwStockSampleData::lowest($days, $date));
+        if ($kg <= $most) {
+            return null;
+        }
+
+        return sprintf('Stok %s tidak cukup pada %s: paling banyak %s kg boleh dikeluarkan pada tarikh itu. Semak tarikh atau berat.',
+            $centreName, fwDate('d M Y', $date), number_format($most, 2));
+    }
+}
+
+if (!function_exists('fwStockWarnings')) {
+    /**
+     * Tell the user what to look at after a movement is saved. Saving is not refused for these.
+     *
+     * @param array<string,mixed> $move  the movement as saved, with its reference number
+     * @param bool                $stock did the stock change? (false when an edit changed other fields only)
+     */
+    function fwStockWarnings(array $move, bool $stock = true): void
+    {
+        $promised = FwStockNewModel::promised()[$move['centre']] ?? 0.0;
+        $balance  = FwStockNewModel::balances()[$move['centre']]['balance'] ?? 0.0;
+        if ($stock && $move['direction'] === 'OUT' && $balance < $promised) {
+            setFlash('warning', sprintf('Baki %s tinggal %s kg, tetapi %s kg sudah dijanjikan kepada permohonan kompos.',
+                FwPremiseSampleData::CENTRES[$move['centre']], number_format($balance, 2), number_format($promised, 2)));
+        }
+        $same = FwStockSampleData::sameReceipt($move);
+        if ($same !== []) {
+            setFlash('warning', 'No. resit ini sudah digunakan dalam ' . implode(', ', $same) . '. Semak jika jualan ini direkod dua kali.');
+        }
+    }
+}
+
 if (!function_exists('fwStockCheck')) {
     /**
      * Check the typed values against the centre's stock.
      *
      * @param array<string,array{balance:float}> $stock each centre's stock
+     * @param array<string,array<int,array{0:string,1:float}>> $days each centre's stock day by day
      * @return string|null the message to show, or null when everything is valid
      */
-    function fwStockCheck(array $data, array $choices, array $stock, string $today): ?string
+    function fwStockCheck(array $data, array $choices, array $stock, array $days, string $today): ?string
     {
         $centre = $data['pusat_kompos'];
         if (!array_key_exists($centre, $choices['centres'])) {
@@ -128,6 +174,9 @@ if (!function_exists('fwStockCheck')) {
         $balance = (float) ($stock[$centre]['balance'] ?? 0.0);
         if (fwStockOut($data) && $kg > round($balance, 2)) {
             return sprintf('Berat (%s kg) melebihi baki stok %s (%s kg).', number_format($kg, 2), $choices['centres'][$centre], number_format(max(0.0, $balance), 2));
+        }
+        if (fwStockOut($data) && ($error = fwStockDateCheck($choices['centres'][$centre], $days[$centre] ?? [], $data['tarikh'], $kg)) !== null) {
+            return $error;
         }
 
         if ($type === 'ADJUSTMENT') {
@@ -193,7 +242,7 @@ if (!function_exists('fwStockSave')) {
     function fwStockSave(array $choices): never
     {
         $data  = fwStockRead();
-        $error = fwStockCheck($data, $choices, FwStockNewModel::balances(), date('Y-m-d'));
+        $error = fwStockCheck($data, $choices, FwStockNewModel::balances(), FwStockNewModel::daily(), date('Y-m-d'));
         if ($error !== null) {
             fwStockFail($error, $data);
         }
@@ -211,6 +260,8 @@ if (!function_exists('fwStockSave')) {
             : sprintf('%s %s kg', $choices['types'][$record['type']], number_format($record['weight_kg'], 2));
         setFlash('success', sprintf('%s di %s berjaya direkod. ID: %s. Baki stok sekarang %s kg.',
             $what, $choices['centres'][$record['centre']], $refNo, number_format($after, 2)));
+        fwStockWarnings($record + ['reference_no' => $refNo]);
+        fwReportEditMessage('STOCK', $record, $record);
 
         redirect(routeUrl('waste-food-stock'), 303);
     }
@@ -236,7 +287,7 @@ if (!function_exists('handleFwStockNew')) {
      */
     function handleFwStockNew(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $choices = fwStockChoices();
 

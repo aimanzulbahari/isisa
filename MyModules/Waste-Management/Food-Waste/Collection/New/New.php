@@ -15,7 +15,7 @@ require_once __DIR__ . '/NewController.php';
 $view = handleFwCollectionNew();
 $old  = $view['old'];
 
-// What the user typed before (only after a refused save)
+// What the user typed before (after a refused save), or the date and vehicle to keep after "Hantar dan Rekod Lagi"
 $val = static fn(string $key, string $default = ''): string => (string) ($old[$key] ?? $default);
 
 // Contractor follows the chosen premise (C2.4); shown read-only
@@ -34,6 +34,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -63,10 +64,12 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
                                 <div class="form-isisa">
                                     <?php require dirname(__DIR__) . '/CollectionFields.php'; ?>
 
-                                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 border-top">
+                                    <!-- "Hantar" ditulis dahulu supaya kekunci Enter menghantar seperti biasa; order-last meletakkannya di hujung -->
+                                    <div class="d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2 pt-3 border-top">
                                         <a href="<?= e(routeUrl('waste-food-collection')) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali ke Senarai</span></a>
                                         <button type="reset" class="btn toolbar-ctl toolbar-ctl-outline"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Set Semula</span></button>
-                                        <button type="submit" class="btn btn-primary toolbar-ctl"><i class="bi bi-send" aria-hidden="true"></i><span>Hantar</span></button>
+                                        <button type="submit" class="btn btn-primary toolbar-ctl order-last"><i class="bi bi-send" aria-hidden="true"></i><span>Hantar</span></button>
+                                        <button type="submit" name="seterusnya" value="lagi" class="btn toolbar-ctl toolbar-ctl-outline"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Hantar dan Rekod Lagi</span></button>
                                     </div>
                                 </div>
                             </div>
@@ -79,7 +82,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
                             <h3 class="h6 fw-semibold mb-1" id="collectionCheckTitle">Semakan Berat</h3>
                             <p class="text-muted small mb-3">Dibandingkan dengan kutipan premis yang telah disahkan.</p>
                             <div id="collectionCheck" aria-live="polite">
-                                <p class="small text-muted mb-0">Pilih premis untuk melihat median kutipannya.</p>
+                                <p class="small text-muted mb-0">Pilih premis untuk melihat berat yang biasa dikutip.</p>
                             </div>
                         </aside>
                     </div>

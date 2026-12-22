@@ -196,6 +196,7 @@ final class FwReportModel
                 'waiting'        => count($waitingIn),
                 'waiting_kg'     => self::kg($waitingIn, 'weight_kg'),
                 'waiting_before' => count($waiting) - count($waitingIn),
+                'in_machine'     => self::inMachine($year, $last),
             ],
         ];
     }
@@ -295,8 +296,18 @@ final class FwReportModel
                 'waiting_collections' => count($allCollections) - count($collections),
                 'waiting_receipts'    => count($allReceipts) - count($receipts),
                 'late'                => count(array_filter($allCollections, static fn (array $r): bool => $r['late_days'] > 0)),
+                'in_machine'          => self::inMachine($from, $to, $centre),
             ],
         ];
+    }
+
+    /** Machine records started in this period whose compost is not recorded yet, so it is in no report. */
+    private static function inMachine(string $from, string $to, string $centre = ''): int
+    {
+        return count(array_filter(
+            self::between(FwCompostingSampleData::rows(), 'start_date', $from, $to, $centre),
+            static fn (array $c): bool => $c['output_kg'] === null
+        ));
     }
 
     /**

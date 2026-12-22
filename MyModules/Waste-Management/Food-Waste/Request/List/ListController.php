@@ -13,8 +13,10 @@ declare(strict_types=1);
  * centre staff and the Ketua Unit.
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/ListModel.php';
 require_once dirname(__DIR__, 2) . '/Review/ReviewRules.php';   // fwCanEdit()
+require_once dirname(__DIR__, 2) . '/Record/DateFilter.php';
 
 const FW_REQUEST_LIST_PER_PAGE = 10;
 
@@ -39,10 +41,10 @@ if (!function_exists('fwRequestListRow')) {
 
         return [
             'ref_no'    => (string) $row['reference_no'],
-            'date'      => date('d M Y', strtotime((string) $row['date'])),
+            'date'      => fwDate('d M Y', (string) $row['date']),
             'applicant' => (string) $row['applicant'],
             'type'      => FwRequestSampleData::typeText($row),
-            'needed'    => date('d M Y', strtotime((string) $row['needed_date'])),
+            'needed'    => fwDate('d M Y', (string) $row['needed_date']),
             'kg'        => number_format((float) $row['quantity_kg'], 2),
             'centre'    => $row['centre'] === '' ? '' : (FwPremiseSampleData::CENTRES[$row['centre']] ?? ''),
             'stock_no'  => (string) $row['stock_no'],
@@ -62,7 +64,7 @@ if (!function_exists('handleFwRequestList')) {
      */
     function handleFwRequestList(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $statusOptions = FwRequestListModel::statusOptions();
         $typeOptions   = FwRequestListModel::typeOptions();
@@ -74,9 +76,10 @@ if (!function_exists('handleFwRequestList')) {
         $status = $pick('status', $statusOptions);
         $type   = $pick('type', $typeOptions);
         $today  = date('Y-m-d');
+        [$from, $to] = fwListDates();
 
-        $page = paginate(FwRequestListModel::count($q, $status, $type), currentPage(), FW_REQUEST_LIST_PER_PAGE);
-        $rows = FwRequestListModel::search($q, $status, $type, $page['per_page'], $page['offset']);
+        $page = paginate(FwRequestListModel::count($q, $status, $type, $from, $to), currentPage(), FW_REQUEST_LIST_PER_PAGE);
+        $rows = FwRequestListModel::search($q, $status, $type, $from, $to, $page['per_page'], $page['offset']);
 
         return [
             'rows'          => array_map(static fn (array $r): array => fwRequestListRow($r, $today), $rows),
@@ -85,6 +88,8 @@ if (!function_exists('handleFwRequestList')) {
             'statusOptions' => $statusOptions,
             'typeOptions'   => $typeOptions,
             'q'             => $q,
+            'from'          => $from,
+            'to'            => $to,
             'status'        => $status,
             'type'          => $type,
             'flash'         => pullFlash(),

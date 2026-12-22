@@ -14,7 +14,7 @@ final class FwActionSampleData
 {
     private const SESSION_KEY = 'fw_action';
 
-    /** @return array<string,array{status:string,taken_by?:string,taken_at?:string,done_by?:string,done_at?:string,note?:string}> */
+    /** @return array<string,array{status:string,taken_by?:string,taken_by_id?:int,taken_at?:string,done_by?:string,done_by_id?:int,done_at?:string,note?:string,count?:int,before?:array<string,mixed>}> */
     public static function states(): array
     {
         $s = $_SESSION[self::SESSION_KEY] ?? [];
@@ -22,15 +22,36 @@ final class FwActionSampleData
         return is_array($s) ? $s : [];
     }
 
-    public static function take(string $key, string $user): void
+    /** $before = what was done the last time, for a matter that came back (see FwActionModel::AGAIN_DAYS). */
+    public static function take(string $key, string $user, int $userId, ?array $before = null): void
     {
-        $_SESSION[self::SESSION_KEY][$key] = ['status' => 'IN_PROGRESS', 'taken_by' => $user, 'taken_at' => date('Y-m-d H:i')];
+        $_SESSION[self::SESSION_KEY][$key] = ['status' => 'IN_PROGRESS', 'taken_by' => $user, 'taken_by_id' => $userId, 'taken_at' => date('Y-m-d H:i')]
+            + ($before === null ? [] : ['before' => $before]);
     }
 
-    public static function done(string $key, string $user, string $note): void
+    /** $count = how many records the matter was about (0 when it does not count them). */
+    public static function done(string $key, string $user, int $userId, string $note, int $count = 0): void
     {
         $_SESSION[self::SESSION_KEY][$key] = array_replace(self::states()[$key] ?? [], [
-            'status' => 'DONE', 'done_by' => $user, 'done_at' => date('Y-m-d H:i'), 'note' => $note,
+            'status' => 'DONE', 'done_by' => $user, 'done_by_id' => $userId, 'done_at' => date('Y-m-d H:i'), 'note' => $note, 'count' => $count,
         ]);
+    }
+
+    /** Taken by mistake: the matter is Baharu again. */
+    public static function release(string $key): void
+    {
+        $before = self::states()[$key]['before'] ?? null;
+        unset($_SESSION[self::SESSION_KEY][$key]);
+        if ($before !== null) {
+            $_SESSION[self::SESSION_KEY][$key] = $before;   // it had come back: keep the last note
+        }
+    }
+
+    /** Marked done by mistake: Dalam tindakan again, with the same person and the note kept. */
+    public static function reopen(string $key): void
+    {
+        $state = self::states()[$key] ?? [];
+        unset($state['done_by'], $state['done_by_id'], $state['done_at']);
+        $_SESSION[self::SESSION_KEY][$key] = ['status' => 'IN_PROGRESS'] + $state;
     }
 }

@@ -41,6 +41,18 @@ final class FwRequestRecordModel
         return FwStockSampleData::balances();
     }
 
+    /** The same, day by day (FwStockSampleData::daily()). */
+    public static function daily(): array
+    {
+        return FwStockSampleData::daily();
+    }
+
+    /** Compost each centre has promised to other requests (kg). */
+    public static function promisedToOthers(array $row): array
+    {
+        return FwRequestSampleData::promised((string) $row['reference_no']);
+    }
+
     /** Record the free distribution made from this request. Returns the stock movement's ID. */
     public static function createDistribution(array $movement): string
     {

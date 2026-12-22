@@ -17,6 +17,7 @@ declare(strict_types=1);
  *   audit('CREATED', FW_PREMISE_TABLE, $id, null, ['premise_reference_no' => $refNo] + $data);
  */
 
+require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 
 const FW_PREMISE_TABLE = 'fw_premise';
@@ -106,6 +107,14 @@ if (!function_exists('fwPremiseChoices')) {
     }
 }
 
+if (!function_exists('fwPremiseNewStatuses')) {
+    /** The statuses a new premise may start with. Only an administrator approves (C1.8), so for others it starts as "Dimohon". */
+    function fwPremiseNewStatuses(array $statuses): array
+    {
+        return isAdmin() ? $statuses : array_intersect_key($statuses, ['APPLIED' => true]);
+    }
+}
+
 if (!function_exists('fwPremiseFail')) {
     /** Saving was refused: keep what was typed and go back to the form. */
     function fwPremiseFail(string $message, array $data): never
@@ -133,7 +142,9 @@ if (!function_exists('fwPremiseSave')) {
             'created_at'      => date('Y-m-d H:i'),
         ]);
 
-        setFlash('success', "Premis berjaya didaftarkan. ID Premis: {$refNo}");
+        setFlash('success', $data['status'] === 'APPLIED'
+            ? "Permohonan premis {$refNo} direkod dan menunggu kelulusan pentadbir. Kutipan boleh direkod selepas diluluskan."
+            : "Premis berjaya didaftarkan. ID Premis: {$refNo}");
         redirect(routeUrl('waste-food-premise'), 303);
     }
 }
@@ -146,9 +157,10 @@ if (!function_exists('handleFwPremiseNew')) {
      */
     function handleFwPremiseNew(): array
     {
-        requireAuth();
+        fwRequireAccess();
 
         $choices = fwPremiseChoices();
+        $choices['statuses'] = fwPremiseNewStatuses($choices['statuses']);
 
         // ---------- Form submitted ----------
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -159,12 +171,18 @@ if (!function_exists('handleFwPremiseNew')) {
         // What the user typed when the last save was refused (shown once)
         $old = $_SESSION['fw_premise_old'] ?? [];
         unset($_SESSION['fw_premise_old']);
+        $old = is_array($old) ? $old : [];
+        if (!isAdmin()) {
+            $old['status'] = 'APPLIED';   // the only choice: already ticked
+        }
 
         return $choices + [
             'refNo'      => FwPremiseNewModel::previewReferenceNo(),
             'refHelp'    => 'Dijana oleh sistem semasa disimpan.',
-            'statusHelp' => 'Purata berat kutipan dikira secara automatik daripada kutipan yang disahkan.',
-            'old'        => is_array($old) ? $old : [],
+            'statusHelp' => isAdmin()
+                ? 'Hanya premis Aktif boleh dipilih dalam Rekod Kutipan.'
+                : 'Premis baharu menunggu kelulusan pentadbir. Kutipan boleh direkod selepas diluluskan.',
+            'old'        => $old,
             'flash'      => pullFlash(),
         ];
     }

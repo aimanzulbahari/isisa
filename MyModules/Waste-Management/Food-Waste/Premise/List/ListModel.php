@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/PremiseSampleData.php';
+require_once dirname(__DIR__, 2) . '/Collection/CollectionSampleData.php';   // the average weight
 
 final class FwPremiseListModel
 {
@@ -59,7 +60,9 @@ final class FwPremiseListModel
         $rows = self::filtered($q, $type, $status);
         usort($rows, static fn (array $a, array $b): int => strcmp((string) $b['reference_no'], (string) $a['reference_no']));
 
-        return array_map(static fn (array $r): array => $r + [
+        $average = FwCollectionSampleData::averages();
+
+        return array_map(static fn (array $r): array => array_replace($r, ['avg_kg' => $average[$r['reference_no']] ?? 0.0]) + [
             'type_name'       => FwPremiseSampleData::typeLabels()[$r['type']] ?? '-',
             'section_name'    => FwPremiseSampleData::SECTIONS[$r['section']] ?? '-',
             'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',

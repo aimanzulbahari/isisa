@@ -106,6 +106,24 @@ final class FwRequestSampleData
         return $r['applicant_type'] === 'OTHERS' && $r['applicant_other'] !== '' ? $label . ' (' . $r['applicant_other'] . ')' : $label;
     }
 
+    /**
+     * Compost each centre has promised: requests at Hantar, not handed over yet. $except = a request
+     * to leave out (what is promised to the others).
+     *
+     * @return array<string,float> centre => kg
+     */
+    public static function promised(string $except = ''): array
+    {
+        $kg = array_fill_keys(array_keys(FwPremiseSampleData::CENTRES), 0.0);
+        foreach (self::rows() as $r) {
+            if ($r['status'] === 'REQUEST_SENT' && isset($kg[$r['centre']]) && $r['reference_no'] !== $except) {
+                $kg[$r['centre']] = round($kg[$r['centre']] + (float) $r['quantity_kg'], 2);
+            }
+        }
+
+        return $kg;
+    }
+
     public static function nextReferenceNo(): string
     {
         $max = 0;

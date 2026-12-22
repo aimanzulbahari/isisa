@@ -75,8 +75,8 @@
                 <option value="<?= e($code) ?>" <?= $val('pusat_kompos') === $code ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
         </select>
-        <div id="premiseCentreHelp" class="form-text">Pusat lalai bagi rekod kutipan premis ini.</div>
         <div class="invalid-feedback">Sila pilih pusat kompos.</div>
+        <div id="premiseCentreHelp" class="form-text">Pusat lalai bagi rekod kutipan premis ini.</div>
     </div>
 
     <div class="col-12">
