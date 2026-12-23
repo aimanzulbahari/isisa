@@ -58,7 +58,7 @@ $recyclingArea = $recyclingOpen ? preg_replace('/-(form|view)$/', '', (string) $
 // (aria-current="true": in this area; "page" only on the list page itself).
 $foodWasteArea = $foodWasteOpen ? preg_replace('/-(new|view|edit|flow|daily)$/', '', (string) $activeRoute) : '';
 // Pages shown as a tab of another area keep that area's link highlighted (see Food-Waste/Record/AreaTabs.php).
-$foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-request' => 'waste-food-stock'][$foodWasteArea] ?? $foodWasteArea;
+$foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-request' => 'waste-food-stock', 'waste-food-quality' => 'waste-food-composting'][$foodWasteArea] ?? $foodWasteArea;
 ?>
 <aside class="sidebar-desktop d-none d-lg-flex" aria-label="Navigasi Utama">
     <a href="<?= e(routeUrl('dashboard')) ?>" class="sidebar-brand">

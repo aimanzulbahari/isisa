@@ -2858,7 +2858,9 @@ VALUES ('COLLECTION_DEADLINE_DAYS', '1', 'Rekod kutipan perlu dihantar dalam n h
     ('UNUSUAL_MIN_COUNT', '3', 'Bilangan kutipan disahkan minimum sebelum semakan berat luar biasa (D4)', 1, 1),
     ('UNUSUAL_MAD_FACTOR', '6', 'Berat luar biasa jika melebihi median tambah n kali sisihan mutlak median (D4, F32)', 1, 1),
     ('UNUSUAL_RATIO', '3', 'Dan melebihi n kali median, atau kurang daripada median dibahagi n (D4, F4)', 1, 1),
-    ('PHOTO_MAX_MB', '20', 'Saiz maksimum gambar penerimaan dalam MB (C3.10)', 1, 1);
+    ('PHOTO_MAX_MB', '20', 'Saiz maksimum gambar penerimaan dalam MB (C3.10)', 1, 1),
+    ('QUALITY_MOISTURE_MAX_PCT', '30', 'Ujian kualiti: kelembapan maksimum (%); di atas had ini tidak boleh Lulus (MS 1517)', 1, 1),
+    ('QUALITY_ORGANIC_MIN_PCT', '50', 'Ujian kualiti: bahan organik minimum (%); di bawah had ini tidak boleh Lulus (MS 1517)', 1, 1);
 
 -- =====================================================================
 -- Pengurusan Sisa > Sisa Makanan (MyModules/Waste-Management/Food-Waste)

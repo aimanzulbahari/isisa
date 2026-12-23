@@ -61,6 +61,8 @@ final class FwReferenceData
         'YIELD_MAX_PCT'            => ['Julat rujukan kadar hasil: maksimum', 40, 1, 100, '%', 'Purata yang disebut JKAKS: 2.5 kg sisa menghasilkan 0.8 kg kompos (32%).'],
         'COLLECTION_DEADLINE_DAYS' => ['Tarikh akhir hantar rekod kutipan', 1, 0, 7, 'hari', 'Rekod yang dihantar lebih lewat daripada ini selepas tarikh kutipan ditanda lewat.'],
         'UNUSUAL_RATIO'            => ['Berat kutipan luar biasa (gandaan berat biasa premis)', 3, 2, 10, '×', 'Lebih daripada gandaan ini, atau kurang daripada berat biasa dibahagi gandaan ini, ditanda untuk disemak. Berat biasa ialah nilai tengah kutipan premis yang disahkan.'],
+        'QUALITY_MOISTURE_MAX_PCT' => ['Ujian kualiti: kelembapan maksimum', 30, 1, 100, '%', 'Kompos yang lebih lembap daripada had ini tidak boleh ditanda Lulus. Had piawaian baja organik MS 1517: 30%.'],
+        'QUALITY_ORGANIC_MIN_PCT'  => ['Ujian kualiti: bahan organik minimum', 50, 0, 99, '%', 'Kompos dengan bahan organik kurang daripada had ini tidak boleh ditanda Lulus. Had piawaian baja organik MS 1517: 50%.'],
     ];
 
     /** Audit table name => list key, for the change history. */

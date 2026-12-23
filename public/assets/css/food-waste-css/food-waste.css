@@ -28,6 +28,12 @@ input[type="date"].toolbar-ctl {
     display: block;
 }
 
+/* Baris terakhir tanpa garis bawah, termasuk tajuk baris (th): peraturan asal hanya untuk td.
+   Jadual dengan baris Jumlah dikecualikan (garis di atas Jumlah, di bawah) */
+.table-isisa tbody:not(:has(+ tfoot)) > tr:last-child > th {
+    border-bottom: none;
+}
+
 /* Jadual dengan baris Jumlah: satu garis penuh di atas Jumlah, tiada garis di bawahnya */
 .table-isisa tbody:has(+ tfoot) > tr:last-child > * {
     border-bottom: 1px solid var(--isisa-border);

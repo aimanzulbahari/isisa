@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * RecordPages: what the Lihat and Sunting pages of Premis, Pengkomposan, Stok & Agihan and
- * Permohonan Kompos share.
+ * RecordPages: what the Lihat and Sunting pages of Premis, Pengkomposan, Stok & Agihan,
+ * Permohonan Kompos and Ujian Kualiti share.
  * These records are not reviewed by the supervisors, so a change counts as soon as it is saved.
  *
  * Who may change a record: the person who recorded it, or an administrator (fwEditBlock() in
@@ -22,6 +22,7 @@ require_once dirname(__DIR__) . '/Access.php';
 require_once __DIR__ . '/RecordLog.php';
 require_once dirname(__DIR__) . '/Premise/PremiseData.php';
 require_once dirname(__DIR__) . '/Request/RequestData.php';   // also loads Stock and Composting
+require_once dirname(__DIR__) . '/Quality/QualityData.php';
 require_once dirname(__DIR__) . '/Review/EditRecord.php';
 require_once dirname(__DIR__) . '/Report/ReportChanges.php';
 
@@ -85,6 +86,7 @@ if (!function_exists('fwRecordStore')) {
             'fw_composting'      => [FwCompostingData::class, 'update'],
             'fw_stock_movement'  => [FwStockData::class, 'update'],
             'fw_compost_request' => [FwRequestData::class, 'update'],
+            'fw_quality_test'    => [FwQualityData::class, 'update'],
         };
     }
 }

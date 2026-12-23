@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+// Start the system (config, session, CSRF, helpers, middleware)
+require_once dirname(__DIR__, 5) . '/core/config/bootstrap.php';
+
+// Library loaders for the third-party fonts, CSS and JS in /public
+require_once PUBLIC_PATH . '/library/font-library.php';
+require_once PUBLIC_PATH . '/library/css-library.php';
+require_once PUBLIC_PATH . '/library/js-library.php';
+
+// Page logic (see NewController.php): POST saves and redirects, GET returns the data to show
+require_once __DIR__ . '/NewController.php';
+$view = handleFwQualityNew();
+$old  = $view['old'];
+
+// What the user typed before (only after a refused save, or from ?pusat=)
+$val = static fn(string $key, string $default = ''): string => is_string($old[$key] ?? null) ? $old[$key] : $default;
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Rekod Ujian Kualiti | Sisa Makanan</title>
+
+    <?php require SRC_PATH . '/components/favicon.php'; ?>
+    <?= fontLibrary('dashboard') ?>
+    <?= cssLibrary('dashboard') ?>
+    <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/food-waste-css/food-waste.css', true)) ?>">
+</head>
+
+<body>
+
+    <div class="app-wrapper">
+        <?php require SRC_PATH . '/layout/sidebar.php'; ?>
+
+        <div class="main-container">
+            <?php require SRC_PATH . '/layout/header.php'; ?>
+
+            <main class="content-area">
+                <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+
+                <div class="row g-3 g-lg-4">
+                    <!-- Borang Rekod Ujian Kualiti. Semakan pelayan dalam Quality/QualityForm.php; semakan pelayar dalam modules/fw-forms.js -->
+                    <div class="col-12 col-lg-8">
+                        <form id="fwQualityForm" method="post" action="<?= e(routeUrl('waste-food-quality-new')) ?>" enctype="multipart/form-data" novalidate data-fw-validate>
+                            <?= csrfField() ?>
+                            <div class="isisa-card p-3 p-md-4 animate-in delay-1">
+                                <div class="mb-3">
+                                    <h3 class="h6 fw-semibold mb-1">Rekod Ujian Kualiti</h3>
+                                    <p class="text-muted small mb-0">Rekod keputusan ujian kualiti kompos daripada makmal. Rekod ini tidak melalui semakan penyelia.</p>
+                                </div>
+
+                                <div class="form-isisa">
+                                    <?php require dirname(__DIR__) . '/QualityFields.php'; ?>
+
+                                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 border-top">
+                                        <a href="<?= e(routeUrl('waste-food-quality')) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali ke Senarai</span></a>
+                                        <button type="reset" class="btn toolbar-ctl toolbar-ctl-outline"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Set Semula</span></button>
+                                        <button type="submit" class="btn btn-primary toolbar-ctl"><i class="bi bi-save" aria-hidden="true"></i><span>Simpan</span></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Panduan: bila ujian dibuat dan had yang diketahui -->
+                    <div class="col-12 col-lg-4">
+                        <?php require dirname(__DIR__) . '/QualityGuide.php'; ?>
+                    </div>
+                </div>
+            </main>
+
+            <?php require SRC_PATH . '/layout/footer.php'; ?>
+
+        </div>
+    </div>
+
+    <button type="button" class="back-to-top" id="backToTop" aria-label="Kembali ke atas" title="Kembali ke atas">
+        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+    </button>
+
+    <?= jsLibrary('dashboard') ?>
+    <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
+    <script>
+        window.addEventListener('load', function() {
+            <?php foreach ($view['flash'] as $f): ?>
+                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+            <?php endforeach; ?>
+        });
+    </script>
+
+</body>
+
+</html>

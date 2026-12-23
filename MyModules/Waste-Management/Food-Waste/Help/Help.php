@@ -22,6 +22,7 @@ $steps = [
     ['Penerimaan di pusat', 'Petugas pusat merekod berat diterima dan ditolak bagi setiap kontraktor. Sistem membandingkannya dengan kutipan; beza yang besar perlu dijelaskan.', 'waste-food-receipt', 'Penerimaan'],
     ['Semakan', 'Kutipan dan penerimaan disokong oleh Penyelia Zon, kemudian disahkan oleh Ketua Unit. Laporan rasmi menggunakan rekod yang Disahkan sahaja.', 'waste-food-review', 'Semakan'],
     ['Pengkomposan', 'Penerimaan dimasukkan ke mesin. Berat masuk diambil terus daripada rekod penerimaan; operator merekod berat kompos keluar sahaja.', 'waste-food-composting', 'Pengkomposan'],
+    ['Ujian kualiti', 'Apabila ada arahan atau peruntukan, sampel kompos dihantar ke makmal. Keputusan, Lulus atau Gagal, dan laporan PDF direkod. Kelembapan dan bahan organik disemak dengan had piawaian MS 1517.', 'waste-food-quality', 'Ujian Kualiti'],
     ['Stok dan agihan', 'Kompos siap menambah stok pusat. Jualan, agihan percuma dan guna dalaman direkod mengikut berat.', 'waste-food-stock', 'Stok & Agihan'],
     ['Permohonan kompos', 'Permohonan daripada komuniti, kebun komuniti atau Ahli Majlis direkod, dihantar kepada pusat pembekal, dan agihannya direkod secara automatik apabila selesai.', 'waste-food-request', 'Permohonan Kompos'],
     ['Susulan', 'Perkara yang perlu disusuli (beza berat, rekod tertunggak, permohonan menunggu dan lain-lain) disenaraikan dengan pegawai dan tarikh sasaran.', 'waste-food-action', 'Maklum Balas Tindakan'],

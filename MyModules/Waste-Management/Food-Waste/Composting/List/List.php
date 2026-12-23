@@ -45,6 +45,9 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
+                <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
+                <?php $fwTabs = 'composting'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
+
                 <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
