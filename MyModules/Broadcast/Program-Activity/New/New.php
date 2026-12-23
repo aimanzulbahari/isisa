@@ -116,7 +116,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                         </div>
                                         <div class="col-12 col-xl-8">
                                             <label for="programName" class="form-label">Nama Program / Aktiviti</label>
-                                            <input type="text" class="form-control" id="programName" name="nama_program" value="<?= e($val('nama_program')) ?>" placeholder="Masukkan nama program / aktiviti" maxlength="255" required>
+                                            <input type="text" class="form-control" id="programName" data-uppercase name="nama_program" value="<?= e($val('nama_program')) ?>" placeholder="Masukkan nama program / aktiviti" maxlength="255" required>
                                         </div>
                                         <div class="col-12">
                                             <label for="programCategory" class="form-label">Kategori Program</label>
@@ -141,7 +141,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                         </div>
                                         <div class="col-12">
                                             <label for="programLocation" class="form-label">Lokasi Program</label>
-                                            <textarea class="form-control" id="programLocation" name="lokasi_program" rows="3" placeholder="Masukkan lokasi program" maxlength="255" required><?= e($val('lokasi_program')) ?></textarea>
+                                            <textarea class="form-control" id="programLocation" data-uppercase name="lokasi_program" rows="3" placeholder="Masukkan lokasi program" maxlength="255" required><?= e($val('lokasi_program')) ?></textarea>
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="programUnit" class="form-label">Bahagian / Unit Bertanggungjawab</label>
@@ -154,11 +154,11 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="programCoordinator" class="form-label">Pegawai Penyelaras</label>
-                                            <input type="text" class="form-control" id="programCoordinator" name="pegawai_penyelaras" value="<?= e($val('pegawai_penyelaras')) ?>" placeholder="Masukkan nama pegawai penyelaras" maxlength="150">
+                                            <input type="text" class="form-control" id="programCoordinator" data-uppercase name="pegawai_penyelaras" value="<?= e($val('pegawai_penyelaras')) ?>" placeholder="Masukkan nama pegawai penyelaras" maxlength="150">
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="programExecutor" class="form-label">Pegawai Pelaksana</label>
-                                            <input type="text" class="form-control" id="programExecutor" name="pegawai_pelaksana" value="<?= e($val('pegawai_pelaksana')) ?>" placeholder="Masukkan nama pegawai pelaksana" maxlength="150">
+                                            <input type="text" class="form-control" id="programExecutor" data-uppercase name="pegawai_pelaksana" value="<?= e($val('pegawai_pelaksana')) ?>" placeholder="Masukkan nama pegawai pelaksana" maxlength="150">
                                         </div>
                                     </div>
                                     <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 border-top">
@@ -233,16 +233,14 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                             <thead>
                                                 <tr>
                                                     <th scope="col" style="width: 60px;">Bil</th>
-                                                    <th scope="col">Nama Agensi</th>
-                                                    <th scope="col">Rakan Strategik</th>
+                                                    <th scope="col">Nama Agensi / Rakan Strategik</th>
                                                     <th scope="col">Peranan</th>
-                                                    <th scope="col">Penglibatan</th>
                                                     <th scope="col" class="text-center" style="width: 90px;">Tindakan</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <tr data-empty-row>
-                                                    <td colspan="6" class="text-center text-muted py-4">Tiada data. Klik "Tambah Data" untuk menambah.</td>
+                                                    <td colspan="4" class="text-center text-muted py-4">Tiada data. Klik "Tambah Data" untuk menambah.</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -311,7 +309,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                 <div class="form-isisa" id="formRingkasan">
                                     <div class="mb-4">
                                         <label for="programSynopsis" class="form-label">Sinopsis / Penerangan Program</label>
-                                        <input type="text" class="form-control" id="programSynopsis" name="sinopsis_program" value="<?= e($val('sinopsis_program')) ?>" placeholder="Masukkan sinopsis / penerangan program" maxlength="1000">
+                                        <input type="text" class="form-control" id="programSynopsis" data-uppercase name="sinopsis_program" value="<?= e($val('sinopsis_program')) ?>" placeholder="Masukkan sinopsis / penerangan program" maxlength="1000">
                                     </div>
 
                                     <!-- Tajuk di kiri, butang di kanan (menegak pada skrin kecil) -->
@@ -367,23 +365,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                                         </div>
                                         <div class="col-12 col-md-6">
                                             <label for="budgetSource" class="form-label">Sumber Peruntukan</label>
-                                            <input type="text" class="form-control" id="budgetSource" name="sumber_peruntukan" value="<?= e($val('sumber_peruntukan')) ?>" placeholder="Masukkan sumber peruntukan" maxlength="255">
-                                        </div>
-                                        <div class="col-12">
-                                            <div class="form-label" id="approvalStatusLabel">Status Kelulusan</div>
-                                            <!-- Radio kotak khas (custom-controls.css): menegak pada skrin kecil -->
-                                            <div class="isisa-choice-row" style="--cols: 3" role="radiogroup" aria-labelledby="approvalStatusLabel">
-                                                <?php // Program baharu sentiasa "Dalam Proses": pilihan lain dikunci (hanya boleh diubah semasa kelulusan)
-                                                $inProgressId = (int) config('app.status')['IN_PROGRESS']; ?>
-                                                <?php foreach ($view['approvalStatuses'] as $value => $label): ?>
-                                                    <?php $isDefault = (int) $value === $inProgressId; ?>
-                                                    <label class="isisa-radio is-tile" for="approvalStatus<?= $value ?>">
-                                                        <input type="radio" name="status_kelulusan" id="approvalStatus<?= $value ?>" value="<?= $value ?>" <?= $isDefault ? 'checked' : 'disabled' ?>>
-                                                        <span class="isisa-radio-dot" aria-hidden="true"></span>
-                                                        <span class="isisa-check-label"><?= e($label) ?></span>
-                                                    </label>
-                                                <?php endforeach; ?>
-                                            </div>
+                                            <input type="text" class="form-control" id="budgetSource" data-uppercase name="sumber_peruntukan" value="<?= e($val('sumber_peruntukan')) ?>" placeholder="Masukkan sumber peruntukan" maxlength="255">
                                         </div>
                                     </div>
                                     <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 border-top">
@@ -414,21 +396,13 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="agencyName" class="form-label">Nama Agensi</label>
-                        <input type="text" class="form-control" id="agencyName" name="nama_agensi" placeholder="Masukkan nama agensi" maxlength="255" required>
-                        <div class="invalid-feedback">Sila masukkan nama agensi.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="agencyPartner" class="form-label">Rakan Strategik</label>
-                        <input type="text" class="form-control" id="agencyPartner" name="rakan_strategik" placeholder="Masukkan rakan strategik" maxlength="255">
-                    </div>
-                    <div class="mb-3">
-                        <label for="agencyRole" class="form-label">Peranan</label>
-                        <textarea class="form-control" id="agencyRole" name="peranan" rows="3" placeholder="Terangkan peranan" maxlength="1000"></textarea>
+                        <label for="agencyName" class="form-label">Nama Agensi / Rakan Strategik</label>
+                        <input type="text" class="form-control" id="agencyName" data-uppercase name="nama_agensi" placeholder="Masukkan nama agensi / rakan strategik" maxlength="255" required>
+                        <div class="invalid-feedback">Sila masukkan nama agensi / rakan strategik.</div>
                     </div>
                     <div>
-                        <label for="agencyInvolvement" class="form-label">Penglibatan</label>
-                        <textarea class="form-control" id="agencyInvolvement" name="penglibatan" rows="3" placeholder="Terangkan penglibatan" maxlength="1000"></textarea>
+                        <label for="agencyRole" class="form-label">Peranan</label>
+                        <textarea class="form-control" id="agencyRole" data-uppercase name="peranan" rows="3" placeholder="Terangkan peranan" maxlength="1000"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -449,7 +423,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                 </div>
                 <div class="modal-body">
                     <label for="objectiveText" class="form-label">Objektif Program</label>
-                    <textarea class="form-control" id="objectiveText" name="objektif_program" rows="4" placeholder="Tulis objektif program" maxlength="1000" required></textarea>
+                    <textarea class="form-control" id="objectiveText" data-uppercase name="objektif_program" rows="4" placeholder="Tulis objektif program" maxlength="1000" required></textarea>
                     <div class="invalid-feedback">Sila masukkan objektif program.</div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -470,7 +444,7 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
                 </div>
                 <div class="modal-body">
                     <label for="plannedActivityText" class="form-label">Pengisian / Aktiviti Yang Dirancang</label>
-                    <textarea class="form-control" id="plannedActivityText" name="pengisian_aktiviti" rows="4" placeholder="Tulis pengisian / aktiviti yang dirancang" maxlength="1000" required></textarea>
+                    <textarea class="form-control" id="plannedActivityText" data-uppercase name="pengisian_aktiviti" rows="4" placeholder="Tulis pengisian / aktiviti yang dirancang" maxlength="1000" required></textarea>
                     <div class="invalid-feedback">Sila masukkan pengisian / aktiviti yang dirancang.</div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -501,6 +475,20 @@ $rows = static fn(string $key): string => e(json_encode($old[$key] ?? [], JSON_U
         });
     </script>
 
+    <!-- Huruf besar automatik bagi medan bertanda data-uppercase (pelayan turut menukarnya, lihat NewController.php) -->
+    <script>
+        document.addEventListener('input', function (e) {
+            const field = e.target;
+            if (!field.matches('[data-uppercase]')) return;
+
+            const upper = field.value.toUpperCase();
+            if (upper === field.value) return;
+
+            const { selectionStart, selectionEnd } = field;
+            field.value = upper;
+            field.setSelectionRange(selectionStart, selectionEnd); // kursor kekal di tempatnya
+        }, true);
+    </script>
 </body>
 
 </html>

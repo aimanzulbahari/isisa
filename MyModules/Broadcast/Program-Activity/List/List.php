@@ -52,6 +52,15 @@ $pg    = $view['page'];
             <main class="content-area">
                 <!-- BREADCRUMBS -->
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <!-- Tapis mengikut seksyen: di atas kad statistik. Sebahagian daripada borang tapisan #programFilterForm (atribut form=) -->
+                <div class="d-flex justify-content-end mb-3 animate-in">
+                    <select id="programFilterSection" name="section" form="programFilterForm" class="form-select toolbar-ctl toolbar-select" style="width: 560px; max-width: 100%;" onchange="this.form.submit()" aria-label="Tapis mengikut seksyen">
+                        <option value="">Semua Seksyen</option>
+                        <?php foreach ($view['sectionOptions'] as $opt): ?>
+                            <option value="<?= e($opt['ref_section_id']) ?>" <?= (int) $opt['ref_section_id'] === $view['section'] ? 'selected' : '' ?>><?= e($opt['ref_section_name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <!-- 3. 5 Kad Statistik (Grid: 5 lajur desktop, 2 lajur tablet, 1 lajur mobile) -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
                     <!-- Kad 1 -->
@@ -144,17 +153,11 @@ $pg    = $view['page'];
                                 </div>
 
                                 <!-- Bar Alat: Carian, Tapis & Set Semula (GET: dikendalikan di pelayan) -->
-                                <form method="get" action="<?= e(routeUrl('broadcast-program')) ?>" class="table-toolbar flex-grow-1 flex-shrink-1 flex-sm-wrap justify-content-xxl-end" role="search">
+                                <form method="get" id="programFilterForm" action="<?= e(routeUrl('broadcast-program')) ?>" class="table-toolbar flex-grow-1 flex-shrink-1 flex-sm-wrap justify-content-xxl-end" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="programSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari no. rujukan atau nama..." aria-label="Carian rekod">
                                     </div>
-                                    <select id="programFilterSection" name="section" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut seksyen">
-                                        <option value="">Semua Seksyen</option>
-                                        <?php foreach ($view['sectionOptions'] as $opt): ?>
-                                            <option value="<?= e($opt['ref_section_id']) ?>" <?= (int) $opt['ref_section_id'] === $view['section'] ? 'selected' : '' ?>><?= e($opt['ref_section_name']) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
                                     <select id="programFilterStatus" name="status" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut status">
                                         <option value="">Semua Status</option>
                                         <?php foreach ($view['statusOptions'] as $opt): ?>
@@ -223,6 +226,13 @@ $pg    = $view['page'];
                                                     <span class="badge-status badge-status-<?= e($row['badge']) ?>">
                                                         <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($row['status']) ?>
                                                     </span>
+                                                    <?php if ($row['report_status'] !== ''): ?>
+                                                        <div class="mt-1">
+                                                            <span class="badge-status badge-status-<?= e($row['report_badge']) ?>">
+                                                                <i class="bi bi-file-earmark-check" aria-hidden="true"></i><?= e($row['report_status']) ?>
+                                                            </span>
+                                                        </div>
+                                                    <?php endif; ?>
                                                 </td>
                                                 <td class="text-center">
                                                     <!-- Lihat: View-Program.php, Kemaskini: Edit.php (kekalkan carian / halaman). Logik Kemaskini belum dibuat -->
@@ -293,10 +303,10 @@ $pg    = $view['page'];
 
     <!-- Messages from the server (shown once) -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             if (typeof toastr !== 'undefined') {
                 <?php foreach ($view['flash'] as $f): ?>
-                toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+                    toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
                 <?php endforeach; ?>
             }
         });

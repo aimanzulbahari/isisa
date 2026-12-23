@@ -1,6 +1,7 @@
 <!-- Ciri-ciri -->
         <section class="sec sec-alt" id="ciri">
             <div class="container">
+                <span class="kick">Ciri-ciri</span>
                 <h2>Semua yang diperlukan untuk menguruskan data sisa</h2>
                 <p class="sec-lead">Daripada rekod di lapangan hingga laporan untuk pengurusan, dalam satu sistem.</p>
                 <div class="feat-grid">

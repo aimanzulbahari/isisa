@@ -9,21 +9,36 @@
     --bs-accordion-active-bg: transparent;
     --bs-accordion-active-color: var(--heading);
     --bs-accordion-btn-color: var(--heading);
-    --bs-accordion-btn-padding-x: 0;
-    --bs-accordion-body-padding-x: 0;
-    --bs-accordion-border-radius: 0;
-    --bs-accordion-inner-border-radius: 0;
+    --bs-accordion-btn-padding-x: 1.35rem;
+    --bs-accordion-body-padding-x: 1.35rem;
+    --bs-accordion-border-radius: var(--radius-lg);
+    --bs-accordion-inner-border-radius: var(--radius-lg);
 }
 
 .faq .accordion-item {
-    border-left: 0;
-    border-right: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: .75rem;
+    box-shadow: 0 1px 2px rgba(11, 37, 64, .04);
+    transition: box-shadow .2s ease, border-color .2s ease;
+}
+
+.faq .accordion-item:last-child {
+    margin-bottom: 0;
+}
+
+.faq .accordion-item:has(.accordion-button:not(.collapsed)) {
+    border-color: rgba(60, 122, 14, .45);
+    box-shadow: var(--shadow-soft);
 }
 
 .faq .accordion-button {
     font-weight: 700;
-    padding-top: 1.15rem;
-    padding-bottom: 1.15rem;
+    padding-top: 1.1rem;
+    padding-bottom: 1.1rem;
+    border-radius: 0;
     box-shadow: none;
 }
 

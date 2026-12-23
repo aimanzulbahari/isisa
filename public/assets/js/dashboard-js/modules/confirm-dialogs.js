@@ -62,6 +62,22 @@ export function initConfirmDialogs() {
                 // Hantar borang POST #approveForm (View-Program.php)
                 submitForm: 'approveForm'
             },
+            reviewReport: {
+                icon: 'question',
+                title: 'Laporan Disemak?',
+                text: 'Adakah anda pasti laporan pelaksanaan program ini telah disemak?',
+                danger: false,
+                // Hantar borang POST #reviewReportForm (View-Program.php)
+                submitForm: 'reviewReportForm'
+            },
+            approveReport: {
+                icon: 'question',
+                title: 'Pelaporan Diluluskan?',
+                text: 'Adakah anda pasti mahu meluluskan laporan pelaksanaan program ini?',
+                danger: false,
+                // Hantar borang POST #approveReportForm (View-Program.php)
+                submitForm: 'approveReportForm'
+            },
             submitReport: {
                 icon: 'warning',
                 title: 'Hantar Laporan?',

@@ -144,9 +144,7 @@ final class NewProgramModel
         self::insert('program_partnership_agency', [
             'program_basic_info_id'    => $programId,
             'program_agency_name'      => $row['nama_agensi'],
-            'program_strategic_partner' => $row['rakan_strategik'] ?: null,
             'program_role_description' => $row['peranan'] ?: null,
-            'program_involvement'      => $row['penglibatan'] ?: null,
         ], $userId);
     }
 

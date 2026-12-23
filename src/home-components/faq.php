@@ -3,6 +3,7 @@
             <div class="container">
                 <div class="row gy-5 gx-lg-5">
                     <div class="col-lg-4">
+                        <span class="kick">FAQ</span>
                         <h2>Soalan lazim</h2>
                         <p class="sec-lead">Tentang ISISA dan cara data diuruskan.</p>
                     </div>

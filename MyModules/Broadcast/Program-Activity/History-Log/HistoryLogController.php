@@ -62,6 +62,9 @@ if (!function_exists('historyActivity')) {
             'SENT_TO_APPROVER' => ['info', 'bi-person-check-fill', 'Dihantar Kepada Pelulus', 'Program telah disemak dan dihantar kepada pelulus.'],
             'APPROVED'     => ['success', 'bi-check2-all', 'Program Diluluskan', 'Program ini telah diluluskan.'],
             'NOT_APPROVED' => ['warning', 'bi-x-lg', 'Program Tidak Diluluskan', 'Program ini tidak diluluskan.'],
+            'REPORT_APPROVED' => ['success', 'bi-file-earmark-check', 'Laporan Pelaksanaan Diluluskan', 'Laporan pelaksanaan (Bahagian B) telah diluluskan.'],
+            'REPORT_REVIEWED' => ['info', 'bi-person-check', 'Laporan Pelaksanaan Disemak', 'Laporan pelaksanaan (Bahagian B) telah disemak.'],
+            'REPORT_DRAFT_SAVED' => ['neutral', 'bi-floppy', 'Draf Laporan Disimpan', 'Laporan pelaksanaan (Bahagian B) disimpan sebagai draf.'],
             'REPORT_SUBMITTED' => ['success', 'bi-send', 'Laporan Pelaksanaan Dihantar', 'Laporan pelaksanaan (Bahagian B) telah dihantar.'],
             default   => ['neutral', 'bi-clock-history', (string) $row['event'],'Aktiviti direkodkan dalam log audit.'],
         };

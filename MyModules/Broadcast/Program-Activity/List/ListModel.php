@@ -123,12 +123,16 @@ final class ProgramListModel
                     tg.program_target_group_other    AS target_group_other,
                     tg.program_total_participant     AS participants,
                     st.ref_status_id                 AS status_id,
-                    st.ref_status_description        AS status_description'
+                    st.ref_status_description        AS status_description,
+                    rst.ref_status_id                AS report_status_id,
+                    rst.ref_status_description       AS report_status_description'
             . self::from() .
             ' JOIN ref_program_type t          ON t.ref_program_type_id = p.program_category
               LEFT JOIN ref_section sc          ON sc.ref_section_id = p.program_division_responsibility_id
               LEFT JOIN program_target_group tg ON tg.program_basic_info_id = p.program_basic_info_id
-              LEFT JOIN ref_target_group g      ON g.ref_target_group_id = tg.program_target_group'
+              LEFT JOIN ref_target_group g      ON g.ref_target_group_id = tg.program_target_group
+              LEFT JOIN program_actual_information ai ON ai.program_basic_info_id = p.program_basic_info_id
+              LEFT JOIN ref_status rst          ON rst.ref_status_id = ai.ref_status_id'
             . $where .
             ' ORDER BY p.program_basic_info_id ASC
              LIMIT :limit OFFSET :offset'

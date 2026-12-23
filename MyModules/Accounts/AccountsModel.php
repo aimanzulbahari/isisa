@@ -25,6 +25,7 @@ final class AccountsModel
                     rt.ref_role_type_description  AS role_type_name,
                     d.ref_department_description  AS department_name,
                     sc.ref_section_name           AS section_name,
+                    sc.ref_unit_name              AS unit_name,
                     dv.ref_division_description   AS division_name,
                     b.ref_branch_description      AS branch_name,
                     s.ref_status_description      AS status_name

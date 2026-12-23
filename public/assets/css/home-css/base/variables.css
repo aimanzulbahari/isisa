@@ -29,7 +29,14 @@
     --forest: #1f9463;
     --rose: #d1343b;
 
-    --bs-body-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Token reka bentuk: jejari, bayang dan warna pudina (muda) */
+    --mint: #e8f3dc;
+    --radius-md: .75rem;
+    --radius-lg: 1.1rem;
+    --shadow-soft: 0 8px 24px rgba(11, 37, 64, .08);
+    --shadow-lift: 0 22px 50px rgba(11, 37, 64, .14);
+
+    --bs-body-font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --bs-body-bg: var(--bg);
     --bs-body-color: var(--text);
     --bs-body-line-height: 1.65;

@@ -25,14 +25,15 @@
 }
 
 .brand-mark {
-    width: 2.2rem;
-    height: 2.2rem;
-    border-radius: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .7rem;
     display: grid;
     place-items: center;
-    background: rgba(90, 154, 28, .12);
-    color: var(--lime-hi);
-    border: 1px solid rgba(90, 154, 28, .5);
+    background: linear-gradient(135deg, var(--navy), #17497c);
+    color: #9fd36b;
+    font-size: 1.15rem;
+    box-shadow: 0 6px 14px rgba(11, 42, 74, .22);
 }
 
 .brand-name {
@@ -58,16 +59,25 @@
 
 .navbar.site-nav .nav-link {
     font-weight: 600;
-    font-size: .92rem;
-    padding: .85rem .8rem;
+    font-size: .9rem;
+    padding: .5rem .9rem;
+    margin: 0 .1rem;
+    border-radius: .6rem;
+    transition: background-color .15s ease, color .15s ease;
 }
 
+.navbar.site-nav .nav-link:hover {
+    background: rgba(11, 37, 64, .05);
+}
+
+/* Bahagian aktif: pil hijau muda */
 .navbar.site-nav .nav-link.active {
-    box-shadow: inset 0 -2px 0 var(--lime);
+    background: var(--mint);
+    color: #27500a;
 }
 
 @media (max-width: 991.98px) {
-    .navbar.site-nav .nav-link.active {
-        box-shadow: inset 3px 0 0 var(--lime);
+    .navbar.site-nav .nav-link {
+        padding: .7rem .9rem;
     }
 }

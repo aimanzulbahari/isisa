@@ -180,7 +180,11 @@ $foodWasteArea = ['waste-food-action' => 'waste-food-review', 'waste-food-reques
             <?php
             // Kitar Semula (MyModules/Waste-Management/Recycling): menu ikut peranan modul (lihat KsRules.php)
             require_once ROOT_PATH . '/MyModules/Waste-Management/Recycling/KsRules.php';
-            $ksMenuKey = ksActor()['key'];
+            try {
+                $ksMenuKey = ksActor()['key'];
+            } catch (Throwable) {
+                $ksMenuKey = ''; // Jadual ks_* belum dipasang: jangan runtuhkan halaman lain
+            }
             ?>
             <a
                 class="nav-item-link"

@@ -201,6 +201,29 @@ declare(strict_types=1);
             font-size: 9pt;
         }
 
+        /* Bahagian B: tajuk bahagian dan kotak gambar */
+        .part-title {
+            margin: 0 0 4px;
+            padding-bottom: 6px;
+            border-bottom: 3px solid #386641;
+            text-align: center;
+            font-size: 12pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            page-break-after: avoid;
+        }
+
+        .photos td {
+            width: 50%;
+            padding: 6px;
+            text-align: center;
+        }
+
+        .photos .caption {
+            padding: 4px 0 0;
+            font-size: 9pt;
+        }
+
         .footnote {
             margin-top: 24px;
             padding-top: 8px;
@@ -312,10 +335,8 @@ declare(strict_types=1);
             <thead>
                 <tr>
                     <th class="no">Bil</th>
-                    <th>Nama Agensi</th>
-                    <th>Rakan Strategik</th>
+                    <th>Nama Agensi / Rakan Strategik</th>
                     <th>Peranan</th>
-                    <th>Penglibatan</th>
                 </tr>
             </thead>
             <tbody>
@@ -324,17 +345,13 @@ declare(strict_types=1);
                         <td class="no">-</td>
                         <td>-</td>
                         <td>-</td>
-                        <td>-</td>
-                        <td>-</td>
                     </tr>
                 <?php endif; ?>
                 <?php foreach ($program['agencies'] as $i => $row): ?>
                     <tr>
                         <td class="no"><?= $i + 1 ?></td>
                         <td><?= e($row['program_agency_name']) ?></td>
-                        <td><?= e($row['program_strategic_partner'] ?: '-') ?></td>
                         <td><?= nl2brSafe($row['program_role_description'] ?: '-') ?></td>
-                        <td><?= nl2brSafe($row['program_involvement'] ?: '-') ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -437,6 +454,134 @@ declare(strict_types=1);
                 </td>
             </tr>
         </table>
+
+        <!-- ==================== BAHAGIAN B: PELAKSANAAN PROGRAM (hanya selepas laporan dihantar) ==================== -->
+        <?php $partB = $partB ?? null; ?>
+        <?php if ($partB !== null): ?>
+            <div style="page-break-before: always;"></div>
+            <div class="part-title">Bahagian B : Pelaksanaan Program</div>
+
+            <div class="section-title">B1. Maklumat Sebenar Program</div>
+            <table class="list">
+                <thead>
+                    <tr>
+                        <th style="width: 34%;">Perkara</th>
+                        <th style="width: 33%;">Dirancang (Bahagian A)</th>
+                        <th>Sebenar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($partB['compare'] as [$item, $planned, $actual]): ?>
+                        <tr>
+                            <td><?= e($item) ?></td>
+                            <td><?= nl2brSafe($planned) ?></td>
+                            <td><?= nl2brSafe($actual) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <div class="section-title">B2. Butiran Pelaksanaan Program</div>
+            <div class="sub-title">Ringkasan Pelaksanaan Sebenar</div>
+            <div class="paragraph"><?= nl2brSafe($partB['summary']) ?></div>
+
+            <div class="sub-title">Aktiviti Yang Dilaksanakan</div>
+            <table class="list">
+                <thead>
+                    <tr>
+                        <th class="no">Bil</th>
+                        <th>Aktiviti</th>
+                        <th>Status</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($partB['activities'] ?: [['-', '-', '-']] as $i => $row): ?>
+                        <tr>
+                            <td class="no"><?= $partB['activities'] === [] ? '-' : $i + 1 ?></td>
+                            <?php foreach ($row as $cell): ?>
+                                <td><?= nl2brSafe($cell) ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <div class="sub-title">Penglibatan Agensi / Rakan Strategik</div>
+            <table class="list">
+                <thead>
+                    <tr>
+                        <th class="no">Bil</th>
+                        <th>Nama Agensi / Rakan Strategik</th>
+                        <th>Penglibatan Sebenar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($partB['agencies'] ?: [['-', '-']] as $i => $row): ?>
+                        <tr>
+                            <td class="no"><?= $partB['agencies'] === [] ? '-' : $i + 1 ?></td>
+                            <?php foreach ($row as $cell): ?>
+                                <td><?= nl2brSafe($cell) ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <div class="section-title">B3. Pencapaian Dan Keberhasilan Program</div>
+            <table class="info">
+                <tr>
+                    <td class="label">Objektif Tercapai</td>
+                    <td><?= e($partB['objective']) ?></td>
+                </tr>
+                <tr>
+                    <td class="label">Pencapaian Sasaran Peserta</td>
+                    <td><?= e($partB['achievement']) ?></td>
+                </tr>
+            </table>
+
+            <!-- ==================== B4. LAPORAN BERGAMBAR ==================== -->
+            <div class="section-title">B4. Laporan Bergambar</div>
+            <?php if ($partB['photos'] === []): ?>
+                <div class="paragraph">Tiada gambar.</div>
+            <?php else: ?>
+                <table class="photos">
+                    <?php foreach (array_chunk($partB['photos'], 2, true) as $pair): ?>
+                        <tr>
+                            <?php foreach ($pair as $i => $photo): ?>
+                                <td>
+                                    <?php if ($photo['file'] !== null): ?>
+                                        <img src="<?= e($photo['file']) ?>" alt="Gambar <?= $i + 1 ?>" style="max-width: 320px; max-height: 220px;">
+                                    <?php else: ?>
+                                        <div class="caption">Gambar <?= $i + 1 ?> tidak ditemui.</div>
+                                    <?php endif; ?>
+                                    <div class="caption"><?= e($photo['caption']) ?></div>
+                                </td>
+                            <?php endforeach; ?>
+                            <?php if (count($pair) === 1): ?>
+                                <td></td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </table>
+            <?php endif; ?>
+
+            <div class="section-title">B6. Pengesahan Pegawai Pelaksana</div>
+            <div class="paragraph">Akuan: Saya mengesahkan bahawa maklumat yang dikemukakan adalah benar dan tepat.<?= $partB['declared'] ? ' (Ditandakan)' : '' ?></div>
+            <table class="sign">
+                <tr>
+                    <?php foreach ($partB['signers'] as $signTitle => $signer): ?>
+                        <td>
+                            <strong><?= e($signTitle) ?></strong>
+                            <div class="line"></div>
+                            <div class="field">Nama : <?= e($signer['name']) ?></div>
+                            <div class="field">Jawatan : <?= e($signer['position']) ?></div>
+                            <div class="field">Tarikh : <?= e($signer['date']) ?></div>
+                        </td>
+                    <?php endforeach; ?>
+                </tr>
+            </table>
+        <?php endif; ?>
 
         <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam.</div>
 

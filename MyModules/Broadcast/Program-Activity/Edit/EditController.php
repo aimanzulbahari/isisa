@@ -10,6 +10,10 @@ declare(strict_types=1);
  *   - on a form submit (POST): validates, saves everything in ONE transaction, writes the
  *     audit log, then ALWAYS redirects (Post/Redirect/Get)
  *
+ * POST action=save_draft (\"Draf\"): the same fields are saved with status Draf, nothing is required,
+ *                        photos are saved too and the report stays unlocked.
+ * photo[<id>][caption], photo[<id>][remove]: photos saved by an earlier Draf.
+ *
  * POST action=submit_report ("Hantar Laporan"): the fields are checked, saved, then the report
  *                           is locked (submitted_at) and cannot be changed again.
  *
@@ -32,14 +36,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/EditModel.php';
 require_once dirname(__DIR__) . '/View-Program/ViewProgramController.php'; // Bahagian A + who may see it
-
-const PROGRAM_REPORT_SUMMARY_MAX = 5000;
-const PROGRAM_REPORT_TEXT_MAX    = 1000;
-const PROGRAM_PHOTO_DIR          = 'event';          // under storage/uploads
-const PROGRAM_PHOTO_MIN          = 6;                // needed to send a "Selesai" report
-const PROGRAM_PHOTO_MAX          = 20;               // per program (also PHP max_file_uploads)
-const PROGRAM_PHOTO_BYTES        = 5 * 1024 * 1024;
-const PROGRAM_PHOTO_TYPES        = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
 
 if (!function_exists('editProgramText')) {
     /** A text value: trimmed, with normal line breaks. */
@@ -253,7 +249,7 @@ if (!function_exists('editProgramCheck')) {
      *
      * @return array{0:int,1:string}|null [tab to open (0-4), error message], or null when everything is fine
      */
-    function editProgramCheck(array $data): ?array
+    function editProgramCheck(array $data, bool $draft = false): ?array
     {
         $status  = config('app.status');
         $tooLong = static fn (string $value, int $max): bool => mb_strlen($value) > $max;
@@ -308,6 +304,11 @@ if (!function_exists('editProgramCheck')) {
             return [2, 'Pilihan Objektif Tercapai tidak sah.'];
         }
 
+        // Draf: hanya format disemak, tiada medan wajib
+        if ($draft) {
+            return null;
+        }
+
         // ---------- Required ----------
         $completed = $data['actual_status'] === (int) $status['COMPLETED'];
 
@@ -349,21 +350,40 @@ if (!function_exists('editProgramFail')) {
 }
 
 if (!function_exists('editProgramSave')) {
-    /** Handle "Hantar Laporan". */
-    function editProgramSave(int $id, array $activities, array $agencies): never
+    /** Handle "Hantar Laporan", or "Draf" ($draft = true: nothing is required and the report is not locked). */
+    function editProgramSave(int $id, array $activities, array $agencies, bool $draft = false): never
     {
         $userId = (int) currentUserId();
         $back   = routeUrl('broadcast-program-edit', ['id' => $id] + viewProgramListQuery($_GET));
 
         $data  = editProgramRead($activities, $agencies);
         $photos = editProgramReadPhotos();
-        $error  = editProgramCheck($data);
+        // Gambar yang disimpan oleh Draf terdahulu: keterangan baharu, atau ditanda untuk dibuang
+        $kept = $removed = [];   // [id => keterangan] dan [id => laluan fail]
+        foreach (EditProgramModel::photos($id) as $photo) {
+            $photoId = (int) $photo['program_implementation_photo_id'];
+            $posted  = is_array($_POST['photo'][$photoId] ?? null) ? $_POST['photo'][$photoId] : [];
+            if (isset($posted['remove'])) {
+                $removed[$photoId] = (string) $photo['photo_path'];
+            } else {
+                $kept[$photoId] = array_key_exists('caption', $posted)
+                    ? editProgramText($posted['caption']) : (string) ($photo['photo_caption'] ?? '');
+            }
+        }
+
+        $error  = editProgramCheck($data, $draft);
         if ($error === null) {
             $message = editProgramCheckPhotos($photos);
             $error   = $message !== null ? [3, $message] : null;
         }
-        if ($error === null && $data['actual_status'] === (int) config('app.status')['COMPLETED']
-            && count($photos) < PROGRAM_PHOTO_MIN) {
+        if ($error === null && array_filter($kept, static fn (string $caption): bool => mb_strlen($caption) > 255) !== []) {
+            $error = [3, 'Keterangan gambar terlalu panjang (maksimum 255 aksara).'];
+        }
+        if ($error === null && count($kept) + count($photos) > PROGRAM_PHOTO_MAX) {
+            $error = [3, 'Maksimum ' . PROGRAM_PHOTO_MAX . ' gambar bagi setiap program.'];
+        }
+        if ($error === null && !$draft && $data['actual_status'] === (int) config('app.status')['COMPLETED']
+            && count($kept) + count($photos) < PROGRAM_PHOTO_MIN) {
             $error = [3, 'Sila muat naik sekurang-kurangnya ' . PROGRAM_PHOTO_MIN . ' gambar.'];
         }
         if ($error !== null) {
@@ -374,6 +394,11 @@ if (!function_exists('editProgramSave')) {
 
         // Empty fields are saved as NULL
         $orNull = static fn (string $value): ?string => $value !== '' ? $value : null;
+
+        // Pencapaian sasaran peserta (%): peserta sebenar / sasaran x 100. Kosong jika tiada sasaran atau tiada peserta.
+        $target      = (int) (ViewProgramModel::find($id, programListScopeUserId(), programListReviewStatuses())['participants'] ?? 0);
+        $participant = $data['actual_participants'] !== '' ? (int) $data['actual_participants'] : null;
+        $percent     = $participant !== null && $target > 0 ? round($participant / $target * 100, 2) : null;
 
         $stored = [];   // saved files, removed again when the save fails
 
@@ -394,6 +419,7 @@ if (!function_exists('editProgramSave')) {
                 'actual_time_end'     => $orNull($data['actual_time_end']),
                 'actual_location'     => $orNull($data['actual_location']),
                 'actual_participants' => $data['actual_participants'] !== '' ? (int) $data['actual_participants'] : null,
+                'target_attendance'   => $percent,
                 'actual_summary'      => $orNull($data['actual_summary']),
                 'objective_achieved'  => $data['objective_achieved'] ?: null,
                 'report_declaration'  => $data['report_declaration'],
@@ -407,12 +433,22 @@ if (!function_exists('editProgramSave')) {
                 EditProgramModel::saveAgency($id, $agencyId, $orNull($involvement), $userId);
             }
 
+            foreach ($kept as $photoId => $caption) {
+                EditProgramModel::updatePhotoCaption($id, $photoId, $orNull($caption), $userId);
+            }
+            foreach (array_keys($removed) as $photoId) {
+                EditProgramModel::deletePhoto($id, $photoId);
+            }
             foreach ($photos as $file) {
                 $stored[] = $path = editProgramStorePhoto($file, $userId);
                 EditProgramModel::addPhoto($id, $path, $orNull($file['caption']), editProgramDateTime($file['taken_at']), $userId);
             }
 
-            EditProgramModel::submitReport($id, $userId);
+            if ($draft) {
+                EditProgramModel::markDraft($id, $userId);
+            } else {
+                EditProgramModel::submitReport($id, $userId);
+            }
 
             $pdo->commit();
         } catch (Throwable $e) {
@@ -422,6 +458,16 @@ if (!function_exists('editProgramSave')) {
             error_log('[PROGRAM REPORT] ' . $e->getMessage());
             editProgramDeleteFiles($stored);
             editProgramFail($id, 0, 'Laporan tidak dapat disimpan. Sila cuba lagi.', $data);
+        }
+
+        // Fail gambar yang dibuang dipadam hanya selepas simpanan berjaya
+        editProgramDeleteFiles(array_values($removed));
+        $data += ['photos_removed' => count($removed)];
+
+        if ($draft) {
+            audit('REPORT_DRAFT_SAVED', 'program_basic_info', $id, null, $data + ['photos_added' => count($stored)]);
+            setFlash('success', 'Draf laporan disimpan.');
+            redirect($back, 303);
         }
 
         audit('REPORT_SUBMITTED', 'program_basic_info', $id, null, $data + ['photos_added' => count($stored)]);
@@ -435,7 +481,7 @@ if (!function_exists('handleEditProgram')) {
      * Run the "Kemaskini Program" page logic.
      *
      * @return array<string,mixed> everything from handleViewProgram(), plus:
-     *   report:           array<string,mixed>|null  saved program_implementation row
+     *   report:           array<string,mixed>|null  saved report (B1, B2, B3 and B6 together, see EditProgramModel::report())
      *   reportActivities: array<int,array<string,mixed>>
      *   reportAgencies:   array<int,array<string,mixed>>
      *   reportPhotos:     array<int,array<string,mixed>>
@@ -457,8 +503,9 @@ if (!function_exists('handleEditProgram')) {
         $agencies   = EditProgramModel::agencies($id);
 
         // ---------- Form submitted ----------
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'submit_report') {
-            editProgramSave($id, $activities, $agencies);
+        $action = (string) ($_POST['action'] ?? '');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($action === 'submit_report' || $action === 'save_draft')) {
+            editProgramSave($id, $activities, $agencies, $action === 'save_draft');
         }
 
         // ---------- Normal page view ----------

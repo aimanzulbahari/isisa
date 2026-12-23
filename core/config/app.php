@@ -84,16 +84,21 @@ return [
         'IN_PROGRESS'  => 11,
         'APPROVED'     => 12,
         'NOT_APPROVED' => 13,
-        // Status pelaksanaan (program_implementation / program_implementation_activity)
+        // Status pelaksanaan (program_actual_information.program_actual_status / program_implementation_details_activity.ref_status_id)
         'CANCELLED'       => 14,
         'POSTPONED'       => 15,
         'COMPLETED'       => 16,
         'NOT_IMPLEMENTED' => 17,
-        // Objektif tercapai (program_implementation.objective_achieved)
+        // Objektif tercapai (program_achivement_success.program_objective_achieved)
         'YES'     => 18,
         'PARTIAL' => 19,
         'NO'      => 20,
         'SENT_TO_REVIEWER' => 21,
         'SENT_TO_APPROVER' => 22,
+        // Status laporan Bahagian B (program_actual_information.ref_status_id)
+        'REPORT_UPDATED'  => 25,
+        'REPORT_APPROVED' => 26,
+        'DRAFT'           => 27,
+        'REPORT_REVIEW'   => 28,
     ],
 ];

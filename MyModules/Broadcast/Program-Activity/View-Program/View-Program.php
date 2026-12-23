@@ -55,14 +55,20 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
 
                 <!-- Tajuk program: nama, status, no. rujukan, tarikh dan masa -->
-                <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 animate-in delay-1">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        <h3 class="h5 fw-semibold mb-0"><?= $val('program_name') ?></h3>
-                        <span class="badge-status badge-status-<?= e($view['badge']) ?>">
-                            <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['status']) ?>
-                        </span>
+                <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 animate-in delay-1">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <h3 class="h5 fw-semibold mb-0"><?= $val('program_name') ?></h3>
+                            <span class="badge-status badge-status-<?= e($view['badge']) ?>">
+                                <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['status']) ?>
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-0"><?= $val('program_reference_no') ?></p>
                     </div>
-                    <p class="text-muted small mb-0"><?= $val('program_reference_no') ?></p>
+                    <!-- Butang Cetak: laporan PDF program ini -->
+                    <a href="<?= e(routeUrl('print-program', ['id' => toInt($_GET['id'] ?? 0)])) ?>" class="btn toolbar-ctl toolbar-ctl-outline flex-shrink-0" target="_blank" rel="noopener">
+                        <i class="bi bi-printer" aria-hidden="true"></i><span>Cetak Salinan Asal</span>
+                    </a>
                 </div>
 
                 <div class="row g-3 g-lg-4 animate-in delay-2">
@@ -116,19 +122,15 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                                     <table class="table table-isisa align-middle mb-0">
                                         <thead>
                                             <tr>
-                                                <th scope="col">Agensi</th>
-                                                <th scope="col">Rakan Strategik</th>
+                                                <th scope="col">Nama Agensi / Rakan Strategik</th>
                                                 <th scope="col">Peranan</th>
-                                                <th scope="col">Penglibatan</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <?php foreach ($view['agencies'] as $row): ?>
                                                 <tr>
                                                     <td><?= displayValue($row['program_agency_name']) ?></td>
-                                                    <td><?= displayValue($row['program_strategic_partner']) ?></td>
                                                     <td style="white-space: pre-line;"><?= displayValue($row['program_role_description']) ?></td>
-                                                    <td style="white-space: pre-line;"><?= displayValue($row['program_involvement']) ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         </tbody>
@@ -213,46 +215,64 @@ $val = static fn(string $key): string => e((string) ($program[$key] ?? ''));
                                     </div>
                                 <?php endforeach; ?>
                             </div>
+                            <!-- Butang kelulusan program (dipaparkan mengikut role dan status) -->
+                            <?php $canDecide = hasRole('SUPERADMIN', 'APPROVER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_APPROVER']; ?>
+                            <?php if ($view['canSendReviewer'] || $view['canSendApprover'] || $canDecide): ?>
+                                <div class="d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2 pt-3 border-top">
+                                <?php // Hantar Kepada Penyemak: ADMIN / SUPERADMIN, "Dalam Proses" (bukan program daftaran Penyemak)
+                                if ($view['canSendReviewer']): ?>
+                                    <form method="post" id="sendReviewerForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="action" value="send_reviewer">
+                                        <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendReviewer"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php // Hantar Kepada Pelulus: REVIEWER / SUPERADMIN, "Hantar Kepada Penyemak", atau terus
+                                // dari "Dalam Proses" bagi program yang didaftarkan oleh Penyemak
+                                if ($view['canSendApprover']): ?>
+                                    <form method="post" id="sendApproverForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="action" value="send_approver">
+                                        <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendApprover"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN, hanya semasa "Hantar Kepada Pelulus"
+                                if (hasRole('SUPERADMIN', 'APPROVER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_APPROVER']):
+                                    $decisionUrl = routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery']); ?>
+                                    <form method="post" id="rejectForm" action="<?= e($decisionUrl) ?>">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="action" value="reject">
+                                        <button type="button" class="btn toolbar-ctl btn-danger-solid w-100" data-confirm="rejectProgram"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
+                                    </form>
+                                    <form method="post" id="approveForm" action="<?= e($decisionUrl) ?>">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="action" value="approve">
+                                        <button type="button" class="btn btn-primary toolbar-ctl w-100" data-confirm="approveProgram"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
+                                    </form>
+                                <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
 
-                    <!-- Butang: Kembali dan kelulusan (dipaparkan mengikut role dan status) -->
-                    <div class="col-12">
-                        <div class="isisa-card p-3 p-md-4 d-flex flex-column flex-sm-row flex-sm-wrap justify-content-end gap-2">
-                            <a href="<?= e(routeUrl('broadcast-program', $view['listQuery'])) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali Ke Senarai Program</span></a>
-                            <?php // Hantar Kepada Penyemak: ADMIN / SUPERADMIN, "Dalam Proses" (bukan program daftaran Penyemak)
-                            if ($view['canSendReviewer']): ?>
-                                <form method="post" id="sendReviewerForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
-                                    <?= csrfField() ?>
-                                    <input type="hidden" name="action" value="send_reviewer">
-                                    <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendReviewer"><i class="bi bi-person-check" aria-hidden="true"></i><span>Hantar Kepada Penyemak</span></button>
-                                </form>
-                            <?php endif; ?>
-                            <?php // Hantar Kepada Pelulus: REVIEWER / SUPERADMIN, "Hantar Kepada Penyemak", atau terus
-                            // dari "Dalam Proses" bagi program yang didaftarkan oleh Penyemak
-                            if ($view['canSendApprover']): ?>
-                                <form method="post" id="sendApproverForm" action="<?= e(routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery'])) ?>">
-                                    <?= csrfField() ?>
-                                    <input type="hidden" name="action" value="send_approver">
-                                    <button type="button" class="btn toolbar-ctl btn-soft w-100" data-confirm="sendApprover"><i class="bi bi-person-check-fill" aria-hidden="true"></i><span>Hantar Kepada Pelulus</span></button>
-                                </form>
-                            <?php endif; ?>
-                            <?php // Butang keputusan: Pelulus (APPROVER) dan SUPERADMIN, hanya semasa "Hantar Kepada Pelulus"
-                            if (hasRole('SUPERADMIN', 'APPROVER') && (int) $program['status_id'] === (int) config('app.status')['SENT_TO_APPROVER']):
-                                $decisionUrl = routeUrl('broadcast-program-view', ['id' => toInt($_GET['id'] ?? 0)] + $view['listQuery']); ?>
-                                <form method="post" id="rejectForm" action="<?= e($decisionUrl) ?>">
-                                    <?= csrfField() ?>
-                                    <input type="hidden" name="action" value="reject">
-                                    <button type="button" class="btn toolbar-ctl btn-danger-solid w-100" data-confirm="rejectProgram"><i class="bi bi-x-circle" aria-hidden="true"></i><span>Tidak Diluluskan</span></button>
-                                </form>
-                                <form method="post" id="approveForm" action="<?= e($decisionUrl) ?>">
-                                    <?= csrfField() ?>
-                                    <input type="hidden" name="action" value="approve">
-                                    <button type="button" class="btn btn-primary toolbar-ctl w-100" data-confirm="approveProgram"><i class="bi bi-check-circle" aria-hidden="true"></i><span>Diluluskan</span></button>
-                                </form>
-                            <?php endif; ?>
+                    <!-- Bahagian B: laporan pelaksanaan (baca sahaja), susun atur sama seperti Edit.php (src/components/program-report-b.php).
+                         Hanya dipaparkan apabila status laporan ialah Laporan Dikemaskini, Laporan Disemak atau Laporan Diluluskan. -->
+                    <?php if (in_array($view['reportStatusId'], [(int) config('app.status')['REPORT_UPDATED'], (int) config('app.status')['REPORT_REVIEW'], (int) config('app.status')['REPORT_APPROVED']], true)): ?>
+                        <div class="col-12">
+                            <section class="welcome-banner animate-in delay-1" aria-label="Bahagian B Pelaksanaan Program">
+                                <div class="position-relative" style="z-index: 1;">
+                                    <h2 class="welcome-title">
+                                        BAHAGIAN B : PELAKSANAAN PROGRAM
+                                    </h2>
+                                    <p class="mb-0 text-white text-opacity-75" style="font-size: 0.925rem;">
+                                        Diisi Oleh Pegawai Penyelaras Selepas Program Berlangsung
+                                    </p>
+                                </div>
+                            </section>
                         </div>
-                    </div>
+                        <?php $readOnly = true; require SRC_PATH . '/components/program-report-b.php'; ?>
+                    <?php endif; ?>
+
                 </div>
             </main>
 

@@ -49,6 +49,19 @@ if (!function_exists('programText')) {
     }
 }
 
+if (!function_exists('programUpperRows')) {
+    /**
+     * Every text of the popup table rows in capital letters.
+     *
+     * @param  array<int,array<string,string>> $rows
+     * @return array<int,array<string,string>>
+     */
+    function programUpperRows(array $rows): array
+    {
+        return array_map(static fn (array $row): array => array_map('mb_strtoupper', $row), $rows);
+    }
+}
+
 if (!function_exists('programRows')) {
     /**
      * The rows of one popup table, e.g. $_POST['agensi'][0]['nama_agensi'].
@@ -86,27 +99,27 @@ if (!function_exists('programRead')) {
     {
         return [
             // Section 1
-            'nama_program'          => programText($_POST['nama_program'] ?? ''),
+            'nama_program'          => mb_strtoupper(programText($_POST['nama_program'] ?? '')),
             'kategori_program'      => toInt($_POST['kategori_program'] ?? 0),
             'tarikh_program'        => programText($_POST['tarikh_program'] ?? ''),
             'masa_mula'             => programText($_POST['masa_mula'] ?? ''),
             'masa_tamat'            => programText($_POST['masa_tamat'] ?? ''),
-            'lokasi_program'        => programText($_POST['lokasi_program'] ?? '', true),
+            'lokasi_program'        => mb_strtoupper(programText($_POST['lokasi_program'] ?? '', true)),
             'bahagian_unit'         => toInt($_POST['bahagian_unit'] ?? 0),   // ref_section_id, 0 = not chosen
-            'pegawai_penyelaras'    => programText($_POST['pegawai_penyelaras'] ?? ''),
-            'pegawai_pelaksana'     => programText($_POST['pegawai_pelaksana'] ?? ''),
+            'pegawai_penyelaras'    => mb_strtoupper(programText($_POST['pegawai_penyelaras'] ?? '')),
+            'pegawai_pelaksana'     => mb_strtoupper(programText($_POST['pegawai_pelaksana'] ?? '')),
             // Section 2
             'kumpulan_sasaran'      => toInt($_POST['kumpulan_sasaran'] ?? 0),
             'kumpulan_sasaran_lain' => programText($_POST['kumpulan_sasaran_lain'] ?? ''),
             'jumlah_peserta'        => programText($_POST['jumlah_peserta'] ?? ''),
             // Section 3, 4 and 5 (tables)
-            'agensi'                => programRows('agensi', ['nama_agensi' => false, 'rakan_strategik' => false, 'peranan' => true, 'penglibatan' => true]),
-            'objektif'              => programRows('objektif', ['objektif_program' => true]),
-            'sinopsis_program'      => programText($_POST['sinopsis_program'] ?? ''),
-            'aktiviti'              => programRows('aktiviti', ['pengisian_aktiviti' => true]),
+            'agensi'                => programUpperRows(programRows('agensi', ['nama_agensi' => false, 'peranan' => true])),
+            'objektif'              => programUpperRows(programRows('objektif', ['objektif_program' => true])),
+            'sinopsis_program'      => mb_strtoupper(programText($_POST['sinopsis_program'] ?? '')),
+            'aktiviti'              => programUpperRows(programRows('aktiviti', ['pengisian_aktiviti' => true])),
             // Section 6
             'anggaran_perbelanjaan' => programText($_POST['anggaran_perbelanjaan'] ?? ''),
-            'sumber_peruntukan'     => programText($_POST['sumber_peruntukan'] ?? ''),
+            'sumber_peruntukan'     => mb_strtoupper(programText($_POST['sumber_peruntukan'] ?? '')),
             'status_kelulusan'      => toInt($_POST['status_kelulusan'] ?? 0),
         ];
     }
@@ -172,10 +185,9 @@ if (!function_exists('programCheck')) {
         }
         foreach ($data['agensi'] as $row) {
             if ($row['nama_agensi'] === '') {
-                return ['Agensi', 'Setiap rekod agensi mesti mempunyai Nama Agensi.'];
+                return ['Agensi', 'Setiap rekod agensi mesti mempunyai Nama Agensi / Rakan Strategik.'];
             }
-            if ($tooLong($row['nama_agensi'], 255) || $tooLong($row['rakan_strategik'], 255)
-                || $tooLong($row['peranan'], PROGRAM_TEXT_MAX) || $tooLong($row['penglibatan'], PROGRAM_TEXT_MAX)) {
+            if ($tooLong($row['nama_agensi'], 255) || $tooLong($row['peranan'], PROGRAM_TEXT_MAX)) {
                 return ['Agensi', 'Maklumat agensi terlalu panjang.'];
             }
         }

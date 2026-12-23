@@ -15,28 +15,54 @@
     padding-left: 3.6rem;
 }
 
+.flow {
+    counter-reset: step;
+}
+
+.flow li {
+    counter-increment: step;
+}
+
 .flow .dot {
     position: absolute;
     left: 0;
     top: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: .95rem;
     display: grid;
     place-items: center;
+    font-size: 1.2rem;
     border: 2px solid var(--c);
     color: var(--c);
     background: var(--surface);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--c) 22%, transparent);
 }
 
 .flow li:not(:last-child)::after {
     content: "";
     position: absolute;
-    left: 1.25rem;
-    top: 2.6rem;
+    left: 1.45rem;
+    top: 3rem;
     bottom: -1.5rem;
-    width: 2px;
-    background: var(--line);
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(var(--c), var(--line));
+}
+
+.flow li {
+    padding-left: 4rem;
+}
+
+.flow h3::before {
+    content: "Langkah " counter(step);
+    display: block;
+    margin-bottom: .2rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--c);
 }
 
 .flow h3 {
@@ -58,16 +84,17 @@
     }
 
     .flow li {
-        padding: 3.5rem 0 0;
+        padding: 4.1rem 0 0;
     }
 
     .flow li:not(:last-child)::after {
-        left: 2.6rem;
+        left: 3.3rem;
         right: -1.25rem;
-        top: 1.25rem;
+        top: 1.45rem;
         bottom: auto;
         width: auto;
-        height: 2px;
+        height: 3px;
+        background: linear-gradient(90deg, var(--c), var(--line));
     }
 }
 

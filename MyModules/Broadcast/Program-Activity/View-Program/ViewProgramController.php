@@ -20,6 +20,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ViewProgramModel.php';
+require_once dirname(__DIR__) . '/Edit/EditModel.php'; // Bahagian B (baca sahaja)
 require_once MODULES_PATH . '/Broadcast/Program-Activity/List/ListController.php'; // who may see what
 
 if (!function_exists('viewProgramListQuery')) {
@@ -127,6 +128,48 @@ if (!function_exists('viewProgramSend')) {
     }
 }
 
+if (!function_exists('viewProgramReviewReport')) {
+    /** "Laporan Disemak": the reviewer checks the report (Bahagian B) before the approver, then back to the page. */
+    function viewProgramReviewReport(int $id): never
+    {
+        if (!hasRole('SUPERADMIN', 'REVIEWER')) {
+            respondError(403, 'Anda tidak dibenarkan melakukan tindakan ini.');
+        }
+
+        $status = config('app.status');
+        if (ViewProgramModel::reviewReport($id, (int) currentUserId())) {
+            audit('REPORT_REVIEWED', 'program_basic_info', $id,
+                ['ref_status_id' => (int) $status['REPORT_UPDATED']], ['ref_status_id' => (int) $status['REPORT_REVIEW']]);
+            setFlash('success', 'Pelaporan telah disemak.');
+        } else {
+            setFlash('error', 'Pelaporan tidak boleh disemak kerana laporan belum dihantar atau sudah disemak.');
+        }
+
+        redirect(routeUrl('broadcast-program-view', ['id' => $id] + viewProgramListQuery($_GET)), 303);
+    }
+}
+
+if (!function_exists('viewProgramApproveReport')) {
+    /** "Pelaporan Diluluskan": the approver approves the report (Bahagian B), then back to the page with a message. */
+    function viewProgramApproveReport(int $id): never
+    {
+        if (!hasRole('SUPERADMIN', 'APPROVER')) {
+            respondError(403, 'Anda tidak dibenarkan melakukan tindakan ini.');
+        }
+
+        $status = config('app.status');
+        if (ViewProgramModel::approveReport($id, (int) currentUserId())) {
+            audit('REPORT_APPROVED', 'program_basic_info', $id,
+                ['ref_status_id' => (int) $status['REPORT_REVIEW']], ['ref_status_id' => (int) $status['REPORT_APPROVED']]);
+            setFlash('success', 'Pelaporan telah diluluskan.');
+        } else {
+            setFlash('error', 'Pelaporan tidak boleh diluluskan kerana laporan belum disemak atau sudah diluluskan.');
+        }
+
+        redirect(routeUrl('broadcast-program-view', ['id' => $id] + viewProgramListQuery($_GET)), 303);
+    }
+}
+
 if (!function_exists('handleViewProgram')) {
     /**
      * Run the "Lihat Program" page logic.
@@ -159,6 +202,12 @@ if (!function_exists('handleViewProgram')) {
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            if (($_POST['action'] ?? '') === 'review_report') {
+                viewProgramReviewReport($id);
+            }
+            if (($_POST['action'] ?? '') === 'approve_report') {
+                viewProgramApproveReport($id);
+            }
             $action = viewProgramSendActions($program)[is_string($_POST['action'] ?? null) ? $_POST['action'] : ''] ?? null;
             if ($action !== null) {
                 viewProgramSend($id, $action);
@@ -170,6 +219,7 @@ if (!function_exists('handleViewProgram')) {
         $program['program_time_end']   = substr((string) $program['program_time_end'], 0, 5);
 
         $summaries = ViewProgramModel::summaries($id);
+        $report    = EditProgramModel::report($id);
 
         return [
             'program'          => $program,
@@ -194,6 +244,17 @@ if (!function_exists('handleViewProgram')) {
             'approver'         => ViewProgramModel::signer($id, ['APPROVED', 'NOT_APPROVED']),
             'canSendReviewer'  => viewProgramCanRun('send_reviewer', $program),
             'canSendApprover'  => viewProgramCanRun('send_approver', $program),
+            'reportStatusId'   => ViewProgramModel::reportStatusId($id),
+            'reportReviewer'   => ViewProgramModel::signer($id, ['REPORT_REVIEWED']),
+            'reportApprover'   => ViewProgramModel::signer($id, ['REPORT_APPROVED']),
+            // Bahagian B (baca sahaja): kunci yang sama seperti handleEditProgram(), dipaparkan oleh src/components/program-report-b.php
+            'report'           => $report,
+            'reportActivities' => EditProgramModel::activities($id),
+            'reportAgencies'   => EditProgramModel::agencies($id),
+            'reportPhotos'     => EditProgramModel::photos($id),
+            'submitted'        => !empty($report['submitted_at']),
+            'reporter'         => !empty($report['submitted_at']) ? ViewProgramModel::signer($id, ['REPORT_SUBMITTED']) : null,
+            'old'              => [],
             'flash'            => pullFlash(),
         ];
     }

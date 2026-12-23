@@ -59,7 +59,7 @@ final class ViewProgramModel
     public static function agencies(int $id): array
     {
         $stmt = db()->prepare(
-            'SELECT program_agency_name, program_strategic_partner, program_role_description, program_involvement
+            'SELECT program_agency_name, program_role_description
              FROM program_partnership_agency
              WHERE program_basic_info_id = :id
              ORDER BY program_partnership_agency_id'
@@ -109,6 +109,47 @@ final class ViewProgramModel
      *
      * @return array<int,array{ref_target_group_id:int,ref_target_group_description:string}>
      */
+    /** Status of the report (Bahagian B) of this program: 0 = no report saved yet. */
+    public static function reportStatusId(int $programId): int
+    {
+        $stmt = db()->prepare('SELECT ref_status_id FROM program_actual_information WHERE program_basic_info_id = :id LIMIT 1');
+        $stmt->execute(['id' => $programId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Approve the report (Bahagian B): "Laporan Disemak" -> "Laporan Diluluskan".
+     * Returns false when the report is not in the first status (not reviewed, or already approved).
+     */
+    public static function approveReport(int $programId, int $userId): bool
+    {
+        $status = config('app.status');
+        $stmt   = db()->prepare(
+            'UPDATE program_actual_information SET ref_status_id = :to, updated_by = :user
+             WHERE program_basic_info_id = :id AND ref_status_id = :from'
+        );
+        $stmt->execute(['to' => (int) $status['REPORT_APPROVED'], 'user' => $userId, 'id' => $programId, 'from' => (int) $status['REPORT_REVIEW']]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
+     * Review the report (Bahagian B): "Laporan Dikemaskini" -> "Laporan Disemak".
+     * Returns false when the report is not in the first status (not sent, or already reviewed).
+     */
+    public static function reviewReport(int $programId, int $userId): bool
+    {
+        $status = config('app.status');
+        $stmt   = db()->prepare(
+            'UPDATE program_actual_information SET ref_status_id = :to, updated_by = :user
+             WHERE program_basic_info_id = :id AND ref_status_id = :from'
+        );
+        $stmt->execute(['to' => (int) $status['REPORT_REVIEW'], 'user' => $userId, 'id' => $programId, 'from' => (int) $status['REPORT_UPDATED']]);
+
+        return $stmt->rowCount() === 1;
+    }
+
     public static function targetGroups(int $selectedId): array
     {
         $stmt = db()->prepare(

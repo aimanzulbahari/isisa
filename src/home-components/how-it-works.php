@@ -1,6 +1,7 @@
 <!-- Cara berfungsi -->
         <section class="sec sec-alt" id="cara">
             <div class="container">
+                <span class="kick">Cara berfungsi</span>
                 <h2>Dari lapangan ke keputusan dalam empat langkah</h2>
                 <p class="sec-lead">Hanya data yang telah disahkan masuk ke pengiraan dan laporan rasmi.</p>
                 <ol class="flow flow-4">
