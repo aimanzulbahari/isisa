@@ -23,6 +23,22 @@
     font-size: 0.75rem;
 }
 
+/* Senarai pilihan dalam bar tapis: peraturan .toolbar-ctl yang dikongsi memberi padding kanan 1rem sahaja,
+   jadi teks panjang menindih anak panah (anak panah di antara 12px dan 28px dari kanan). Beri ruang anak panah
+   dan, pada skrin lebar, biar kotak selebar pilihan terpanjang (contoh: Pasar Bandar Baru Sungai Buloh) */
+.toolbar-select.toolbar-ctl {
+    padding-right: 2.25rem;
+    text-overflow: ellipsis;
+}
+
+@media (min-width: 576px) {
+    .table-toolbar .toolbar-select.toolbar-ctl {
+        width: auto;
+        min-width: 170px;
+        max-width: 100%;
+    }
+}
+
 /* Kotak tarikh dalam bar tapis: teks di kiri, sama seperti kotak lain */
 input[type="date"].toolbar-ctl {
     display: block;

@@ -115,7 +115,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="reviewSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, premis atau pusat..." aria-label="Carian rekod semakan">
                                     </div>
-                                    <select id="reviewFilterStage" name="stage" class="form-select toolbar-ctl toolbar-select" style="min-width: 200px;" aria-label="Tapis mengikut peringkat semakan">
+                                    <select id="reviewFilterStage" name="stage" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut peringkat semakan">
                                         <option value=""><?= e($defaultStage) ?></option>
                                         <?php foreach ($view['stageOptions'] as $code => $label): ?>
                                             <option value="<?= e($code) ?>" <?= $code === $view['stage'] ? 'selected' : '' ?>><?= e($label) ?></option>
