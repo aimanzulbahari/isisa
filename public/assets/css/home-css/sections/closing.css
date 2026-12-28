@@ -1,41 +1,51 @@
 /* ==========================================================================
-   SECTION - Penutup (permukaan gelap)
+   SECTION - Penutup (kad navy dengan cahaya hijau)
    ========================================================================== */
-/* ---------- Penutup (permukaan gelap) ---------- */
+/* ---------- Penutup ---------- */
 .closing {
-    background: var(--navy);
-    border-top: 0;
+    background: transparent;
+    padding-bottom: clamp(3.5rem, 7vw, 5.5rem);
 }
 
-.benefits {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.benefits li {
+.closing-card {
+    position: relative;
+    overflow: hidden;
     display: flex;
-    gap: 1rem;
-    padding: 1.15rem 0;
-    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+    padding: clamp(2rem, 4vw, 3rem);
+    border-radius: 1.5rem;
+    background: linear-gradient(120deg, var(--navy), #123e6a);
+    color: var(--text);
 }
 
-.benefits li:last-child {
-    border-bottom: 1px solid var(--line);
+/* Cahaya hijau di sudut kanan atas */
+.closing-card::before {
+    content: "";
+    position: absolute;
+    right: -5rem;
+    top: -7.5rem;
+    width: 21rem;
+    height: 21rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(122, 184, 46, .55), transparent 65%);
+    pointer-events: none;
 }
 
-.benefits i {
-    flex: none;
-    font-size: 1.3rem;
-    color: var(--lime-hi);
+.closing-card>* {
+    position: relative;
 }
 
-.benefits strong {
-    display: block;
+.closing-card h2 {
+    max-width: 22ch;
+    margin: 0 0 .4rem;
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
     color: var(--heading);
 }
 
-.benefits span {
+.closing-sub {
+    margin: 0;
     color: var(--muted);
-    font-size: .95rem;
 }

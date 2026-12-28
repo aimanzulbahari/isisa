@@ -9,8 +9,11 @@
 }
 
 .site-foot h2 {
-    font-size: 1.1rem;
-    letter-spacing: -.01em;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #fff;
     margin-bottom: .9rem;
 }
 
@@ -66,6 +69,26 @@
 }
 
 .foot-links a:hover {
+    color: var(--heading);
+}
+
+/* Lajur pautan rasmi (Portal MBSA, MyMBSA, SISPAA): senarai menegak dengan ikon */
+.foot-portals a {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.foot-portals a i {
+    color: var(--lime-hi);
+}
+
+.foot-portals a .ext {
+    font-size: .7rem;
+    color: var(--muted);
+}
+
+.foot-portals a:hover .ext {
     color: var(--heading);
 }
 

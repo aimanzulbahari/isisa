@@ -301,7 +301,7 @@ declare(strict_types=1);
                 <?php foreach ($programs as $i => $p): ?>
                     <tr>
                         <td class="no"><?= $i + 1 ?></td>
-                        <td><?= e($p['ref_no']) ?></td>
+                        <td><?= e($p['ref_no']) ?><?= !empty($p['reported']) ? ' *' : '' ?></td>
                         <td><?= e($p['name']) ?></td>
                         <td><?= e($p['category']) ?></td>
                         <td><?= e($p['date']) ?></td>
@@ -357,10 +357,8 @@ declare(strict_types=1);
                 <tr>
                     <th class="no">Bil</th>
                     <th style="width: 20%;">No. Rujukan</th>
-                    <th>Nama Agensi</th>
-                    <th>Rakan Strategik</th>
-                    <th style="width: 22%;">Peranan</th>
-                    <th style="width: 22%;">Penglibatan</th>
+                    <th>Nama Agensi / Rakan Strategik</th>
+                    <th style="width: 34%;">Peranan</th>
                 </tr>
             </thead>
             <tbody>
@@ -371,15 +369,13 @@ declare(strict_types=1);
                             <td class="no"><?= ++$no ?></td>
                             <td><?= e($p['ref_no']) ?></td>
                             <td><?= e($row['program_agency_name']) ?></td>
-                            <td><?= e($row['program_strategic_partner'] ?: '-') ?></td>
                             <td><?= nl2brSafe($row['program_role_description'] ?: '-') ?></td>
-                            <td><?= nl2brSafe($row['program_involvement'] ?: '-') ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
                 <?php if ($no === 0): ?>
                     <tr>
-                        <td colspan="6">Tiada rekod.</td>
+                        <td colspan="4">Tiada rekod.</td>
                     </tr>
                 <?php endif; ?>
             </tbody>
@@ -424,34 +420,7 @@ declare(strict_types=1);
                 <?php endforeach; ?>
             </tbody>
         </table>
-
-        <!-- ==================== TANDATANGAN ==================== -->
-        <table class="sign">
-            <tr>
-                <td>
-                    <strong>Disediakan Oleh:</strong>
-                    <div class="line"></div>
-                    <div class="field">Nama : </div>
-                    <div class="field">Jawatan : </div>
-                    <div class="field">Tarikh : </div>
-                </td>
-                <td>
-                    <strong>Disemak Oleh:</strong>
-                    <div class="line"></div>
-                    <div class="field">Nama : </div>
-                    <div class="field">Jawatan : </div>
-                    <div class="field">Tarikh : </div>
-                </td>
-                <td>
-                    <strong>Disahkan Oleh:</strong>
-                    <div class="line"></div>
-                    <div class="field">Nama : </div>
-                    <div class="field">Jawatan : </div>
-                    <div class="field">Tarikh : </div>
-                </td>
-            </tr>
-        </table>
-
+        <p style="margin: 10px 0 0; font-size: 8pt;">* Laporan pelaksanaan telah dihantar: tarikh, masa, lokasi dan jumlah peserta ialah data sebenar (Bahagian B).</p>
         <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam.</div>
 
     </div>

@@ -3,10 +3,8 @@
 CREATE TABLE IF NOT EXISTS `program_partnership_agency` (
   `program_partnership_agency_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `program_basic_info_id` BIGINT UNSIGNED NOT NULL COMMENT 'program_basic_info',
-  `program_agency_name` VARCHAR(255) NOT NULL COMMENT 'Nama agensi',
-  `program_strategic_partner` VARCHAR(255) NULL DEFAULT NULL COMMENT 'Rakan strategik',
+  `program_agency_name` VARCHAR(255) NOT NULL COMMENT 'Nama agensi / rakan strategik',
   `program_role_description` TEXT NULL DEFAULT NULL COMMENT 'Peranan',
-  `program_involvement` TEXT NULL DEFAULT NULL COMMENT 'Penglibatan',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `created_by` INT UNSIGNED NULL DEFAULT NULL,

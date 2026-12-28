@@ -41,4 +41,8 @@ VALUES ('ACTIVE', 'Active'), -- ID: 1
     ('SENT_TO_REVIEWER', 'Hantar Kepada Penyemak'), -- ID: 21
     ('SENT_TO_APPROVER', 'Hantar Kepada Pelulus'), -- ID: 22
     ('ACCEPTED', 'Terima'), -- ID: 23
-    ('REJECTED', 'Tolak'); -- ID: 24
+    ('REJECTED', 'Tolak'), -- ID: 24
+    ('REPORT_UPDATED', 'Laporan Dikemaskini'), -- ID: 25
+    ('REPORT_APPROVED', 'Laporan Diluluskan'), -- ID: 26
+    ('DRAFT', 'Draf'), -- ID: 27
+    ('REPORT_REVIEW', 'Laporan Disemak'); -- ID: 28

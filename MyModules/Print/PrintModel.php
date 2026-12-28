@@ -74,8 +74,8 @@ final class ProgramPrintModel
     public static function agencies(array $ids): array
     {
         return self::children(
-            'SELECT program_basic_info_id, program_agency_name, program_strategic_partner,
-                    program_role_description, program_involvement
+            'SELECT program_basic_info_id, program_agency_name,
+                    program_role_description
              FROM program_partnership_agency',
             'program_partnership_agency_id',
             $ids

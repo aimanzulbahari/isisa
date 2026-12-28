@@ -1,6 +1,7 @@
 <!-- Dashboard -->
         <section class="sec" id="dashboard">
             <div class="container">
+                <span class="kick">Dashboard</span>
                 <h2>Empat dashboard, satu sumber data</h2>
                 <p class="sec-lead mb-3">Semua dashboard membaca daripada pangkalan data yang sama dan hanya mengira data yang telah disahkan.</p>
                 <p class="dash-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Contoh paparan, bukan data sebenar</p>

@@ -21,6 +21,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/PrintModel.php';
 require_once MODULES_PATH . '/Broadcast/Program-Activity/List/ListController.php'; // list search + who may see what
 require_once MODULES_PATH . '/Broadcast/Program-Activity/View-Program/ViewProgramModel.php'; // signer()
+require_once MODULES_PATH . '/Broadcast/Program-Activity/Edit/EditModel.php';         // Bahagian B
 require_once MODULES_PATH . '/Management/System/Audit/AuditController.php';       // audit filters
 
 const PRINT_TEMPLATE_DIR  = 'Reporting-Template';
@@ -84,6 +85,134 @@ if (!function_exists('printReportData')) {
     }
 }
 
+if (!function_exists('printReportPartB')) {
+    /**
+     * Bahagian B (the report) of one program as ready text for the template.
+     * Null while the report has not been sent (nothing saved, or only a draft).
+     *
+     * @param  array<string,mixed> $program one row of printReportData()
+     * @return array<string,mixed>|null
+     */
+    function printReportPartB(int $id, array $program): ?array
+    {
+        $report = EditProgramModel::report($id);
+        if (empty($report['submitted_at'])) {
+            return null;
+        }
+
+        $status = config('app.status');
+        $names  = [
+            (int) $status['COMPLETED']       => 'Selesai',
+            (int) $status['POSTPONED']       => 'Ditangguhkan',
+            (int) $status['CANCELLED']       => 'Dibatalkan',
+            (int) $status['NOT_IMPLEMENTED'] => 'Tidak dilaksanakan',
+            (int) $status['YES']             => 'Ya',
+            (int) $status['PARTIAL']         => 'Sebahagian',
+            (int) $status['NO']              => 'Tidak',
+        ];
+        $label = static fn (mixed $value): string => $names[(int) $value] ?? '-';
+        $text  = static fn (mixed $value): string => trim((string) ($value ?? '')) ?: '-';
+        $time  = static fn (mixed $value): string => $value ? date('h:i A', strtotime((string) $value)) : '-';
+
+        [$planStart, $planEnd] = array_pad(explode(' – ', (string) $program['time']), 2, '-');
+        $target  = (int) $program['participants'];
+        $actual  = $report['actual_participants'];
+        $percent = $actual !== null && $target > 0 ? round((int) $actual / $target * 100) . '%' : '-';
+
+        // [perkara, dirancang (Bahagian A), sebenar]
+        $compare = [
+            ['Tarikh Pelaksanaan', $program['date'], $report['actual_date'] ? formatDate((string) $report['actual_date']) : '-'],
+            ['Masa Mula', $planStart, $time($report['actual_time_start'])],
+            ['Masa Tamat', $planEnd, $time($report['actual_time_end'])],
+            ['Lokasi', $program['location'], $text($report['actual_location'])],
+            ['Status Pelaksanaan', '-', $label($report['ref_status_id'])],
+            ['Jumlah Peserta', number_format($target), $actual !== null ? number_format((int) $actual) : '-'],
+            ['Perbezaan Sasaran Dan Kehadiran', '-', $percent],
+        ];
+
+        // Photos: only files that really are inside storage/uploads/event
+        $base   = realpath(UPLOAD_PATH . '/' . PROGRAM_PHOTO_DIR);
+        $photos = [];
+        foreach (EditProgramModel::photos($id) as $photo) {
+            $file = realpath(UPLOAD_PATH . '/' . $photo['photo_path']);
+            $ok   = $base !== false && $file !== false && str_starts_with($file, $base . DIRECTORY_SEPARATOR);
+            $photos[] = ['file' => $ok ? $file : null, 'caption' => $text($photo['photo_caption'])];
+        }
+
+        $signers = [];
+        foreach (['Disediakan Oleh:' => 'REPORT_SUBMITTED', 'Disemak Oleh:' => 'REPORT_REVIEWED',
+                  'Diluluskan Oleh:' => 'REPORT_APPROVED'] as $title => $event) {
+            $signer          = ViewProgramModel::signer($id, [$event]);
+            $signers[$title] = [
+                'name'     => (string) ($signer['fullname'] ?? ''),
+                'position' => (string) ($signer['position'] ?? ''),
+                'date'     => $signer !== null ? formatDate((string) $signer['created_at']) : '',
+            ];
+        }
+
+        return [
+            'compare'     => $compare,
+            'summary'     => $text($report['actual_summary']),
+            'activities'  => array_map(static fn (array $a): array => [
+                $text($a['program_planning_activity']), $label($a['ref_status_id']), $text($a['activity_note']),
+            ], EditProgramModel::activities($id)),
+            'agencies'    => array_map(static fn (array $a): array => [
+                $text($a['program_agency_name']), $text($a['actual_involvement']),
+            ], EditProgramModel::agencies($id)),
+            'objective'   => $label($report['objective_achieved']),
+            'achievement' => $percent,
+            'declared'    => (int) $report['report_declaration'] === 1,
+            'photos'      => $photos,
+            'signers'     => $signers,
+        ];
+    }
+}
+
+if (!function_exists('printUseActualData')) {
+    /**
+     * "Semua program": once the report (Bahagian B) of a program is sent, show what really happened
+     * instead of the plan: date, time, location and participants. An empty actual value keeps the plan.
+     * 'reported' = true marks the row in the PDF.
+     *
+     * @param  int[]                          $ids      same order as $programs was asked for
+     * @param  array<int,array<string,mixed>> $programs from printReportData()
+     * @return array<int,array<string,mixed>>
+     */
+    function printUseActualData(array $ids, array $programs): array
+    {
+        $byRefNo = [];
+        foreach (ProgramPrintModel::programs($ids, null) as $id => $row) {
+            $byRefNo[(string) $row['program_reference_no']] = (int) $id;
+        }
+
+        $time = static fn (string $value): string => date('h:i A', strtotime($value));
+
+        foreach ($programs as &$p) {
+            $report = EditProgramModel::report($byRefNo[$p['ref_no']] ?? 0);
+            $p['reported'] = !empty($report['submitted_at']);
+            if (!$p['reported']) {
+                continue;
+            }
+            if (!empty($report['actual_date'])) {
+                $p['date']     = formatDate((string) $report['actual_date']);
+                $p['date_raw'] = (string) $report['actual_date'];
+            }
+            if (!empty($report['actual_time_start']) && !empty($report['actual_time_end'])) {
+                $p['time'] = $time((string) $report['actual_time_start']) . ' – ' . $time((string) $report['actual_time_end']);
+            }
+            if (trim((string) $report['actual_location']) !== '') {
+                $p['location'] = (string) $report['actual_location'];
+            }
+            if ($report['actual_participants'] !== null) {
+                $p['participants'] = (int) $report['actual_participants'];
+            }
+        }
+        unset($p);
+
+        return $programs;
+    }
+}
+
 if (!function_exists('printLogoFile')) {
     /** Full path of the report logo (the MBSA emblem in public/favicon), or null when it is missing. */
     function printLogoFile(): ?string
@@ -132,7 +261,7 @@ if (!function_exists('printProgram')) {
         }
 
         audit('PRINTED', 'program_basic_info', $id, null, ['program_reference_no' => $report[0]['ref_no']]);
-        printPdf('Program-Activity/Program-Activity.php', ['program' => $report[0]], 'laporan-' . $report[0]['ref_no'], 'A4');
+        printPdf('Program-Activity/Program-Activity.php', ['program' => $report[0], 'partB' => printReportPartB($id, $report[0])], 'laporan-' . $report[0]['ref_no'], 'A4');
     }
 }
 
@@ -166,7 +295,8 @@ if (!function_exists('printProgramAll')) {
             ProgramListModel::search($q, $status, $scope, PRINT_MAX_PROGRAMS, 0, $category, $section, $review),
             'program_basic_info_id'
         ));
-        $programs = printReportData($ids, $scope, $review);
+        // Only programs this user may see (printReportData), then the actual data of the sent reports
+        $programs = printUseActualData($ids, printReportData($ids, $scope, $review));
 
         $count  = static fn (string $code): int => count(array_filter(
             $programs,

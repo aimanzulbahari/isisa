@@ -177,8 +177,8 @@ $selected  = static fn (string $tab): string => $view['tab'] === $tab ? 'true' :
                                                 <input type="text" class="form-control" id="deptSection" value="<?= e($text('section_name')) ?>" readonly>
                                             </div>
                                             <div class="col-12 col-md-4">
-                                                <label for="deptSection" class="form-label">Seksyen</label>
-                                                <input type="text" class="form-control" id="deptSection" value="<?= e($text('section_name')) ?>" readonly>
+                                                <label for="deptUnit" class="form-label">Unit</label>
+                                                <input type="text" class="form-control" id="deptUnit" value="<?= e($text('unit_name')) ?>" readonly>
                                             </div>
                                             <div class="col-12 col-md-6">
                                                 <label for="deptDivision" class="form-label">Bahagian</label>

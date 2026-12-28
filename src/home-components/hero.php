@@ -3,13 +3,18 @@
             <div class="container">
                 <div class="row align-items-center gy-5 gx-lg-5">
                     <div class="col-lg-6">
-                        <p class="pill"><i class="bi bi-patch-check" aria-hidden="true"></i> Sistem pengurusan data sisa pepejal</p>
-                        <h1>Data sisa Shah Alam, dalam satu platform</h1>
+                        <p class="pill"><i class="bi bi-check-lg" aria-hidden="true"></i>Sistem pengurusan data sisa pepejal</p>
+                        <h1>Data sisa Shah Alam, <em>dalam satu platform</em></h1>
                         <p class="lead">ISISA membantu Majlis Bandaraya Shah Alam memantau dan mengurus data sisa pepejal serta aktiviti ekonomi kitaran, supaya keputusan dibuat berdasarkan data.</p>
                         <div class="d-flex flex-wrap gap-3">
                             <a class="btn btn-isisa btn-lg" href="<?= e($loginHref) ?>"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i><?= e($loginText) ?></a>
                             <a class="btn btn-ghost btn-lg" href="#dashboard">Lihat dashboard</a>
                         </div>
+                        <ul class="trust" aria-label="Kelebihan utama">
+                            <li><i class="bi bi-check-lg" aria-hidden="true"></i>Data disahkan</li>
+                            <li><i class="bi bi-check-lg" aria-hidden="true"></i>Akses mengikut peranan</li>
+                            <li><i class="bi bi-check-lg" aria-hidden="true"></i>Jejak audit</li>
+                        </ul>
                     </div>
 
                     <div class="col-lg-6">
@@ -49,6 +54,8 @@
                                 </div>
                                 <p class="deck-note">Semua angka di sini ialah contoh, bukan data sebenar.</p>
                             </div>
+                            <div class="deck-float f1" aria-hidden="true"><span class="fi"><i class="bi bi-shield-check"></i></span><span><small>Data disahkan</small><b>5 peringkat</b></span></div>
+                            <div class="deck-float f2" aria-hidden="true"><span class="fi"><i class="bi bi-grid-1x2"></i></span><span><small>Dashboard</small><b>4 paparan</b></span></div>
                         </div>
                     </div>
                 </div>

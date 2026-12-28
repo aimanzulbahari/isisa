@@ -5,8 +5,10 @@
 .hero {
     position: relative;
     overflow: hidden;
-    padding: clamp(3.5rem, 8vw, 6.5rem) 0 clamp(4rem, 8vw, 7rem);
-    background: radial-gradient(60rem 30rem at 85% -10%, rgba(31, 127, 209, .10), transparent 60%), linear-gradient(#f4f7fb, #ffffff);
+    padding: clamp(3.5rem, 8vw, 6.5rem) 0 clamp(6rem, 10vw, 9rem);
+    background: radial-gradient(56rem 28rem at 88% -8%, rgba(122, 184, 46, .16), transparent 60%),
+        radial-gradient(50rem 26rem at -6% 105%, rgba(31, 127, 209, .12), transparent 60%),
+        linear-gradient(#f4f7fb, #ffffff);
 }
 
 .hero::before {
@@ -25,12 +27,22 @@
 }
 
 .hero h1 {
-    font-size: clamp(2.4rem, 5.4vw, 4rem);
+    font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+    font-weight: 800;
     letter-spacing: -.035em;
-    line-height: 1.05;
+    line-height: 1.08;
     margin: 1.25rem 0;
-    max-width: 16ch;
+    max-width: 17ch;
     text-wrap: balance;
+}
+
+/* Perkataan ditonjolkan dengan kecerunan hijau */
+.hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--lime-hi), #7ab82e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
 .hero .lead {
@@ -43,15 +55,110 @@
 .pill {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    padding: .35rem .85rem;
-    border: 1px solid rgba(60, 122, 14, .4);
-    background: rgba(90, 154, 28, .09);
+    gap: .55rem;
+    padding: .3rem .9rem .3rem .35rem;
+    border: 1px solid var(--line);
+    background: #fff;
     border-radius: 999px;
-    color: var(--lime-hi);
-    font-size: .85rem;
+    color: #27500a;
+    font-size: .82rem;
     font-weight: 600;
     margin: 0;
+    box-shadow: 0 4px 12px rgba(11, 37, 64, .06);
+}
+
+.pill i {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--btn-bg);
+    color: #fff;
+    font-size: .8rem;
+}
+
+/* Baris kelebihan di bawah butang */
+.trust {
+    list-style: none;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem 1.4rem;
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.trust li {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.trust i {
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--mint);
+    color: #27500a;
+    font-size: .8rem;
+}
+
+/* Dua kad kecil terapung di sebelah dek (hiasan; tiada angka rekaan) */
+.deck-float {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    gap: .65rem;
+    padding: .6rem .9rem;
+    background: #fff;
+    border: 1px solid rgba(11, 37, 64, .08);
+    border-radius: .9rem;
+    box-shadow: var(--shadow-lift);
+    color: var(--heading);
+}
+
+.deck-float .fi {
+    width: 2rem;
+    height: 2rem;
+    border-radius: .65rem;
+    display: grid;
+    place-items: center;
+    background: var(--mint);
+    color: var(--lime-hi);
+}
+
+.deck-float small {
+    display: block;
+    font-size: .68rem;
+    color: #556577;
+    line-height: 1.2;
+}
+
+.deck-float b {
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.deck-float.f1 {
+    left: -2rem;
+    bottom: -2.4rem;
+}
+
+.deck-float.f2 {
+    right: -1.5rem;
+    top: -2.6rem;
+}
+
+@media (min-width: 992px) {
+    .deck-float {
+        display: inline-flex;
+    }
 }
 
 /* Paparan dashboard contoh: kekal gelap sebagai "skrin", dengan lapisan bertindan seperti lapisan peta GIS dalam slaid */

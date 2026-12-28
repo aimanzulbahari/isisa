@@ -15,12 +15,14 @@ declare(strict_types=1);
  *   fontLibrary('auth')       // Plus Jakarta Sans - for login pages (Jakarta folder)
  *   fontLibrary('error')      // Plus Jakarta Sans - for error pages (Jakarta folder)
  *   fontLibrary('dashboard')  // Inter             - for the dashboard (Inter folder)
+ *   fontLibrary('home')       // Poppins           - for the landing page (poppin folder, one file per weight)
  *
  * The font names match the CSS variables of each page:
  *   auth-css / error-css : 'Plus Jakarta Sans'
  *   dashboard-css        : 'Inter'
  *
- * Variable fonts are used: ONE file covers every weight from 200 to 800.
+ * Variable fonts: ONE file covers every weight (Jakarta, Inter).
+ * Static fonts (Poppins): one file per weight, listed in the 'static' key of the registry.
  */
 
 if (!function_exists('fontLibraryRegistry')) {
@@ -46,6 +48,18 @@ if (!function_exists('fontLibraryRegistry')) {
                 'italic' => 'Inter-Italic-VariableFont_opsz,wght.ttf',
                 'weight' => '100 900', // Lightest and heaviest weight in the file
             ],
+            'poppins' => [
+                'family' => 'Poppins',
+                'folder' => 'assets/fonts/poppin',
+                // Static font: one file per weight (upright only, the landing page has no italic text)
+                'static' => [
+                    400 => 'Poppins-Regular.ttf',
+                    500 => 'Poppins-Medium.ttf',
+                    600 => 'Poppins-SemiBold.ttf',
+                    700 => 'Poppins-Bold.ttf',
+                    800 => 'Poppins-ExtraBold.ttf',
+                ],
+            ],
         ];
     }
 }
@@ -58,6 +72,7 @@ if (!function_exists('fontLibraryProfiles')) {
             'auth'      => ['jakarta'],
             'error'     => ['jakarta'],
             'dashboard' => ['inter'],
+            'home'      => ['poppins'],
         ];
     }
 }
@@ -67,7 +82,7 @@ if (!function_exists('fontLibrary')) {
      * Build the font tags: a preload hint (so the font starts downloading early)
      * and the @font-face rules.
      *
-     * @param string|string[] $fonts A profile (auth / error / dashboard) or font name(s) (jakarta / inter).
+     * @param string|string[] $fonts A profile (auth / error / dashboard / home) or font name(s) (jakarta / inter / poppins).
      */
     function fontLibrary(string|array $fonts = 'dashboard'): string
     {
@@ -80,7 +95,22 @@ if (!function_exists('fontLibrary')) {
         foreach ($names as $name) {
             $font = $registry[$name];
 
-            foreach (['normal', 'italic'] as $style) {
+            // Static font: one @font-face per weight. Only Regular and SemiBold are preloaded (most used)
+            foreach ($font['static'] ?? [] as $weight => $file) {
+                $path = $font['folder'] . '/' . $file;
+                if (!is_file(PUBLIC_PATH . '/' . $path)) {
+                    throw new RuntimeException("Font file is missing: public/{$path}");
+                }
+                $url = e(asset($path, true));
+
+                if (in_array($weight, [400, 600], true)) {
+                    $preload .= '<link rel="preload" href="' . $url . '" as="font" type="font/ttf" crossorigin>' . PHP_EOL;
+                }
+                $css .= "@font-face{font-family:'{$font['family']}';font-style:normal;font-weight:{$weight};"
+                      . "font-display:swap;src:url('{$url}') format('truetype');}" . PHP_EOL;
+            }
+
+            foreach (isset($font['static']) ? [] : ['normal', 'italic'] as $style) {
                 $path = $font['folder'] . '/' . $font[$style];
                 if (!is_file(PUBLIC_PATH . '/' . $path)) {
                     throw new RuntimeException("Font file is missing: public/{$path}");
