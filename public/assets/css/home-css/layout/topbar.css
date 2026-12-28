@@ -64,3 +64,33 @@
         white-space: nowrap;
     }
 }
+
+/* Teks rasmi di kiri; hubungi dan media sosial di kanan */
+.topbar-official {
+    display: none;
+    align-items: center;
+    gap: .45rem;
+    color: #b9c9db;
+    font-weight: 500;
+    margin-right: auto;
+}
+
+.topbar-official i {
+    color: var(--lime);
+}
+
+@media (min-width: 768px) {
+    .topbar-official {
+        display: inline-flex;
+    }
+}
+
+.topbar-contact {
+    margin-left: 0;
+}
+
+@media (max-width: 767.98px) {
+    .topbar-contact {
+        margin-right: auto;
+    }
+}

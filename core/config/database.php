@@ -40,6 +40,12 @@ if (!function_exists('db')) {
                 // Set the charset and make the database use the same timezone as PHP
                 PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES {$c['charset']} COLLATE {$c['collation']}, time_zone = '" . date('P') . "'",
             ]);
+            // APP_DEBUG: rekod setiap SQL untuk panel debug (core/helpers/debugHelpers.php).
+            // require di sini kerana db() boleh dipanggil oleh session sebelum helpers dimuatkan.
+            if (config('app.debug')) {
+                require_once CORE_PATH . '/helpers/debugHelpers.php';
+                $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [DebugStatement::class]);
+            }
         } catch (PDOException $e) {
             // Always write the real error to the log
             error_log('[DB] ' . $e->getMessage());

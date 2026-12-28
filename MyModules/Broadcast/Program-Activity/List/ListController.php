@@ -62,7 +62,7 @@ if (!function_exists('programListRow')) {
      * Turn one database row into the text shown in the table.
      *
      * @return array{id:string,ref_no:string,name:string,category:string,section:string,target:string,participants:string,
-     *               date:string,time:string,status:string,badge:string,can_edit:bool}
+     *               date:string,time:string,status:string,badge:string,report_status:string,report_badge:string,can_edit:bool}
      */
     function programListRow(array $row): array
     {
@@ -72,6 +72,18 @@ if (!function_exists('programListRow')) {
             $status['NOT_APPROVED'] => 'danger',
             default                 => 'warning',
         };
+
+        // Status laporan (Bahagian B): Draf, Laporan Dikemaskini, Laporan Disemak atau Laporan Diluluskan (status rekod lalai tidak dipaparkan)
+        $reportStatus = '';
+        $reportBadge  = 'info';
+        if (in_array((int) ($row['report_status_id'] ?? 0), [(int) $status['DRAFT'], (int) $status['REPORT_UPDATED'], (int) $status['REPORT_REVIEW'], (int) $status['REPORT_APPROVED']], true)) {
+            $reportStatus = (string) $row['report_status_description'];
+            $reportBadge  = match ((int) $row['report_status_id']) {
+                (int) $status['REPORT_APPROVED'] => 'success',
+                (int) $status['DRAFT']           => 'neutral',
+                default                          => 'info',
+            };
+        }
 
         // "Lain-Lain" shows the text that was typed for it
         $target = (string) ($row['target_group_name'] ?? '-');
@@ -92,7 +104,10 @@ if (!function_exists('programListRow')) {
             'time'         => $time((string) $row['program_time_start']) . ' – ' . $time((string) $row['program_time_end']),
             'status'       => (string) $row['status_description'],
             'badge'        => $badge,
-            'can_edit'     => programCanEdit($row),
+            'report_status' => $reportStatus,
+            'report_badge' => $reportBadge,
+            // Kemaskini disembunyikan selepas laporan diluluskan (Laporan Diluluskan)
+            'can_edit'     => programCanEdit($row) && (int) ($row['report_status_id'] ?? 0) !== (int) $status['REPORT_APPROVED'],
         ];
     }
 }

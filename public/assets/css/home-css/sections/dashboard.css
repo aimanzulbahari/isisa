@@ -19,21 +19,25 @@
 .dash-tabs {
     display: flex;
     flex-wrap: nowrap;
-    gap: .4rem;
+    gap: .25rem;
     overflow-x: auto;
-    padding-bottom: .75rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: .3rem;
     margin-bottom: 1.75rem;
-    border-bottom: 1px solid var(--line);
-    scrollbar-width: thin;
+    background: #eef2f7;
+    border-radius: 999px;
+    scrollbar-width: none;
 }
 
 .dash-tabs .nav-link {
     color: var(--muted);
-    font-weight: 700;
+    font-weight: 600;
+    font-size: .9rem;
     white-space: nowrap;
-    padding: .6rem 1rem;
+    padding: .55rem 1.15rem;
     border: 0;
-    border-radius: .6rem;
+    border-radius: 999px;
     background: none;
 }
 
@@ -45,6 +49,7 @@
 .dash-tabs .nav-link.active {
     color: #fff;
     background: var(--navy);
+    box-shadow: 0 6px 14px rgba(11, 37, 64, .22);
 }
 
 .dash-intro {
@@ -69,7 +74,7 @@
 .kpi-tile {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: .8rem;
+    border-radius: var(--radius-md);
     padding: .9rem 1rem;
     box-shadow: 0 1px 2px rgba(11, 37, 64, .05);
 }
@@ -82,9 +87,9 @@
     height: 100%;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--radius-lg);
     padding: 1.1rem 1.1rem 1rem;
-    box-shadow: 0 1px 2px rgba(11, 37, 64, .05);
+    box-shadow: var(--shadow-soft);
 }
 
 .cc h3 {

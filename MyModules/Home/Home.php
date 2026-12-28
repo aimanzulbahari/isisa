@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // The router (index.php) already loaded the system; require_once makes this safe if the file is opened another way.
@@ -26,12 +27,21 @@ $socialLinks  = [
     ['label' => 'YouTube',   'icon' => 'bi-youtube',   'url' => '#'],
 ];
 
-// Seksyen "Program Akan Datang". Belum ada data: isi $programs (atau baca daripada pangkalan data kemudian).
+// Footer: pautan rasmi MBSA, disusun mengikut hierarki (portal induk dahulu, kemudian sistem di bawahnya).
+// TODO: gantikan '#' dengan URL sebenar MyMBSA dan SISPAA (pautan '#' hanya tempat letak).
+$footerPortals = [
+    ['label' => 'Portal Rasmi MBSA', 'icon' => 'bi-building',      'url' => 'https://www.mbsa.gov.my'],
+    ['label' => 'MyMBSA',            'icon' => 'bi-person-badge',  'url' => '#'],
+    ['label' => 'SISPAA',            'icon' => 'bi-diagram-3',     'url' => '#'],
+];
+
+// Seksyen "Program Akan Datang": program yang DILULUSKAN dan belum lepas (HomeController.php).
 // Program yang tarikhnya sudah lepas tidak dipaparkan. Format setiap baris:
 //   ['date' => '2026-12-01', 'tag' => 'Bengkel', 'tone' => 'amber', 'featured' => false, 'featured_label' => '',
 //    'title' => '...', 'time' => '09:00 AM', 'place' => '...', 'desc' => '...']
 // 'tone' : warna label (blue | green | amber), 'featured' : kad ditonjolkan (guna 'featured_label').
-$programs = [];
+require_once __DIR__ . '/HomeController.php';
+$programs = homeUpcomingPrograms();
 $monthShort = ['', 'JAN', 'FEB', 'MAC', 'APR', 'MEI', 'JUN', 'JUL', 'OGO', 'SEP', 'OKT', 'NOV', 'DIS'];
 $today      = new DateTimeImmutable('today');
 $upcoming   = [];
@@ -64,9 +74,9 @@ $facebookPageUrl = '';
     <title>ISISA | UTAMA</title>
     <meta name="description" content="ISISA ialah sistem Majlis Bandaraya Shah Alam untuk memantau dan mengurus data sisa pepejal serta ekonomi kitaran, dengan data yang disahkan, dashboard dan laporan rasmi.">
     <meta name="theme-color" content="#ffffff">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071426'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%237AB82E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%237AB82E'/%3E%3C/svg%3E">
-    <!-- Font: Plus Jakarta Sans (local file, see public/library/font-library.php) -->
-    <?= fontLibrary('auth') ?>
+    <?php require SRC_PATH . '/components/favicon.php'; ?>
+    <!-- Font: Poppins (fail tempatan, see public/library/font-library.php) -->
+    <?= fontLibrary('home') ?>
     <!-- Libraries: Bootstrap, Bootstrap Icons (see public/library/css-library.php) -->
     <?= cssLibrary(['bootstrap', 'bootstrap-icons']) ?>
     <!-- Gaya halaman Utama: mesti SELEPAS Bootstrap supaya boleh menimpa (see public/assets/css/home-css/main.css) -->
@@ -89,6 +99,7 @@ $facebookPageUrl = '';
     <!-- Topbar: hubungi & pautan sosial (see public/assets/css/home-css/layout/topbar.css) -->
     <div class="topbar">
         <div class="container">
+            <span class="topbar-official"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Laman Rasmi Informasi Sisa Shah Alam (ISISA)</span>
             <ul class="topbar-contact" aria-label="Maklumat hubungan">
                 <li><a href="<?= e($topbarPhone['href']) ?>"><i class="bi bi-telephone" aria-hidden="true"></i><span class="topbar-text"><span class="visually-hidden">Tel: </span><?= e($topbarPhone['label']) ?></span></a></li>
                 <li><a href="mailto:<?= e($topbarEmail) ?>"><i class="bi bi-envelope" aria-hidden="true"></i><span class="topbar-text"><span class="visually-hidden">Emel: </span><?= e($topbarEmail) ?></span></a></li>
@@ -118,8 +129,8 @@ $facebookPageUrl = '';
                     <li class="nav-item"><a class="nav-link" href="#ciri">Ciri-ciri</a></li>
                     <li class="nav-item"><a class="nav-link" href="#dashboard">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link" href="#cara">Cara berfungsi</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#pengguna">Pengguna</a></li>
                     <li class="nav-item"><a class="nav-link" href="#faq">Soalan lazim</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#program">Program</a></li>
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0"><a class="btn btn-isisa btn-sm" href="<?= e($loginHref) ?>"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i><?= e($loginText) ?></a></li>
                 </ul>
             </div>
@@ -138,8 +149,6 @@ $facebookPageUrl = '';
 
         <?php require SRC_PATH . '/home-components/how-it-works.php'; ?>
 
-        <?php require SRC_PATH . '/home-components/users.php'; ?>
-
         <?php require SRC_PATH . '/home-components/faq.php'; ?>
 
         <?php require SRC_PATH . '/home-components/programs.php'; ?>
@@ -151,14 +160,14 @@ $facebookPageUrl = '';
     <footer class="site-foot on-dark" id="hubungi">
         <div class="container">
             <div class="row gy-5 gx-lg-5">
-                <div class="col-lg-5">
+                <div class="col-lg-3">
                     <a class="brand mb-3" href="#atas">
                         <span class="brand-mark" aria-hidden="true"><i class="bi bi-recycle"></i></span>
                         <span class="brand-name">ISISA</span>
                     </a>
                     <p class="foot-lead mb-0">Platform bersepadu pengurusan data sisa pepejal dan ekonomi kitaran untuk MBSA di Shah Alam.</p>
                 </div>
-                <div class="col-md-6 col-lg-4">
+                <div class="col-md-6 col-lg-3">
                     <h2>Hubungi kami</h2>
                     <address>
                         <strong>Jabatan Kebersihan Awam dan Kelestarian Sisa</strong>
@@ -172,12 +181,21 @@ $facebookPageUrl = '';
                     </ul>
                 </div>
                 <div class="col-md-6 col-lg-3">
+                    <h2>Pautan rasmi</h2>
+                    <ul class="foot-links foot-portals">
+                        <?php foreach ($footerPortals as $portal): ?>
+                            <li><a href="<?= e($portal['url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi <?= e($portal['icon']) ?>" aria-hidden="true"></i><?= e($portal['label']) ?><i class="bi bi-box-arrow-up-right ext" aria-hidden="true"></i></a></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+                <div class="col-md-6 col-lg-3">
                     <h2>Dalam halaman ini</h2>
                     <ul class="foot-links">
                         <li><a href="#ciri">Ciri-ciri</a></li>
                         <li><a href="#dashboard">Dashboard</a></li>
                         <li><a href="#cara">Cara berfungsi</a></li>
                         <li><a href="#faq">Soalan lazim</a></li>
+                        <li><a href="#program">Program</a></li>
                     </ul>
                 </div>
             </div>

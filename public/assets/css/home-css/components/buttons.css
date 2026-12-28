@@ -12,20 +12,40 @@
     --bs-btn-active-color: var(--btn-fg);
     --bs-btn-active-bg: var(--btn-bg-hi);
     --bs-btn-active-border-color: var(--btn-bg-hi);
-    font-weight: 700;
+    font-weight: 600;
     padding: .7rem 1.3rem;
+    border-radius: .7rem;
+    box-shadow: 0 8px 18px rgba(60, 122, 14, .22);
 }
 
 .btn-ghost {
     --bs-btn-color: var(--heading);
-    --bs-btn-bg: transparent;
-    --bs-btn-border-color: rgba(11, 37, 64, .28);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(11, 37, 64, .22);
     --bs-btn-hover-color: var(--heading);
     --bs-btn-hover-bg: rgba(11, 37, 64, .06);
     --bs-btn-hover-border-color: rgba(11, 37, 64, .5);
     --bs-btn-active-color: var(--heading);
     --bs-btn-active-bg: rgba(11, 37, 64, .1);
     --bs-btn-active-border-color: rgba(11, 37, 64, .5);
-    font-weight: 700;
+    font-weight: 600;
     padding: .7rem 1.3rem;
+    border-radius: .7rem;
 }
+
+/* Butang putih (di atas permukaan gelap, contoh kad penutup) */
+.btn-white {
+    --bs-btn-color: var(--navy);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #fff;
+    --bs-btn-hover-color: var(--navy);
+    --bs-btn-hover-bg: #eef3f8;
+    --bs-btn-hover-border-color: #eef3f8;
+    --bs-btn-active-color: var(--navy);
+    --bs-btn-active-bg: #e3eaf2;
+    --bs-btn-active-border-color: #e3eaf2;
+    font-weight: 600;
+    padding: .7rem 1.6rem;
+    border-radius: .7rem;
+}
+
