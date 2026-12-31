@@ -27,7 +27,7 @@ if (!function_exists('fwStockListRow')) {
      */
     function fwStockListRow(array $row): array
     {
-        [$typeName, $badge] = FwStockSampleData::TYPES[$row['type']] ?? ['-', 'neutral'];
+        [$typeName, $badge] = FwStockData::TYPES[$row['type']] ?? ['-', 'neutral'];
         $adjustment = $row['type'] === 'ADJUSTMENT';
 
         // Details under the recipient: event / reason, receipt, request
@@ -57,7 +57,7 @@ if (!function_exists('fwStockListRow')) {
             'date'      => fwDate('d M Y', (string) $row['date']),
             'centre'    => (string) $row['centre_name'],
             'recipient' => $adjustment
-                ? 'Pelarasan stok (' . mb_strtolower(FwStockSampleData::DIRECTIONS[$row['direction']] ?? '-') . ')'
+                ? 'Pelarasan stok (' . mb_strtolower(FwStockData::DIRECTIONS[$row['direction']] ?? '-') . ')'
                 : (string) $row['recipient'],
             'details'   => $details,
             'weight'    => $adjustment ? ($row['direction'] === 'IN' ? '+' : '−') . $kg : $kg,

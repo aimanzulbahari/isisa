@@ -20,7 +20,7 @@ $filtered = $view['q'] !== '' || $view['status'] !== '' || $view['type'] !== '' 
 $kg       = static fn(float $n): string => number_format($n, 2);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -45,15 +45,12 @@ $kg       = static fn(float $n): string => number_format($n, 2);
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'stock'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Request/RequestSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh (permohonan 3 hingga 15 November 2026). Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
@@ -93,7 +90,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Senarai Permohonan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Senarai Permohonan</h2>
                                     <p class="text-muted small mb-0">Mohon, kemudian Hantar apabila pusat dipilih, dan Selesai apabila kompos diserahkan. Agihan direkod dalam Stok &amp; Agihan secara automatik.</p>
                                 </div>
 
@@ -198,23 +195,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> permohonan
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -234,7 +215,7 @@ $kg       = static fn(float $n): string => number_format($n, 2);
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

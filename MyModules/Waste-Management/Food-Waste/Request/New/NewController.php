@@ -22,12 +22,12 @@ declare(strict_types=1);
  * Flash messages show only values from fixed lists and numbers, never what was typed
  * (toastr shows messages as HTML).
  *
- * TEMPORARY: saving goes to FwRequestSampleData (session only). When fw_compost_request exists,
- * also write the audit log: audit('CREATED', FW_REQUEST_TABLE, $id, null, $data).
+ * Saving inserts fw_compost_request with audit('CREATED') (Request/RequestData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_REQUEST_TABLE  = 'fw_compost_request';
 const FW_REQUEST_MAX_KG = 5000;
@@ -74,20 +74,23 @@ if (!function_exists('fwRequestCheck')) {
      */
     function fwRequestCheck(array $data, array $types, string $earliest): ?string
     {
+        if (($missing = fwMissing($data, ['nama_pemohon' => 'Nama Pemohon', 'jenis_pemohon' => 'Jenis Pemohon', 'kuantiti' => 'Kuantiti Dimohon', 'tarikh_diperlukan' => 'Tarikh Diperlukan'])) !== null) {
+            return $missing;
+        }
         if ($data['nama_pemohon'] === '') {
-            return 'Sila isi nama pemohon.';
+            return fwFieldError('nama_pemohon', 'Sila isi nama pemohon.');
         }
         if (!array_key_exists($data['jenis_pemohon'], $types)) {
-            return 'Sila pilih jenis pemohon.';
+            return fwFieldError('jenis_pemohon', 'Sila pilih jenis pemohon.');
         }
         if ($data['jenis_pemohon'] === 'OTHERS' && $data['jenis_lain'] === '') {
-            return 'Nyatakan jenis pemohon bagi Lain-lain.';
+            return fwFieldError('jenis_lain', 'Nyatakan jenis pemohon bagi Lain-lain.');
         }
         if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $data['kuantiti']) || (float) $data['kuantiti'] <= 0 || (float) $data['kuantiti'] > FW_REQUEST_MAX_KG) {
-            return 'Kuantiti mesti nombor antara 0.01 dan ' . number_format(FW_REQUEST_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('kuantiti', 'Kuantiti mesti nombor antara 0.01 dan ' . number_format(FW_REQUEST_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         if (!fwRequestDate($data['tarikh_diperlukan']) || $data['tarikh_diperlukan'] < $earliest) {
-            return 'Sila pilih tarikh diperlukan yang sah (bukan tarikh yang sudah lepas).';
+            return fwFieldError('tarikh_diperlukan', 'Sila pilih tarikh diperlukan yang sah (bukan tarikh yang sudah lepas).');
         }
 
         return null;

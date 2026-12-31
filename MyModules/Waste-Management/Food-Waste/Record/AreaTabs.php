@@ -6,11 +6,12 @@ declare(strict_types=1);
  * page (to keep the menu short):
  *   - Semakan:       Semakan Rekod | Maklum Balas Tindakan
  *   - Stok & Agihan: Stok & Agihan | Permohonan Kompos
+ *   - Pengkomposan:  Pengkomposan | Ujian Kualiti
  *
  * Each tab is a link to its own page (not a script tab), so the address, the back button and
  * the breadcrumbs keep working. Uses the portal's page-tabs style (src/components/nav-tabs.php).
  *
- * Use: $fwTabs = 'review' or 'stock' before   require dirname(__DIR__, 2) . '/Record/AreaTabs.php';
+ * Use: $fwTabs = 'review', 'stock' or 'composting' before   require dirname(__DIR__, 2) . '/Record/AreaTabs.php';
  * The current page is found from the active route. Every variable here starts with $fwTab and is
  * unset at the end, because this file runs inside the page's own scope.
  */
@@ -33,7 +34,13 @@ if (!function_exists('fwAreaTabs')) {
                 ['waste-food-action', 'Maklum Balas Tindakan', 'bi-flag', $open, 'Tindakan'],
             ];
         }
-        $waiting = count(array_filter(FwRequestSampleData::rows(), static fn (array $r): bool => $r['status'] === 'REQUEST_NEW'));
+        if ($group === 'composting') {
+            return [
+                ['waste-food-composting', 'Pengkomposan', 'bi-flower1', null, 'Pengkomposan'],
+                ['waste-food-quality', 'Ujian Kualiti', 'bi-clipboard-data', null, 'Ujian Kualiti'],
+            ];
+        }
+        $waiting = count(array_filter(FwRequestData::rows(), static fn (array $r): bool => $r['status'] === 'REQUEST_NEW'));
 
         return [
             ['waste-food-stock', 'Stok & Agihan', 'bi-box-seam', null, 'Stok & Agihan'],

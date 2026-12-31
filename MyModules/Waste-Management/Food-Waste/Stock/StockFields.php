@@ -16,7 +16,7 @@ $part  = static fn(string $types): string => 'data-show-for="' . e($types) . '"'
 $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
 ?>
 <!-- Bahagian 1: Pergerakan -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Pergerakan</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Pergerakan</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="stockRefNo" class="form-label">ID Rekod</label>
@@ -82,7 +82,7 @@ $off   = static fn(string $types): string => $shows($types) ? '' : 'disabled';
 
 <!-- Bahagian 2: Penerima (bukan bagi pelarasan) -->
 <div <?= $part('SALE FREE_DISTRIBUTION INTERNAL_USE') ?>>
-    <h4 class="small fw-semibold text-uppercase text-muted mb-3">Penerima</h4>
+    <h3 class="small fw-semibold text-uppercase text-muted mb-3">Penerima</h3>
     <div class="row g-3 mb-4">
         <div class="col-12">
             <label for="stockRecipient" class="form-label">Nama / Syarikat Penerima</label>

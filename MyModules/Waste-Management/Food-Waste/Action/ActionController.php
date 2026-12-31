@@ -15,6 +15,9 @@ declare(strict_types=1);
  *      REOPEN: the person who took it or marked it done, or an administrator.
  *      ALWAYS redirects back to the same list.
  *
+ * Saved in fw_action (Action/ActionData.php). A step is refused when somebody else changed the
+ * matter after the page was opened.
+ *
  * Flash messages show only fixed text and IDs from the records, never what was typed.
  */
 
@@ -23,6 +26,7 @@ require_once __DIR__ . '/ActionModel.php';
 
 const FW_ACTION_PER_PAGE = 15;
 const FW_ACTION_NOTE_MAX = 500;
+const FW_ACTION_CHANGED  = 'Status perkara ini sudah berubah. Sila semak semula.';
 
 if (!function_exists('fwActionBack')) {
     /** The list address to go back to (only the known filters). */
@@ -72,8 +76,8 @@ if (!function_exists('fwActionSave')) {
         if ($matter === null) {
             setFlash('info', 'Perkara ini sudah tiada: puncanya telah dibetulkan.');
         } elseif ($action === 'TAKE' && $matter['status'] === 'NEW') {
-            FwActionSampleData::take($key, userDisplayName(), (int) currentUserId(), $matter['before']);
-            setFlash('success', $matter['type_name'] . ': kini dalam tindakan anda.');
+            $ok = FwActionData::take($key, $matter['type'], (int) currentUserId(), $matter['before'], $matter['seen']);
+            setFlash($ok ? 'success' : 'error', $ok ? $matter['type_name'] . ': kini dalam tindakan anda.' : FW_ACTION_CHANGED);
         } elseif ($action === 'DONE' && $matter['status'] === 'IN_PROGRESS' && !fwActionMayFinish($matter)) {
             setFlash('error', 'Perkara ini diambil oleh orang lain. Hanya orang itu atau pentadbir boleh menandakannya selesai.');
         } elseif ($action === 'DONE' && $matter['status'] === 'IN_PROGRESS') {
@@ -81,20 +85,20 @@ if (!function_exists('fwActionSave')) {
             if (mb_strlen($note) < 5) {
                 setFlash('error', 'Nyatakan tindakan yang diambil (sekurang-kurangnya 5 aksara) sebelum menandakan selesai.');
             } else {
-                FwActionSampleData::done($key, userDisplayName(), (int) currentUserId(), mb_substr($note, 0, FW_ACTION_NOTE_MAX), $matter['count']);
-                setFlash('success', $matter['type_name'] . ': ditandakan selesai. Jika tersilap, pilih status Selesai dan tekan Buka Semula.');
-                if (in_array($matter['type'], FwActionModel::AGAIN_TYPES, true)) {
+                $ok = FwActionData::done($key, (int) currentUserId(), mb_substr($note, 0, FW_ACTION_NOTE_MAX), $matter['count'], $matter['seen']);
+                setFlash($ok ? 'success' : 'error', $ok ? $matter['type_name'] . ': ditandakan selesai. Jika tersilap, pilih status Selesai dan tekan Buka Semula.' : FW_ACTION_CHANGED);
+                if ($ok && in_array($matter['type'], FwActionModel::AGAIN_TYPES, true)) {
                     setFlash('info', sprintf('Puncanya masih ada dalam rekod. Jika belum dibetulkan dalam %d hari, perkara ini dibuka semula.', FwActionModel::AGAIN_DAYS));
                 }
             }
         } elseif ($action === 'RELEASE' && $matter['status'] === 'IN_PROGRESS' && fwActionMayUndo($matter)) {
-            FwActionSampleData::release($key);
-            setFlash('success', $matter['type_name'] . ': dikembalikan kepada Baharu.');
+            $ok = FwActionData::release($key, $matter['seen']);
+            setFlash($ok ? 'success' : 'error', $ok ? $matter['type_name'] . ($matter['before'] !== null ? ': dikembalikan kepada Selesai seperti sebelumnya.' : ': dikembalikan kepada Baharu.') : FW_ACTION_CHANGED);
         } elseif ($action === 'REOPEN' && $matter['status'] === 'DONE' && fwActionMayUndo($matter)) {
-            FwActionSampleData::reopen($key);
-            setFlash('success', $matter['type_name'] . ': dibuka semula dan kini dalam tindakan.');
+            $ok = FwActionData::reopen($key, $matter['seen']);
+            setFlash($ok ? 'success' : 'error', $ok ? $matter['type_name'] . ': dibuka semula dan kini dalam tindakan.' : FW_ACTION_CHANGED);
         } else {
-            setFlash('error', 'Status perkara ini sudah berubah. Sila semak semula.');
+            setFlash('error', FW_ACTION_CHANGED);
         }
 
         redirect($back, 303);

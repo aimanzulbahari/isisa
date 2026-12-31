@@ -41,8 +41,11 @@ export function initFwReceiptForm() {
         E.berat_terima.classList.remove('is-warning');
         const rejected = num(E.berat_tolak) ?? 0;
 
+        // Tarikh lebih awal daripada data dalam halaman: padanan dan semakan berganda dibuat semasa disimpan
+        const older = Boolean(ref.since && E.tarikh_terima.value && E.tarikh_terima.value < ref.since);
+
         // Penerimaan berganda: kontraktor, pusat dan tarikh yang sama
-        const existing = E.kontraktor.value ? ref.receipts[key] : null;
+        const existing = E.kontraktor.value && !older ? ref.receipts[key] : null;
         E.kontraktor.setCustomValidity(existing ? 'berganda' : '');
         contractorFeedback.textContent = existing
             ? `Penerimaan kontraktor ini di pusat ini pada tarikh ini sudah direkod (${existing}).`
@@ -63,6 +66,12 @@ export function initFwReceiptForm() {
         if (!E.pusat_kompos.value || !E.tarikh_terima.value || !E.kontraktor.value) {
             E.penjelasan.required = false;
             panel.innerHTML = '<p class="small text-muted mb-0">Pilih pusat, tarikh dan kontraktor.</p>';
+            return;
+        }
+
+        if (older) {
+            E.penjelasan.required = false;
+            panel.innerHTML = `<div class="alert alert-info small py-2 px-3 mb-2">Tarikh sebelum ${esc(ref.sinceText)}: padanan dengan kutipan dan semakan rekod berganda dibuat semasa disimpan.</div>`;
             return;
         }
 

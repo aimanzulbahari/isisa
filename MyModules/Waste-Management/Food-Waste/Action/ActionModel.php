@@ -7,7 +7,7 @@ declare(strict_types=1);
  * The matters are NOT typed in: they are worked out from the records every time the page opens,
  * so a matter disappears by itself once its cause is fixed (for example a receipt explained, a
  * record corrected, a request sent). Only what people did about a matter is stored: who took it,
- * when, and the note when it was marked done (FwActionSampleData).
+ * when, and the note when it was marked done (fw_action, Action/ActionData.php).
  *
  * Marking a matter done does not fix its cause. When the records still show the cause AGAIN_DAYS
  * days later, the matter is open again, with the last note. This is only for types whose cause is
@@ -37,16 +37,14 @@ declare(strict_types=1);
  * Not yet possible with the data we have: "Pusat hampir penuh" (needs each centre's daily
  * capacity from JKAKS) and "Kutipan belum dilaporkan" (needs the contractors' collection schedule).
  *
- * The officer is a role, not a name, until users are linked to zones and centres (user_assignment).
- *
- * WHEN THE TABLES ARE READY: build the same list with SQL on the module tables, and store the
- * follow-up in a table such as fw_action (alert_key, status, user_id, note, timestamps).
+ * The officer is a role, not a name: zone supervisors are linked to zones (user_assignment), but
+ * nobody is linked to a centre yet.
  */
 
-require_once dirname(__DIR__) . '/Request/RequestSampleData.php';
-require_once dirname(__DIR__) . '/Composting/CompostingSampleData.php';
+require_once dirname(__DIR__) . '/Request/RequestData.php';
+require_once dirname(__DIR__) . '/Composting/CompostingData.php';
 require_once dirname(__DIR__) . '/Review/ReviewModel.php';
-require_once __DIR__ . '/ActionSampleData.php';
+require_once __DIR__ . '/ActionData.php';
 
 final class FwActionModel
 {
@@ -103,7 +101,7 @@ final class FwActionModel
     private static function known(string $date, array $row, string $field = ''): string
     {
         $days = [$date, substr((string) ($row['created_at'] ?? ''), 0, 10)];
-        foreach (FwRecordSampleData::log((string) $row['reference_no']) as $entry) {
+        foreach (FwRecordLog::of($row) as $entry) {
             if ($field !== '' && array_key_exists($field, $entry['values'])) {
                 $days[] = substr((string) $entry['at'], 0, 10);
             }
@@ -129,8 +127,8 @@ final class FwActionModel
         }
 
         $today   = date('Y-m-d');
-        $centres = FwPremiseSampleData::CENTRES;
-        $kts     = FwPremiseSampleData::CONTRACTORS;
+        $centres = FwReferenceData::centres();
+        $kts     = FwReferenceData::contractors();
         $list    = [];
         $add     = static function (string $key, string $type, string $title, string $detail, string $officer, string $target, string $url, string $since = '', int $count = 0) use (&$list): void {
             // $since: what was done about this matter before that day was about other records
@@ -145,7 +143,7 @@ final class FwActionModel
                 continue;
             }
             $collection = $r['type'] === 'COLLECTION';
-            $returns    = count(array_filter(FwReviewSampleData::log((string) $r['reference_no']), static fn (array $e): bool => $e['action'] === 'RETURN'));
+            $returns    = count(array_filter(FwReviewLog::log((string) $r['reference_no']), static fn (array $e): bool => $e['action'] === 'RETURN'));
             $add(
                 // The number of returns is in the key: sent back again is a new matter
                 'CORRECTION-' . $r['reference_no'] . ($returns > 0 ? '-' . $returns : ''),
@@ -165,13 +163,13 @@ final class FwActionModel
                 continue;
             }
             $before = FwReviewModel::diffBefore($r);   // the explanation, if any, was about this difference
-            if (FwReceiptSampleData::diffOver($r) && ($r['explanation'] === '' || $before !== null)) {
+            if (FwReceiptData::diffOver($r) && ($r['explanation'] === '' || $before !== null)) {
                 $add(
                     // The new difference is in the key: a matter that was done comes back when it changes
-                    'RECEIPT_DIFF-' . $r['reference_no'] . ($before === null ? '' : '-' . FwReceiptSampleData::diffText($r)),
+                    'RECEIPT_DIFF-' . $r['reference_no'] . ($before === null ? '' : '-' . FwReceiptData::diffText($r)),
                     'RECEIPT_DIFF',
                     $r['reference_no'] . ': ' . ($r['diff_pct'] === null ? 'tiada kutipan untuk dibandingkan' : 'beza ' . fwPct((float) $r['diff_pct']) . ' dengan kutipan'),
-                    sprintf('%s, %s, %s. Had %d%%, %s', $r['centre_name'], self::short($r['date']), rtrim($r['contractor_name'], '.'), FwReceiptSampleData::diffPct((string) $r['date']), $before === null
+                    sprintf('%s, %s, %s. Had %d%%, %s', $r['centre_name'], self::short($r['date']), rtrim($r['contractor_name'], '.'), FwReceiptData::diffPct((string) $r['date']), $before === null
                         ? 'tiada penjelasan.'
                         : 'dahulu ' . $before . '. Kutipan berubah selepas penerimaan ' . ($r['status'] === 'VERIFIED' ? 'disahkan.' : 'direkod.')),
                     'Penyelia zon',
@@ -198,7 +196,7 @@ final class FwActionModel
         }
 
         // Collections delivered with no receipt yet
-        foreach (FwReceiptSampleData::waiting() as $w) {
+        foreach (FwReceiptData::waiting() as $w) {
             $add(
                 'NOT_RECEIVED-' . $w['date'] . '-' . $w['centre'] . '-' . $w['contractor'],
                 'NOT_RECEIVED',
@@ -212,8 +210,8 @@ final class FwActionModel
 
         // Received but not in a machine after 2 days (one matter for each centre and day)
         $waiting = [];
-        foreach (FwCompostingSampleData::waitingReceipts() as $r) {
-            if (FwCompostingSampleData::waitingDays($r['date']) >= FwCompostingSampleData::WAITING_DAYS) {
+        foreach (FwCompostingData::waitingReceipts() as $r) {
+            if (FwCompostingData::waitingDays($r['date']) >= FwCompostingData::WAITING_DAYS) {
                 $waiting[$r['date'] . '-' . $r['centre']][] = $r;
             }
         }
@@ -224,9 +222,9 @@ final class FwActionModel
                 'NOT_COMPOSTED',
                 sprintf('%s: %s kg sisa belum masuk mesin', $centres[$r['centre']] ?? $r['centre'], number_format(array_sum(array_column($group, 'net_kg')), 2)),
                 sprintf('%s. Diterima %s, sudah %d hari. Rekod pengkomposan, atau sunting penerimaan jika sisa itu ditolak.',
-                    implode(', ', array_column($group, 'reference_no')), self::short($r['date']), FwCompostingSampleData::waitingDays($r['date'])),
+                    implode(', ', array_column($group, 'reference_no')), self::short($r['date']), FwCompostingData::waitingDays($r['date'])),
                 'Petugas pusat ' . ($centres[$r['centre']] ?? ''),
-                self::plus(max(array_merge(array_column($group, 'date'), array_column($group, 'submitted'))), FwCompostingSampleData::WAITING_DAYS),
+                self::plus(max(array_merge(array_column($group, 'date'), array_column($group, 'submitted'))), FwCompostingData::WAITING_DAYS),
                 routeUrl('waste-food-composting-new', ['pusat' => $r['centre']])
             );
         }
@@ -246,7 +244,7 @@ final class FwActionModel
         foreach ($old as $key => $waits) {
             asort($waits);   // the one waiting longest first
             $zone    = substr($key, 3);
-            $officer = $key === 'L2' ? 'Ketua Unit' : 'Penyelia ' . (FwReviewSampleData::ZONES[$zone] ?? 'Zon');
+            $officer = $key === 'L2' ? 'Ketua Unit' : 'Penyelia ' . (FwZoneData::name($zone) ?: 'Zon');
             $overdue = self::plus((string) reset($waits), self::OVERDUE_DAYS + 1);
             $add(
                 'OVERDUE_REVIEW-' . $key,
@@ -262,13 +260,13 @@ final class FwActionModel
 
         // Composting: still in the machine after the usual time; yield outside the band, with no note
         $receipts = array_column(array_filter($records, static fn (array $r): bool => $r['type'] === 'RECEIPT'), null, 'reference_no');
-        foreach (FwCompostingSampleData::rows() as $c) {
-            $kg = FwCompostingSampleData::correctedKg($c, $receipts);
+        foreach (FwCompostingData::rows() as $c) {
+            $kg = FwCompostingData::correctedKg($c, $receipts);
             if ($kg !== null) {
                 $input  = round(array_sum($kg), 2);
                 $edited = [];   // when its receipts were last changed
                 foreach ($c['receipts'] as $id) {
-                    $edited = array_merge($edited, array_column(FwReviewSampleData::log((string) $id), 'at'));
+                    $edited = array_merge($edited, array_column(FwReviewLog::log((string) $id), 'at'));
                 }
                 $add(
                     // The new weight is in the key: another correction later is a new matter
@@ -281,26 +279,26 @@ final class FwActionModel
                     routeUrl('waste-food-composting-view', ['id' => $c['reference_no']]) . '#berat-terkini'
                 );
             }
-            if (FwCompostingSampleData::machineOverdue($c)) {
+            if (FwCompostingData::machineOverdue($c)) {
                 $add(
                     'MACHINE_LONG-' . $c['reference_no'],
                     'MACHINE_LONG',
-                    sprintf('%s: sudah %d hari dalam Mesin %s', $c['reference_no'], FwCompostingSampleData::daysInMachine($c), $c['machine']),
+                    sprintf('%s: sudah %d hari dalam Mesin %s', $c['reference_no'], FwCompostingData::daysInMachine($c), $c['machine']),
                     ($centres[$c['centre']] ?? $c['centre']) . '. Biasanya siap dalam kira-kira 24 jam. Isi berat kompos keluar, atau periksa mesin.',
                     'Petugas pusat ' . ($centres[$c['centre']] ?? ''),
                     self::plus(self::known((string) $c['start_date'], $c), 2),
                     routeUrl('waste-food-composting-view', ['id' => $c['reference_no']]) . '#kompos-keluar'
                 );
             }
-            $yield = FwCompostingSampleData::yieldPct($c);
-            if (!FwCompostingSampleData::yieldOutside($yield, $c['start_date']) || trim((string) $c['note']) !== '') {
+            $yield = FwCompostingData::yieldPct($c);
+            if (!FwCompostingData::yieldOutside($yield, $c['start_date']) || trim((string) $c['note']) !== '') {
                 continue;
             }
             $add(
                 sprintf('YIELD-%s-%.1f', $c['reference_no'], $yield),   // another yield is a new matter
                 'YIELD',
                 sprintf('%s: kadar hasil %.1f%%', $c['reference_no'], $yield),
-                sprintf('%s. Julat rujukan %d–%d%%. Semak berat kompos keluar.', $centres[$c['centre']] ?? $c['centre'], FwCompostingSampleData::yieldMin($c['start_date']), FwCompostingSampleData::yieldMax($c['start_date'])),
+                sprintf('%s. Julat rujukan %d–%d%%. Semak berat kompos keluar.', $centres[$c['centre']] ?? $c['centre'], FwCompostingData::yieldMin($c['start_date']), FwCompostingData::yieldMax($c['start_date'])),
                 'Penyelia pusat ' . ($centres[$c['centre']] ?? ''),
                 self::plus(self::known((string) ($c['end_date'] ?: $c['start_date']), $c, 'output_kg'), 3),
                 routeUrl('waste-food-composting-view', ['id' => $c['reference_no']])
@@ -308,7 +306,7 @@ final class FwActionModel
         }
 
         // Premises waiting for approval
-        foreach (FwPremiseSampleData::rows() as $p) {
+        foreach (FwPremiseData::rows() as $p) {
             if ($p['status'] !== 'APPLIED') {
                 continue;
             }
@@ -317,7 +315,7 @@ final class FwActionModel
                 'PREMISE-' . $p['reference_no'] . '-' . $applied,
                 'PREMISE',
                 $p['reference_no'] . ': ' . $p['name'] . ' menunggu kelulusan',
-                sprintf('Dimohon %s, %s. Semak maklumatnya, kemudian luluskan.', self::short($applied), FwPremiseSampleData::SECTIONS[$p['section']] ?? '-'),
+                sprintf('Dimohon %s, %s. Semak maklumatnya, kemudian luluskan.', self::short($applied), FwReferenceData::sections()[$p['section']] ?? '-'),
                 'Pentadbir',
                 self::plus($applied, 3),
                 routeUrl('waste-food-premise-view', ['id' => $p['reference_no']])
@@ -325,7 +323,7 @@ final class FwActionModel
         }
 
         // Compost requests still at Mohon, or at Hantar and past the date they were needed
-        foreach (FwRequestSampleData::rows() as $q) {
+        foreach (FwRequestData::rows() as $q) {
             if ($q['status'] === 'REQUEST_SENT' && $q['needed_date'] < $today) {
                 $add(
                     // The date is in the key: late again after a new date is a new matter
@@ -353,7 +351,7 @@ final class FwActionModel
         }
 
         // Compost sales with no receipt number
-        foreach (FwStockSampleData::rows() as $m) {
+        foreach (FwStockData::rows() as $m) {
             if ($m['type'] !== 'SALE' || trim((string) $m['receipt_no']) !== '') {
                 continue;
             }
@@ -390,9 +388,10 @@ final class FwActionModel
         }
 
         // Follow-up state, priority, lateness
-        $states = FwActionSampleData::states();
+        $states = FwActionData::states();
         foreach ($list as &$a) {
             $state           = $states[$a['key']] ?? null;
+            $a['seen']       = $state['_version'] ?? null;   // the row as this page saw it, even when it is about older records
             if ($state !== null && substr((string) ($state['done_at'] ?? $state['taken_at']), 0, 10) < $a['since']) {
                 $state = null;
             }
@@ -440,5 +439,6 @@ final class FwActionModel
     public static function refresh(): void
     {
         self::$cache = null;
+        FwActionData::forget();
     }
 }

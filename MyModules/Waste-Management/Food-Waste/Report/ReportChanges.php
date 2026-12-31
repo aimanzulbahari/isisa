@@ -40,7 +40,7 @@ if (!function_exists('fwReportPremiseDates')) {
     /** The dates of the verified collections of a premise ('' = all centres): the days it is in the reports. */
     function fwReportPremiseDates(string $premise, string $centre = ''): array
     {
-        return array_column(array_filter(FwCollectionSampleData::rows(), static fn (array $c): bool =>
+        return array_column(array_filter(FwCollectionData::rows(), static fn (array $c): bool =>
             $c['premise'] === $premise && $c['status'] === 'VERIFIED' && ($centre === '' || $c['centre'] === $centre)), 'date');
     }
 }
@@ -158,11 +158,11 @@ if (!function_exists('fwReportChanges')) {
     function fwReportChanges(string $from, string $to, string $centre, bool $monthly): array
     {
         $sources = [
-            'COLLECTION' => [FwCollectionSampleData::rows(), 'waste-food-collection-view'],
-            'RECEIPT'    => [FwReceiptSampleData::rows(), 'waste-food-receipt-view'],
-            'COMPOSTING' => [FwCompostingSampleData::rows(), 'waste-food-composting-view'],
-            'STOCK'      => [FwStockSampleData::rows(), 'waste-food-stock-view'],
-            'PREMISE'    => [FwPremiseSampleData::rows(), 'waste-food-premise-view'],
+            'COLLECTION' => [FwCollectionData::rows(), 'waste-food-collection-view'],
+            'RECEIPT'    => [FwReceiptData::rows(), 'waste-food-receipt-view'],
+            'COMPOSTING' => [FwCompostingData::rows(), 'waste-food-composting-view'],
+            'STOCK'      => [FwStockData::rows(), 'waste-food-stock-view'],
+            'PREMISE'    => [FwPremiseData::rows(), 'waste-food-premise-view'],
         ];
         $out = [];
         foreach ($sources as $type => [$rows, $route]) {
@@ -179,7 +179,7 @@ if (!function_exists('fwReportChanges')) {
 
             foreach ($rows as $row) {
                 $id  = (string) $row['reference_no'];
-                $log = $reviewed ? FwReviewSampleData::log($id) : FwRecordSampleData::log($id);
+                $log = $reviewed ? FwReviewLog::log($id) : FwRecordLog::of($row);
                 // From the record as it is now, back through its changes
                 $after = $row;
                 foreach (array_reverse($log) as $entry) {

@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Used by Collection/New, Collection/Daily and Collection/Edit.
  */
 
-require_once dirname(__DIR__) . '/Receipt/ReceiptSampleData.php';
+require_once dirname(__DIR__) . '/Receipt/ReceiptData.php';
 
 if (!function_exists('fwCollectionReceipts')) {
     /**
@@ -26,7 +26,7 @@ if (!function_exists('fwCollectionReceipts')) {
         $key  = static fn (array $r): string => $r['date'] . '|' . $r['centre'] . '|' . $r['contractor'];
         $keys = array_map($key, $rows);
 
-        return array_column(array_filter(FwReceiptSampleData::rows(), static fn (array $r): bool => in_array($key($r), $keys, true)), null, 'reference_no');
+        return array_column(array_filter(FwReceiptData::rows(), static fn (array $r): bool => in_array($key($r), $keys, true)), null, 'reference_no');
     }
 }
 
@@ -38,8 +38,8 @@ if (!function_exists('fwCollectionReceiptMessage')) {
      */
     function fwCollectionReceiptMessage(array $before, array $after): ?array
     {
-        $from = FwReceiptSampleData::diffText($before);
-        $to   = FwReceiptSampleData::diffText($after);
+        $from = FwReceiptData::diffText($before);
+        $to   = FwReceiptData::diffText($after);
         if ($from === $to) {
             return null;
         }
@@ -47,8 +47,8 @@ if (!function_exists('fwCollectionReceiptMessage')) {
         if ($after['diff_pct'] === null) {
             return ['warning', "Penerimaan {$after['reference_no']} kini tiada kutipan untuk dibandingkan. Semak tarikh, pusat dan premis kutipan ini.{$verified}"];
         }
-        $limit = FwReceiptSampleData::diffPct((string) $after['date']);
-        $over  = FwReceiptSampleData::diffOver($after);
+        $limit = FwReceiptData::diffPct((string) $after['date']);
+        $over  = FwReceiptData::diffOver($after);
 
         return [$over ? 'warning' : 'info', sprintf('Beza penerimaan %s dengan kutipan kini %s (sebelum ini %s), %s had %d%%.%s',
             $after['reference_no'], $to, $from, $over ? 'melebihi' : 'dalam', $limit, $over ? ' Semak semula berat kutipan dan penerimaan.' . $verified : '')];
@@ -71,11 +71,11 @@ if (!function_exists('fwCollectionReceiptChanges')) {
                 continue;
             }
             setFlash($message[0], $message[1]);
-            $from = FwReceiptSampleData::diffText($before[$id]);
-            FwReviewSampleData::add((string) $id, [
+            $from = FwReceiptData::diffText($before[$id]);
+            FwReviewLog::add((string) $id, [
                 'action'    => 'MATCH',
                 'from'      => $from,
-                'changes'   => [['label' => 'Beza dengan kutipan', 'from' => $from, 'to' => FwReceiptSampleData::diffText($receipt)]],
+                'changes'   => [['label' => 'Beza dengan kutipan', 'from' => $from, 'to' => FwReceiptData::diffText($receipt)]],
                 'note'      => $why,
                 'at'        => date('Y-m-d H:i'),
                 'user_id'   => (int) currentUserId(),

@@ -48,6 +48,10 @@ if (!function_exists('fwReportFromUrl')) {
         }
 
         $month = fwReportPickMonth($input['month'] ?? null, $today);
+        $note  = fwReportMonthNote($input['month'] ?? null, $month);
+        if ($note !== null) {
+            respondError(400, $note); // as the flow report: no file for a month that was not asked for
+        }
 
         return [
             // From 1 January: an older month also changes the total so far (as MonthlyController.php)
@@ -128,7 +132,9 @@ if (!function_exists('fwReportSpreadsheet')) {
 
         $write(1, 1, $report['title'] . ': ' . $report['period']);
         $bold(1, 1);
-        $write(1, 2, FW_REPORT_SAMPLE_NOTE);
+        if (FwReferenceData::sampleNote() !== null) {
+            $write(1, 2, FwReferenceData::sampleNote());   // only while the made-up records are in the database
+        }
         $row    = 4;
         $widest = 1;
 

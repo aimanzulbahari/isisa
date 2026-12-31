@@ -20,7 +20,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['stage'] !== '' |
 $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -45,18 +45,20 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'review'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Review/ReviewSampleData.php) -->
+                <?php $fwSampleNote = FwReferenceData::sampleNote(); ?>
+                <?php if ($fwSampleNote !== null || $view['tryOptions'] !== []): ?>
                 <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <div class="flex-grow-1">
-                        <p class="mb-0">Data contoh. Semakan yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</p>
+                        <?php if ($fwSampleNote !== null): ?><p class="mb-0"><?= e($fwSampleNote) ?></p><?php endif; ?>
 
                         <?php if ($view['tryOptions'] !== []): ?>
-                            <!-- Sementara: Superadmin mencuba peranan penyemak (lihat FW_REVIEW_TRY dalam ReviewRules.php) -->
+                            <!-- Sementara: Superadmin mencuba peranan penyemak (lihat fwReviewTryOptions dalam ReviewRules.php) -->
                             <form method="post" action="<?= e(routeUrl('waste-food-review')) ?>" class="table-toolbar justify-content-start mt-2" data-fw-no-warn>
                                 <?= csrfField() ?>
                                 <label for="reviewTry" class="fw-semibold">Cuba halaman ini sebagai</label>
@@ -71,6 +73,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <?php if ($reviewer['level'] === 1 && $reviewer['zone'] === null): ?>
                     <div class="alert alert-danger small mb-4" role="alert">Akaun anda belum dipautkan dengan mana-mana zon, jadi tiada rekod dipaparkan. Sila hubungi pentadbir.</div>
@@ -104,7 +107,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1" id="reviewTableTitle">Rekod untuk Disemak</h3>
+                                    <h2 class="h6 fw-semibold mb-1" id="reviewTableTitle">Rekod untuk Disemak</h2>
                                     <p class="text-muted small mb-0">Disokong oleh penyelia zon, kemudian disahkan oleh Ketua Unit. Rekod paling lama dahulu.</p>
                                 </div>
 
@@ -113,7 +116,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                                         <i class="bi bi-search" aria-hidden="true"></i>
                                         <input type="search" id="reviewSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, premis atau pusat..." aria-label="Carian rekod semakan">
                                     </div>
-                                    <select id="reviewFilterStage" name="stage" class="form-select toolbar-ctl toolbar-select" style="min-width: 200px;" aria-label="Tapis mengikut peringkat semakan">
+                                    <select id="reviewFilterStage" name="stage" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut peringkat semakan">
                                         <option value=""><?= e($defaultStage) ?></option>
                                         <?php foreach ($view['stageOptions'] as $code => $label): ?>
                                             <option value="<?= e($code) ?>" <?= $code === $view['stage'] ? 'selected' : '' ?>><?= e($label) ?></option>
@@ -214,23 +217,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -250,7 +237,7 @@ $defaultStage = $reviewer['level'] > 0 ? 'Menunggu Anda' : 'Semua Menunggu';
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

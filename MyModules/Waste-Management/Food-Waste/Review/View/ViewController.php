@@ -227,7 +227,7 @@ if (!function_exists('handleFwReviewView')) {
         return [
             'id'        => $id,
             'type'      => FwReviewModel::TYPES[$row['type']],
-            'zone'      => FwReviewSampleData::ZONES[$row['zone'] ?? ''] ?? '-',
+            'zone'      => FwZoneData::name($row['zone'] ?? null) ?: '-',
             'stage'     => $stageName,
             'badge'     => $stageTone,
             'details'   => fwReviewDetails($row),

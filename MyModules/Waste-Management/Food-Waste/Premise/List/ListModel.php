@@ -4,29 +4,27 @@ declare(strict_types=1);
 /**
  * FwPremiseListModel: data for the "Senarai Premis" page (List.php).
  *
- * TEMPORARY: reads FwPremiseSampleData instead of the database (the fw_premise table is
- * still a draft). Keep the method names and return shapes when rewriting them as SQL:
- * the controller and the page will not need to change.
- *
- * Future tables: fw_premise, ref_fw_premise_type, ref_area_section, contractor_company,
- * facility, ref_status.
+ * Reads fw_premise and the shared lists (Premise/PremiseData.php). Fewer than a few hundred
+ * premises are expected, so the search and filters run on the rows in PHP.
+ * The average weight still comes from the sample collections (until phase 3).
  */
 
-require_once dirname(__DIR__) . '/PremiseSampleData.php';
-require_once dirname(__DIR__, 2) . '/Collection/CollectionSampleData.php';   // the average weight
+require_once dirname(__DIR__, 2) . '/Record/Format.php';
+require_once dirname(__DIR__) . '/PremiseData.php';
+require_once dirname(__DIR__, 2) . '/Collection/CollectionData.php';   // the average weight
 
 final class FwPremiseListModel
 {
     /** @return array<string,string> code => label */
     public static function typeOptions(): array
     {
-        return FwPremiseSampleData::typeLabels();
+        return FwPremiseData::typeLabels();
     }
 
     /** @return array<string,string> code => label */
     public static function statusOptions(): array
     {
-        return array_map(static fn (array $s): string => $s[0], FwPremiseSampleData::STATUSES);
+        return array_map(static fn (array $s): string => $s[0], FwPremiseData::STATUSES);
     }
 
     /** Premises that match the search and filters (SQL later: WHERE + LIKE). */
@@ -35,7 +33,7 @@ final class FwPremiseListModel
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
-            FwPremiseSampleData::rows(),
+            FwPremiseData::rows(),
             static fn (array $r): bool =>
                 ($type === '' || $r['type'] === $type)
                 && ($status === '' || $r['status'] === $status)
@@ -60,13 +58,13 @@ final class FwPremiseListModel
         $rows = self::filtered($q, $type, $status);
         usort($rows, static fn (array $a, array $b): int => strcmp((string) $b['reference_no'], (string) $a['reference_no']));
 
-        $average = FwCollectionSampleData::averages();
+        $average = FwCollectionData::averages();
 
         return array_map(static fn (array $r): array => array_replace($r, ['avg_kg' => $average[$r['reference_no']] ?? 0.0]) + [
-            'type_name'       => FwPremiseSampleData::typeLabels()[$r['type']] ?? '-',
-            'section_name'    => FwPremiseSampleData::SECTIONS[$r['section']] ?? '-',
-            'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
-            'centre_name'     => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
+            'type_name'       => FwPremiseData::typeLabels()[$r['type']] ?? '-',
+            'section_name'    => FwReferenceData::sections()[$r['section']] ?? '-',
+            'contractor_name' => FwReferenceData::contractors()[$r['contractor']] ?? '-',
+            'centre_name'     => FwReferenceData::centres()[$r['centre']] ?? '-',
         ], array_slice($rows, $offset, $limit));
     }
 
@@ -77,7 +75,7 @@ final class FwPremiseListModel
      */
     public static function stats(): array
     {
-        $byStatus = array_count_values(array_column(FwPremiseSampleData::rows(), 'status'));
+        $byStatus = array_count_values(array_column(FwPremiseData::rows(), 'status'));
 
         return [
             'total'      => array_sum($byStatus),

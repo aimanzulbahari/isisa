@@ -6,15 +6,14 @@ declare(strict_types=1);
  * Kutipan and Penerimaan records together, the automatic checks on each record, its history,
  * and saving a review action or an edit.
  *
- * TEMPORARY: reads the sample data instead of the database. Keep the method names and return
- * shapes when rewriting them as SQL.
- *
- * Future tables: fw_collection, fw_receipt (with *_supported_by/at and *_verified_by/at),
- * fw_review_log, audits (edits), facility, zone, contractor_company, fw_premise, users.
+ * Records come from fw_collection and fw_receipt (Collection/CollectionData.php,
+ * Receipt/ReceiptData.php); review actions, edits and acknowledgements are saved through
+ * Review/ReviewLog.php (fw_review_log and audits). A record's zone is its centre's zone
+ * (Review/ZoneData.php).
  */
 
 require_once __DIR__ . '/ReviewRules.php';
-require_once dirname(__DIR__) . '/Receipt/ReceiptSampleData.php';   // also loads Collection and Premise
+require_once dirname(__DIR__) . '/Receipt/ReceiptData.php';   // also loads Collection and Premise
 
 final class FwReviewModel
 {
@@ -36,13 +35,13 @@ final class FwReviewModel
      */
     public static function all(): array
     {
-        $premises = array_column(FwPremiseSampleData::rows(), null, 'reference_no');
+        $premises = array_column(FwPremiseData::rows(), null, 'reference_no');
 
         $rows = [];
-        foreach (FwCollectionSampleData::rows() as $r) {
+        foreach (FwCollectionData::rows() as $r) {
             $rows[] = self::named($r, 'COLLECTION', $premises);
         }
-        foreach (FwReceiptSampleData::rows() as $r) {
+        foreach (FwReceiptData::rows() as $r) {
             $rows[] = self::named($r, 'RECEIPT', $premises);
         }
 
@@ -58,15 +57,15 @@ final class FwReviewModel
     {
         $names = [
             'type'            => $type,
-            'centre_name'     => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
-            'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
+            'centre_name'     => FwReferenceData::centres()[$r['centre']] ?? '-',
+            'contractor_name' => FwReferenceData::contractors()[$r['contractor']] ?? '-',
         ];
         if ($type === 'COLLECTION') {
             $premise = $premises[$r['premise']] ?? null;
             $names['premise_name']    = $premise['name'] ?? '-';
-            $names['premise_section'] = FwPremiseSampleData::SECTIONS[$premise['section'] ?? ''] ?? '-';
+            $names['premise_section'] = FwReferenceData::sections()[$premise['section'] ?? ''] ?? '-';
         } else {
-            $names['staff_name'] = FwReceiptSampleData::staffLabels()[$r['staff']] ?? '-';
+            $names['staff_name'] = FwReceiptData::staffLabels()[$r['staff']] ?? '-';
         }
 
         return array_replace($r, $names);
@@ -75,7 +74,7 @@ final class FwReviewModel
     /** The record as it would be with these new values (nothing is saved). */
     public static function withValues(array $row, array $values): array
     {
-        return self::named(array_replace($row, $values), $row['type'], array_column(FwPremiseSampleData::rows(), null, 'reference_no'));
+        return self::named(array_replace($row, $values), $row['type'], array_column(FwPremiseData::rows(), null, 'reference_no'));
     }
 
     /** One record by its ID, or null. */
@@ -181,7 +180,7 @@ final class FwReviewModel
     public static function diffBefore(array $r): ?string
     {
         $from = null;
-        foreach (FwReviewSampleData::log((string) $r['reference_no']) as $entry) {
+        foreach (FwReviewLog::log((string) $r['reference_no']) as $entry) {
             if ($entry['action'] === 'MATCH') {
                 $from ??= (string) $entry['from'];
             } elseif (in_array($entry['action'], ['EDIT', 'ADMIN_EDIT', 'VERIFY'], true)) {
@@ -189,7 +188,7 @@ final class FwReviewModel
             }
         }
 
-        return $from === FwReceiptSampleData::diffText($r) ? null : $from;
+        return $from === FwReceiptData::diffText($r) ? null : $from;
     }
 
     private static function collectionChecks(array $r): array
@@ -197,9 +196,9 @@ final class FwReviewModel
         $kg  = static fn (float $n): string => number_format($n, 2) . ' kg';
         $out = [];
 
-        $band = FwCollectionSampleData::weightBand((string) $r['premise'], (string) $r['submitted']);
+        $band = FwCollectionData::weightBand((string) $r['premise'], (string) $r['submitted']);
         if ($band === null) {
-            $out[] = ['tone' => 'info', 'text' => 'Berat belum boleh dibandingkan: premis ini perlu sekurang-kurangnya ' . FwCollectionSampleData::UNUSUAL_MIN . ' kutipan yang disahkan.'];
+            $out[] = ['tone' => 'info', 'text' => 'Berat belum boleh dibandingkan: premis ini perlu sekurang-kurangnya ' . FwCollectionData::UNUSUAL_MIN . ' kutipan yang disahkan.'];
         } elseif ($r['weight_kg'] > $band['high'] || $r['weight_kg'] < $band['low']) {
             $out[] = ['tone' => 'warning', 'text' => 'Berat luar biasa: premis ini biasanya sekitar ' . $kg($band['median']) . '.'];
         } else {
@@ -207,14 +206,14 @@ final class FwReviewModel
         }
 
         $same = array_values(array_filter(
-            FwCollectionSampleData::rows(),
+            FwCollectionData::rows(),
             static fn (array $o): bool => $o['premise'] === $r['premise'] && $o['date'] === $r['date'] && $o['reference_no'] !== $r['reference_no']
         ));
         $out[] = $same !== []
             ? ['tone' => 'warning', 'text' => 'Mungkin rekod berganda: premis dan tarikh sama dengan ' . implode(', ', array_column($same, 'reference_no')) . '.']
             : ['tone' => 'success', 'text' => 'Tiada kutipan lain bagi premis ini pada tarikh yang sama.'];
 
-        $capacity = FwCollectionSampleData::vehicles()[$r['vehicle']]['capacity_kg'] ?? null;
+        $capacity = FwCollectionData::vehicles()[$r['vehicle']]['capacity_kg'] ?? null;
         if ($capacity !== null) {
             $out[] = $r['weight_kg'] > $capacity
                 ? ['tone' => 'danger', 'text' => 'Berat melebihi muatan kenderaan (' . number_format($capacity) . ' kg).']
@@ -235,7 +234,7 @@ final class FwReviewModel
     private static function receiptChecks(array $r): array
     {
         $out       = [];
-        $limit     = FwReceiptSampleData::diffPct((string) $r['date']);
+        $limit     = FwReceiptData::diffPct((string) $r['date']);
         $explained = $r['explanation'] !== '';
         if ($r['diff_pct'] === null) {
             $out[] = $explained
@@ -253,9 +252,9 @@ final class FwReviewModel
         $before = self::diffBefore($r);
         if ($before !== null) {
             $out[] = [
-                'tone' => FwReceiptSampleData::diffOver($r) ? 'danger' : 'info',
+                'tone' => FwReceiptData::diffOver($r) ? 'danger' : 'info',
                 'text' => sprintf('Kutipan berubah selepas rekod ini %s: beza dahulu %s, kini %s.',
-                    $r['status'] === 'VERIFIED' ? 'disahkan' : 'dihantar', $before, FwReceiptSampleData::diffText($r)),
+                    $r['status'] === 'VERIFIED' ? 'disahkan' : 'dihantar', $before, FwReceiptData::diffText($r)),
             ];
         }
 
@@ -263,7 +262,7 @@ final class FwReviewModel
             $out[] = ['tone' => 'info', 'text' => 'Tiada no. tiket timbang.'];
         } elseif ($r['ticket_twice']) {
             $same = array_filter(
-                FwReceiptSampleData::rows(),
+                FwReceiptData::rows(),
                 static fn (array $o): bool => $o['centre'] === $r['centre'] && $o['reference_no'] !== $r['reference_no']
                     && mb_strtolower($o['ticket_no']) === mb_strtolower($r['ticket_no'])
             );
@@ -301,37 +300,24 @@ final class FwReviewModel
     }
 
     /**
-     * What has happened to a record, oldest first. 'at' is Y-m-d, or Y-m-d H:i for actions
-     * taken in this session. 'changes' is only filled for edits (EDIT and ADMIN_EDIT).
+     * What has happened to a record, oldest first: sent, then every review action, edit,
+     * acknowledgement and match (Review/ReviewLog.php). 'at' is Y-m-d H:i. 'changes' is only
+     * filled for edits (EDIT and ADMIN_EDIT) and matches.
      *
      * @return array<int,array{action:string,at:string,who:string,note:string,changes:array<int,array{label:string,from:string,to:string}>}>
      */
     public static function history(array $row): array
     {
-        $sent   = (string) ($row['submitted'] ?? $row['date']);
-        $plus   = static fn (int $days): string => date('Y-m-d', strtotime($sent . " +{$days} days"));
+        $sent   = (string) ($row['created_at'] ?? '') !== '' ? (string) $row['created_at'] : (string) ($row['submitted'] ?? $row['date']);
         $sender = $row['created_by_name'] !== '' ? $row['created_by_name'] : ($row['type'] === 'COLLECTION' ? $row['contractor_name'] : $row['staff_name']);
 
         $events = [['action' => 'SENT', 'at' => $sent, 'who' => (string) $sender, 'note' => '']];
-
-        // Sample records: actions that fit their sample status
-        $supervisor = 'Penyelia ' . (FwReviewSampleData::ZONES[$row['zone'] ?? ''] ?? 'Zon');
-        if ($row['sample_status'] === 'NEEDS_CORRECTION') {
-            $events[] = ['action' => 'RETURN', 'at' => $plus(1), 'who' => $supervisor, 'note' => (string) ($row['return_note'] ?? '')];
-        }
-        if ($row['sample_supported']) {
-            $events[] = ['action' => 'SUPPORT', 'at' => $plus(1), 'who' => $supervisor, 'note' => ''];
-        }
-        if ($row['sample_status'] === 'VERIFIED') {
-            $events[] = ['action' => 'VERIFY', 'at' => $plus(2), 'who' => 'Ketua Unit', 'note' => ''];
-        }
-
-        foreach (FwReviewSampleData::log((string) $row['reference_no']) as $entry) {
+        foreach (FwReviewLog::log((string) $row['reference_no']) as $entry) {
             $events[] = [
-                'action' => (string) $entry['action'],
-                'at'     => (string) $entry['at'],
-                'who'    => implode(' · ', array_filter([$entry['title'], $entry['user_name']])),
-                'note'   => (string) $entry['note'],
+                'action'  => (string) $entry['action'],
+                'at'      => (string) $entry['at'],
+                'who'     => implode(' · ', array_filter([$entry['title'], $entry['user_name']])),
+                'note'    => (string) $entry['note'],
                 'changes' => $entry['changes'] ?? [],
             ];
         }
@@ -350,7 +336,7 @@ final class FwReviewModel
     /** The day the collections of a receipt last changed (action MATCH), Y-m-d. */
     public static function lastMatch(array $receipt): string
     {
-        $at = array_column(array_filter(FwReviewSampleData::log((string) $receipt['reference_no']), static fn (array $e): bool => $e['action'] === 'MATCH'), 'at');
+        $at = array_column(array_filter(FwReviewLog::log((string) $receipt['reference_no']), static fn (array $e): bool => $e['action'] === 'MATCH'), 'at');
 
         return substr((string) ($at === [] ? $receipt['date'] : end($at)), 0, 10);
     }
@@ -358,7 +344,7 @@ final class FwReviewModel
     /** Save a review action that fwReviewCheck() has accepted. $note = what to correct, or why a flagged record is accepted. */
     public static function save(array $reviewer, array $row, string $action, string $note): void
     {
-        FwReviewSampleData::add((string) $row['reference_no'], [
+        FwReviewLog::add((string) $row['reference_no'], [
             'level'     => $reviewer['level'],
             'action'    => $action,
             'note'      => $note,
@@ -372,11 +358,11 @@ final class FwReviewModel
     /**
      * Save the contractor's acknowledgement of a receipt that fwAckBlock() has accepted.
      *
-     * SQL later: UPDATE fw_receipt SET acknowledged_by, acknowledged_at, then audit('UPDATED', ...).
+     * Saved as receipt_acknowledged_by / _at, with an audits row (Review/ReviewLog.php).
      */
     public static function acknowledge(array $row, int $userId, string $userName, string $title): void
     {
-        FwReviewSampleData::add((string) $row['reference_no'], [
+        FwReviewLog::add((string) $row['reference_no'], [
             'action'    => 'ACKNOWLEDGE',
             'note'      => '',
             'at'        => date('Y-m-d H:i'),
@@ -386,11 +372,11 @@ final class FwReviewModel
         ]);
     }
 
-    /** When and by whom this session acknowledged the receipt, or null (sample data: not known). */
+    /** When and by whom the receipt was acknowledged on these pages, or null (sample records: not known). */
     public static function acknowledgement(array $row): ?array
     {
         $last = null;
-        foreach (FwReviewSampleData::log((string) $row['reference_no']) as $entry) {
+        foreach (FwReviewLog::log((string) $row['reference_no']) as $entry) {
             if ($entry['action'] === 'ACKNOWLEDGE') {
                 $last = $entry;
             } elseif (in_array($entry['action'], ['EDIT', 'ADMIN_EDIT'], true) && empty($entry['values']['acknowledged'] ?? true)) {
@@ -404,8 +390,8 @@ final class FwReviewModel
     /**
      * Save an edit that fwEditCheck() has accepted.
      *
-     * SQL later, in one transaction: UPDATE fw_collection / fw_receipt (also the status, and clear
-     * *_supported_by/at, unless it is already "Disahkan"), then audit('UPDATED', table, id, old, new).
+     * In one transaction (Review/ReviewLog.php): UPDATE fw_collection / fw_receipt (also the status,
+     * and clear *_supported_by/at, unless it is already "Disahkan"), then audit('UPDATED', ...).
      *
      * @param array<string,mixed>                                        $values  only the fields that changed
      * @param array<int,array{label:string,from:string,to:string}>       $changes the same changes as text
@@ -413,7 +399,7 @@ final class FwReviewModel
      */
     public static function saveEdit(array $row, array $values, array $changes, string $note, int $userId, string $userName, string $title): void
     {
-        FwReviewSampleData::add((string) $row['reference_no'], [
+        FwReviewLog::add((string) $row['reference_no'], [
             'action'    => $row['status'] === 'VERIFIED' ? 'ADMIN_EDIT' : 'EDIT',
             'values'    => $values,
             'old'       => array_intersect_key($row, $values),

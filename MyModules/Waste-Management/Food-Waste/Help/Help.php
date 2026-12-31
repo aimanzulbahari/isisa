@@ -22,6 +22,7 @@ $steps = [
     ['Penerimaan di pusat', 'Petugas pusat merekod berat diterima dan ditolak bagi setiap kontraktor. Sistem membandingkannya dengan kutipan; beza yang besar perlu dijelaskan.', 'waste-food-receipt', 'Penerimaan'],
     ['Semakan', 'Kutipan dan penerimaan disokong oleh Penyelia Zon, kemudian disahkan oleh Ketua Unit. Laporan rasmi menggunakan rekod yang Disahkan sahaja.', 'waste-food-review', 'Semakan'],
     ['Pengkomposan', 'Penerimaan dimasukkan ke mesin. Berat masuk diambil terus daripada rekod penerimaan; operator merekod berat kompos keluar sahaja.', 'waste-food-composting', 'Pengkomposan'],
+    ['Ujian kualiti', 'Apabila ada arahan atau peruntukan, sampel kompos dihantar ke makmal. Keputusan, Lulus atau Gagal, dan laporan PDF direkod. Kelembapan dan bahan organik disemak dengan had piawaian MS 1517.', 'waste-food-quality', 'Ujian Kualiti'],
     ['Stok dan agihan', 'Kompos siap menambah stok pusat. Jualan, agihan percuma dan guna dalaman direkod mengikut berat.', 'waste-food-stock', 'Stok & Agihan'],
     ['Permohonan kompos', 'Permohonan daripada komuniti, kebun komuniti atau Ahli Majlis direkod, dihantar kepada pusat pembekal, dan agihannya direkod secara automatik apabila selesai.', 'waste-food-request', 'Permohonan Kompos'],
     ['Susulan', 'Perkara yang perlu disusuli (beza berat, rekod tertunggak, permohonan menunggu dan lain-lain) disenaraikan dengan pegawai dan tarikh sasaran.', 'waste-food-action', 'Maklum Balas Tindakan'],
@@ -61,7 +62,7 @@ $faq = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -86,12 +87,13 @@ $faq = [
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <div class="col-12 col-lg-8 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Aliran kerja modul -->
                         <section class="isisa-card p-3 p-md-4 animate-in delay-1" aria-labelledby="helpStepsTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpStepsTitle">Cara Modul Ini Berfungsi</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpStepsTitle">Cara Modul Ini Berfungsi</h2>
                             <p class="text-muted small mb-3">Langkah kerja dari premis hingga kompos sampai kepada penerima.</p>
                             <ol class="list-unstyled mb-0 d-flex flex-column gap-3">
                                 <?php foreach ($steps as $i => [$title, $text, $route, $page]): ?>
@@ -109,7 +111,7 @@ $faq = [
 
                         <!-- Soalan lazim -->
                         <section class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="helpFaqTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="helpFaqTitle">Soalan Lazim</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="helpFaqTitle">Soalan Lazim</h2>
                             <div class="d-flex flex-column gap-2">
                                 <?php foreach ($faq as [$q, $a]): ?>
                                     <details class="border rounded-3 px-3 py-2">
@@ -124,14 +126,14 @@ $faq = [
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Hubungi -->
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="helpContactTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpContactTitle">Hubungi</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpContactTitle">Hubungi</h2>
                             <p class="text-muted small mb-3">Nama, telefon dan e-mel pegawai akan dimasukkan apabila disahkan oleh JKAKS.</p>
                             <dl class="small mb-3">
                                 <dt class="fw-semibold">Pegawai bertanggungjawab modul</dt>
                                 <dd class="text-muted mb-2">Akan dimaklumkan</dd>
                                 <?php foreach ($view['zones'] as $zone): ?>
                                     <dt class="fw-semibold">Penyelia <?= e($zone['name']) ?></dt>
-                                    <dd class="text-muted mb-2">Akan dimaklumkan · <?= e(implode(', ', $zone['centres'])) ?></dd>
+                                    <dd class="text-muted mb-2"><?= e($zone['supervisors'] !== [] ? implode(', ', $zone['supervisors']) : 'Akan dimaklumkan') ?> · <?= e(implode(', ', $zone['centres'])) ?></dd>
                                 <?php endforeach; ?>
                             </dl>
                             <address class="small text-muted mb-0">
@@ -143,7 +145,7 @@ $faq = [
 
                         <!-- Maklum balas -->
                         <section class="isisa-card p-3 p-md-4 animate-in delay-3" id="maklum-balas" aria-labelledby="helpFeedbackTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpFeedbackTitle">Maklum Balas</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpFeedbackTitle">Maklum Balas</h2>
                             <p class="text-muted small mb-3">Pertanyaan, masalah atau cadangan tentang modul ini.</p>
                             <form method="post" action="<?= e(routeUrl('waste-food-help')) ?>" novalidate data-fw-validate class="form-isisa">
                                 <?= csrfField() ?>
@@ -167,7 +169,7 @@ $faq = [
                             </form>
 
                             <?php if ($view['mine'] !== []): ?>
-                                <h4 class="small fw-semibold mt-4 mb-2">Maklum Balas Anda</h4>
+                                <h3 class="small fw-semibold mt-4 mb-2">Maklum Balas Anda</h3>
                                 <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                                     <?php foreach ($view['mine'] as $f): ?>
                                         <li class="border-top pt-2">
@@ -196,7 +198,7 @@ $faq = [
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

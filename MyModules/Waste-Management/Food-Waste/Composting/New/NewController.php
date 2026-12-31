@@ -23,13 +23,14 @@ declare(strict_types=1);
  * A yield outside YIELD_MIN to YIELD_MAX % is only a warning (F3), and so is a machine that had
  * another batch inside at the same time.
  *
- * TEMPORARY: saving goes to FwCompostingSampleData (session only). When fw_composting exists,
- * also write the audit log: audit('CREATED', FW_COMPOSTING_TABLE, $id, null, $data).
+ * Saving inserts fw_composting and its receipts, with audit('CREATED'), in one transaction
+ * (Composting/CompostingData.php).
  */
 
 require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 require_once dirname(__DIR__, 2) . '/Report/ReportChanges.php';   // an old record changes a finished report
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_COMPOSTING_TABLE  = 'fw_composting';
 const FW_COMPOSTING_MAX_KG = 5000;
@@ -87,20 +88,23 @@ if (!function_exists('fwCompostingCheck')) {
      */
     function fwCompostingCheck(array $data, array $choices, string $today, ?array $editing = null): ?string
     {
+        if (($missing = fwMissing($data, ['pusat_kompos' => 'Pusat Kompos', 'mesin' => 'Mesin', 'tarikh_mula' => 'Tarikh Mula', 'penerimaan' => 'Penerimaan'])) !== null) {
+            return $missing;
+        }
         $centre = $data['pusat_kompos'];
         if (!array_key_exists($centre, $choices['centres'])) {
-            return 'Sila pilih pusat kompos.';
+            return fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.');
         }
         if (!in_array($data['mesin'], $choices['machines'][$centre] ?? [], true)) {
-            return 'Sila pilih mesin di pusat ini.';
+            return fwFieldError('mesin', 'Sila pilih mesin di pusat ini.');
         }
         $start = $data['tarikh_mula'];
         if (!fwCompostingDate($start) || $start > $today) {
-            return 'Sila pilih tarikh mula yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_mula', 'Sila pilih tarikh mula yang sah (bukan tarikh akan datang).');
         }
 
         if ($data['penerimaan'] === []) {
-            return 'Pilih sekurang-kurangnya satu penerimaan.';
+            return fwFieldError('penerimaan', 'Pilih sekurang-kurangnya satu penerimaan.');
         }
         $receipts = FwCompostingNewModel::receipts($editing);
         $used     = FwCompostingNewModel::usedReceipts();
@@ -108,29 +112,29 @@ if (!function_exists('fwCompostingCheck')) {
             $own = $editing !== null && in_array($id, $editing['receipts'], true);
             $r = $receipts[$id] ?? null;
             if ($r === null) {
-                return 'Penerimaan yang dipilih tidak dijumpai.';   // the typed value is not shown back
+                return fwFieldError('penerimaan', 'Penerimaan yang dipilih tidak dijumpai.');   // the typed value is not shown back
             }
             if ($r['centre'] !== $centre) {
-                return "Penerimaan {$id} bukan di pusat ini.";
+                return fwFieldError('penerimaan', "Penerimaan {$id} bukan di pusat ini.");
             }
             if (!$own && $r['status'] === 'NEEDS_CORRECTION') {
-                return "Penerimaan {$id} dikembalikan untuk pembetulan; betulkan dahulu.";
+                return fwFieldError('penerimaan', "Penerimaan {$id} dikembalikan untuk pembetulan; betulkan dahulu.");
             }
             if (!$own && isset($used[$id])) {
-                return "Penerimaan {$id} sudah dimasukkan ke mesin ({$used[$id]}).";
+                return fwFieldError('penerimaan', "Penerimaan {$id} sudah dimasukkan ke mesin ({$used[$id]}).");
             }
             if ($r['date'] > $start) {
-                return "Penerimaan {$id} diterima pada " . fwDate('d M Y', $r['date']) . ', selepas tarikh mula.';
+                return fwFieldError('penerimaan', "Penerimaan {$id} diterima pada " . fwDate('d M Y', $r['date']) . ', selepas tarikh mula.');
             }
         }
         $input = fwCompostingInput($data['penerimaan'], $receipts);
         if ($input <= 0) {
-            return 'Berat bersih penerimaan yang dipilih ialah 0 kg (semua ditolak).';
+            return fwFieldError('penerimaan', 'Berat bersih penerimaan yang dipilih ialah 0 kg (semua ditolak).');
         }
 
         if ($data['berat_keluar'] === '') {
             // Still in the machine
-            return $data['tarikh_siap'] === '' ? null : 'Isi berat kompos keluar, atau kosongkan tarikh siap.';
+            return $data['tarikh_siap'] === '' ? null : fwFieldError('berat_keluar', 'Isi berat kompos keluar, atau kosongkan tarikh siap.');
         }
 
         return fwCompostingOutputCheck($data['berat_keluar'], $data['tarikh_siap'], $start, $input, $today);
@@ -146,20 +150,20 @@ if (!function_exists('fwCompostingOutputCheck')) {
     function fwCompostingOutputCheck(string $kg, string $end, string $start, float $input, string $today): ?string
     {
         if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $kg) || (float) $kg > FW_COMPOSTING_MAX_KG) {
-            return 'Berat kompos keluar mesti nombor antara 0 dan ' . number_format(FW_COMPOSTING_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('berat_keluar', 'Berat kompos keluar mesti nombor antara 0 dan ' . number_format(FW_COMPOSTING_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         $output = (float) $kg;
         if ($output > $input) {
-            return sprintf('Kompos keluar (%s kg) tidak boleh melebihi sisa dimasukkan (%s kg).', number_format($output, 2), number_format($input, 2));
+            return fwFieldError('berat_keluar', sprintf('Kompos keluar (%s kg) tidak boleh melebihi sisa dimasukkan (%s kg).', number_format($output, 2), number_format($input, 2)));
         }
         if ($end === '') {
-            return 'Sila pilih tarikh siap kerana berat kompos keluar diisi.';
+            return fwFieldError('tarikh_siap', 'Sila pilih tarikh siap kerana berat kompos keluar diisi.');
         }
         if (!fwCompostingDate($end) || $end > $today) {
-            return 'Sila pilih tarikh siap yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_siap', 'Sila pilih tarikh siap yang sah (bukan tarikh akan datang).');
         }
         if ($end < $start) {
-            return 'Tarikh siap tidak boleh sebelum tarikh mula.';
+            return fwFieldError('tarikh_siap', 'Tarikh siap tidak boleh sebelum tarikh mula.');
         }
 
         return null;
@@ -210,7 +214,7 @@ if (!function_exists('fwCompostingMachineWarning')) {
     /** After saving: tell the user when the machine had another batch inside at the same time. */
     function fwCompostingMachineWarning(array $values, string $refNo): void
     {
-        $other = FwCompostingSampleData::machineClash($values['machine'], $values['start_date'], $values['end_date'], $refNo);
+        $other = FwCompostingData::machineClash($values['machine'], $values['start_date'], $values['end_date'], $refNo);
         if ($other === null) {
             return;
         }
@@ -246,9 +250,9 @@ if (!function_exists('fwCompostingSave')) {
         } else {
             $yield = $output / $input * 100;
             setFlash('success', $message . sprintf(' Kompos keluar %s kg (kadar hasil %.1f%%) ditambah ke stok.', number_format($output, 2), $yield));
-            if (FwCompostingSampleData::yieldOutside($yield, $data['tarikh_mula']) && $data['catatan'] === '') {
+            if (FwCompostingData::yieldOutside($yield, $data['tarikh_mula']) && $data['catatan'] === '') {
                 setFlash('warning', sprintf('Kadar hasil %.1f%% di luar julat rujukan %d–%d%%. Semak berat; jika betul, tambah catatan.',
-                    $yield, FwCompostingSampleData::yieldMin($data['tarikh_mula']), FwCompostingSampleData::yieldMax($data['tarikh_mula'])));
+                    $yield, FwCompostingData::yieldMin($data['tarikh_mula']), FwCompostingData::yieldMax($data['tarikh_mula'])));
             }
         }
         fwCompostingMachineWarning($values, $refNo);
@@ -286,7 +290,7 @@ if (!function_exists('handleFwCompostingNew')) {
         if ($old === [] && is_string($_GET['pusat'] ?? null) && array_key_exists($_GET['pusat'], $choices['centres'])) {
             $centre   = $_GET['pusat'];
             $machines = $choices['machines'][$centre] ?? [];
-            $empty    = array_filter($machines, static fn (string $m): bool => FwCompostingSampleData::machineClash($m, date('Y-m-d'), '') === null);
+            $empty    = array_filter($machines, static fn (string $m): bool => FwCompostingData::machineClash($m, date('Y-m-d'), '') === null);
             $old = [
                 'pusat_kompos' => $centre,
                 'mesin'        => reset($empty) ?: ($machines[0] ?? ''),

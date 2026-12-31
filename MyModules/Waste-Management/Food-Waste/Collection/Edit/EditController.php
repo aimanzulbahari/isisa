@@ -83,7 +83,7 @@ if (!function_exists('handleFwCollectionEdit')) {
         return $choices + $view + [
             'dateWas' => (string) $row['date'],   // an old date it already has needs no confirmation
             // 'today' here is the day the record was sent: the page script uses it to show "lewat"
-            'refData' => FwCollectionNewModel::referenceData($choices['premises'], (string) $row['reference_no'])
+            'refData' => FwCollectionNewModel::referenceData($choices['premises'], (string) $row['reference_no'], (string) $row['date'])
                 + ['today' => (string) $row['submitted']],
         ];
     }

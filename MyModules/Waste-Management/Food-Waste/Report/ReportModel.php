@@ -10,14 +10,12 @@ declare(strict_types=1);
  * Only "Disahkan" collections and receipts are counted (URS D1). Composting records and stock
  * movements are not reviewed by the supervisors, so all of them are counted.
  *
- * TEMPORARY: reads the sample data files instead of the database. Keep the method names and
- * return shapes when rewriting them as SQL (SUM / GROUP BY over a date range).
- *
- * Future tables: fw_collection, fw_premise, ref_fw_premise_type, ref_area_section, fw_receipt,
- * fw_composting, fw_stock_movement, facility, contractor_company.
+ * Reads the records through the module's data classes (fw_collection, fw_premise, fw_receipt,
+ * fw_composting, fw_stock_movement), and the report's sources and zones from ref_fw_premise_type
+ * and ref_area_section. The sums are done in PHP: a month of records is a few thousand rows.
  */
 
-require_once dirname(__DIR__) . '/Stock/StockSampleData.php';
+require_once dirname(__DIR__) . '/Stock/StockData.php';
 
 final class FwReportModel
 {
@@ -28,37 +26,48 @@ final class FwReportModel
         'C' => 'Kutipan Sisa Makanan di Lain-lain Premis',
     ];
 
-    /** Source of each premise type (future column of ref_fw_premise_type). Any other type is C. */
-    private const TYPE_SOURCES = ['FOOD_PREMISE' => 'A', 'MARKET' => 'B', 'COUNCIL_STALL' => 'B'];
-
-    /**
-     * Collection zones and their sections, copied from the JKAKS report of November 2026
-     * (future column zone_id of ref_area_section). These are not the two temporary review zones
-     * in ReviewSampleData.php, which follow the compost centre.
-     */
-    public const ZONES = [
-        'KSM 1' => ['S02', 'S03', 'S04', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'U12'],
-        'KSM 2' => ['S13', 'S15', 'S16', 'S17', 'S18', 'S19', 'S20', 'S22'],
-        'KSM 3' => ['S23', 'S24', 'S25', 'S26', 'S27', 'S28', 'S30'],
-        'KSM 4' => ['S31', 'S32', 'S33', 'S34', 'S35', 'S36'],
-        'KSM 5' => ['U1', 'U2', 'U3'],
-        'KSM 6' => ['U5', 'U6', 'U8', 'U9', 'U10'],
-        'KSM 7' => ['U13'],
-        'KSM 8' => ['U16', 'U17', 'U18', 'U19', 'U20'],
-    ];
-
     /** A chart of more days than this is drawn by month. */
     private const MAX_CHART_DAYS = 62;
 
+    /** @var array<string,mixed> what was read from the reference tables in this request */
+    private static array $lists = [];
+
+    /** Source of a premise type in the monthly report (ref_fw_premise_type.premise_type_report_source). Any other is C. */
     public static function sourceOf(string $premiseType): string
     {
-        return self::TYPE_SOURCES[$premiseType] ?? 'C';
+        self::$lists['sources'] ??= db()->query('SELECT ref_fw_premise_type_code, premise_type_report_source FROM ref_fw_premise_type')->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        return self::$lists['sources'][$premiseType] ?? 'C';
+    }
+
+    /**
+     * Collection zones and their sections (ref_area_section.zone_id), as in the JKAKS monthly report.
+     * Review zones follow the compost centre instead (facility.zone_id, Review/ZoneData.php).
+     *
+     * @return array<string,string[]> zone name => section codes
+     */
+    public static function zones(): array
+    {
+        if (!isset(self::$lists['zones'])) {
+            $rows = db()->query(
+                'SELECT z.zone_name, s.ref_area_section_code
+                   FROM ref_area_section s
+                   JOIN zone z ON z.zone_id = s.zone_id
+                  ORDER BY z.zone_code, CHAR_LENGTH(s.ref_area_section_code), s.ref_area_section_code'
+            )->fetchAll(PDO::FETCH_NUM);
+            self::$lists['zones'] = [];
+            foreach ($rows as [$zone, $section]) {
+                self::$lists['zones'][(string) $zone][] = (string) $section;
+            }
+        }
+
+        return self::$lists['zones'];
     }
 
     /** Zone of a section, or null when the section is in no zone. */
     public static function zoneOf(string $section): ?string
     {
-        foreach (self::ZONES as $zone => $sections) {
+        foreach (self::zones() as $zone => $sections) {
             if (in_array($section, $sections, true)) {
                 return $zone;
             }
@@ -70,15 +79,15 @@ final class FwReportModel
     /** @return array<string,string> code => name */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** Date of the first record (the first month that can be chosen), or null without records. */
     public static function firstDate(): ?string
     {
         $dates = array_merge(
-            array_column(FwCollectionSampleData::rows(), 'date'),
-            array_filter(array_column(FwCompostingSampleData::rows(), 'end_date'))
+            array_column(FwCollectionData::rows(), 'date'),
+            array_filter(array_column(FwCompostingData::rows(), 'end_date'))
         );
 
         return $dates === [] ? null : min($dates);
@@ -122,8 +131,8 @@ final class FwReportModel
         $last  = date('Y-m-t', strtotime($first));
         $year  = substr($month, 0, 4) . '-01-01';
 
-        $premises = array_column(FwPremiseSampleData::rows(), null, 'reference_no');
-        $all      = self::between(FwCollectionSampleData::rows(), 'date', $year, $last);
+        $premises = array_column(FwPremiseData::rows(), null, 'reference_no');
+        $all      = self::between(FwCollectionData::rows(), 'date', $year, $last);
         $counted  = self::verified($all);
 
         // [month, total] of the collections that pass $test
@@ -145,7 +154,7 @@ final class FwReportModel
         // Source A by zone. A section in no zone gets its own row, so that the rows always add up.
         $zones  = [];
         $zoneOf = static fn (array $r): ?string => self::zoneOf((string) ($premises[$r['premise']]['section'] ?? ''));
-        foreach (self::ZONES as $zone => $sections) {
+        foreach (self::zones() as $zone => $sections) {
             $zones[] = ['zone' => $zone, 'sections' => $sections] + $sum(static fn (array $r): bool => $sourceOf($r) === 'A' && $zoneOf($r) === $zone);
         }
         $noZone = $sum(static fn (array $r): bool => $sourceOf($r) === 'A' && $zoneOf($r) === null);
@@ -167,9 +176,9 @@ final class FwReportModel
         }
 
         // Compost counts on the day it came out of the machine
-        $finished = self::between(FwCompostingSampleData::rows(), 'end_date', $year, $last);
+        $finished = self::between(FwCompostingData::rows(), 'end_date', $year, $last);
         $compost  = [];
-        foreach (FwPremiseSampleData::CENTRES as $code => $name) {
+        foreach (FwReferenceData::centres() as $code => $name) {
             $rows      = array_filter($finished, static fn (array $c): bool => $c['centre'] === $code && $c['output_kg'] !== null);
             $compost[] = [
                 'name'  => $name,
@@ -220,13 +229,13 @@ final class FwReportModel
      */
     public static function flow(string $from, string $to, string $centre = ''): array
     {
-        $allCollections = self::between(FwCollectionSampleData::rows(), 'date', $from, $to, $centre);
-        $allReceipts    = self::between(FwReceiptSampleData::rows(), 'date', $from, $to, $centre);
+        $allCollections = self::between(FwCollectionData::rows(), 'date', $from, $to, $centre);
+        $allReceipts    = self::between(FwReceiptData::rows(), 'date', $from, $to, $centre);
         $collections    = self::verified($allCollections);
         $receipts       = self::verified($allReceipts);
-        $started        = self::between(FwCompostingSampleData::rows(), 'start_date', $from, $to, $centre);
-        $finished       = array_filter(self::between(FwCompostingSampleData::rows(), 'end_date', $from, $to, $centre), static fn (array $c): bool => $c['output_kg'] !== null);
-        $moves          = array_filter(self::between(FwStockSampleData::rows(), 'date', $from, $to, $centre), static fn (array $m): bool => $m['type'] !== 'ADJUSTMENT');
+        $started        = self::between(FwCompostingData::rows(), 'start_date', $from, $to, $centre);
+        $finished       = array_filter(self::between(FwCompostingData::rows(), 'end_date', $from, $to, $centre), static fn (array $c): bool => $c['output_kg'] !== null);
+        $moves          = array_filter(self::between(FwStockData::rows(), 'date', $from, $to, $centre), static fn (array $m): bool => $m['type'] !== 'ADJUSTMENT');
 
         // One line of the flow, from the records that pass $test
         $line = static function (callable $test) use ($collections, $receipts, $started, $finished, $moves): array {
@@ -246,14 +255,14 @@ final class FwReportModel
         };
 
         $centres = [];
-        foreach (FwPremiseSampleData::CENTRES as $code => $name) {
+        foreach (FwReferenceData::centres() as $code => $name) {
             if ($centre === '' || $centre === $code) {
                 $centres[] = ['name' => $name] + $line(static fn (array $r): bool => $r['centre'] === $code);
             }
         }
 
         $contractors = [];
-        foreach (FwPremiseSampleData::CONTRACTORS as $code => $name) {
+        foreach (FwReferenceData::contractors() as $code => $name) {
             $is      = static fn (array $r): bool => $r['contractor'] === $code;
             $records = array_filter($allCollections, $is);
             if ($records === []) {
@@ -272,9 +281,9 @@ final class FwReportModel
             ];
         }
 
-        $typeOf = array_column(FwPremiseSampleData::rows(), 'type', 'reference_no');
+        $typeOf = array_column(FwPremiseData::rows(), 'type', 'reference_no');
         $types  = [];
-        foreach (FwPremiseSampleData::typeLabels() as $code => $name) {
+        foreach (FwPremiseData::typeLabels() as $code => $name) {
             $rows = array_filter($collections, static fn (array $r): bool => ($typeOf[$r['premise']] ?? '') === $code);
             if ($rows !== []) {
                 $types[] = ['name' => $name, 'records' => count($rows), 'collected' => self::kg($rows, 'weight_kg')];
@@ -305,7 +314,7 @@ final class FwReportModel
     private static function inMachine(string $from, string $to, string $centre = ''): int
     {
         return count(array_filter(
-            self::between(FwCompostingSampleData::rows(), 'start_date', $from, $to, $centre),
+            self::between(FwCompostingData::rows(), 'start_date', $from, $to, $centre),
             static fn (array $c): bool => $c['output_kg'] === null
         ));
     }

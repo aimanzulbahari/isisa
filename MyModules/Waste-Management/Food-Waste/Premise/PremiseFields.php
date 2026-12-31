@@ -8,7 +8,7 @@
  */
 ?>
 <!-- Bahagian 1: Maklumat Premis -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Maklumat Premis</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Maklumat Premis</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="premiseRefNo" class="form-label">ID Premis</label>
@@ -55,7 +55,7 @@
 </div>
 
 <!-- Bahagian 2: Kutipan dan Pusat Kompos -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Kutipan dan Pusat Kompos</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Kutipan dan Pusat Kompos</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-6">
         <label for="premiseContractor" class="form-label">Kontraktor Kutipan</label>

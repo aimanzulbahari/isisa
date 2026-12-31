@@ -318,6 +318,26 @@ return [
         'file'  => 'MyModules/Waste-Management/Food-Waste/Composting/Edit/Edit.php',
         'guard' => 'auth',
     ],
+    '/Waste-Management/Food-Waste/Quality/List' => [
+        'name'  => 'waste-food-quality',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Quality/List/List.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Quality/New' => [
+        'name'  => 'waste-food-quality-new',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Quality/New/New.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Quality/View' => [
+        'name'  => 'waste-food-quality-view',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Quality/View/View.php',
+        'guard' => 'auth',
+    ],
+    '/Waste-Management/Food-Waste/Quality/Edit' => [
+        'name'  => 'waste-food-quality-edit',
+        'file'  => 'MyModules/Waste-Management/Food-Waste/Quality/Edit/Edit.php',
+        'guard' => 'auth',
+    ],
     '/Waste-Management/Food-Waste/Stock/List' => [
         'name'  => 'waste-food-stock',
         'file'  => 'MyModules/Waste-Management/Food-Waste/Stock/List/List.php',

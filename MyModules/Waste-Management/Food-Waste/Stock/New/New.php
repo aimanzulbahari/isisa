@@ -19,7 +19,7 @@ $old  = $view['old'];
 $val = static fn(string $key, string $default = ''): string => is_string($old[$key] ?? null) ? $old[$key] : $default;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -44,6 +44,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <!-- Borang Rekod Jualan / Agihan (URS C5). Semakan pelayan dalam NewController.php; semakan pelayar dalam modules/fw-forms.js dan fw-stock-form.js -->
@@ -52,7 +53,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
                             <?= csrfField() ?>
                             <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Rekod Jualan / Agihan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Rekod Jualan / Agihan</h2>
                                     <p class="text-muted small mb-0">Rekod setiap kali kompos keluar dari stok, mengikut berat. Kompos yang siap daripada Rekod Pengkomposan sudah ditambah ke stok secara automatik. Rekod ini tidak melalui semakan penyelia.</p>
                                 </div>
 
@@ -72,9 +73,9 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
                     <!-- Stok pusat: dikemas kini oleh modules/fw-stock-form.js -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="stockSideTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="stockSideTitle">Baki Stok Pusat</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="stockSideTitle">Baki Stok Pusat</h2>
                             <p class="text-muted small mb-3">Mengikut berat, bagi pusat yang dipilih.</p>
-                            <div id="stockBalance" aria-live="polite">
+                            <div id="stockBalance" data-fw-live>
                                 <p class="small text-muted mb-0">Pilih pusat kompos untuk melihat baki stok.</p>
                             </div>
                             <p class="small text-muted mt-3 mb-0">Baki = kompos siap daripada Rekod Pengkomposan, tolak jualan, agihan dan guna dalaman, campur atau tolak pelarasan. Berat yang melebihi baki tidak boleh disimpan.</p>
@@ -99,7 +100,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

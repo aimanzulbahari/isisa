@@ -27,7 +27,7 @@ if (!function_exists('fwCollectionListRow')) {
      */
     function fwCollectionListRow(array $row): array
     {
-        [$statusName, $badge] = FwCollectionSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
+        [$statusName, $badge] = FwCollectionData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
         return [
             'ref_no'     => (string) $row['reference_no'],

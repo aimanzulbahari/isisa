@@ -11,7 +11,7 @@ $type  = array_key_exists($type, $view['types']) ? $type : 'COMMUNITY_GARDEN';
 $other = $type === 'OTHERS';
 ?>
 <!-- Bahagian 1: Pemohon -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Pemohon</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Pemohon</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="requestRefNo" class="form-label">ID Permohonan</label>
@@ -53,7 +53,7 @@ $other = $type === 'OTHERS';
 </div>
 
 <!-- Bahagian 2: Permohonan -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Permohonan</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Permohonan</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-6">
         <label for="requestQuantity" class="form-label">Kuantiti Dimohon</label>

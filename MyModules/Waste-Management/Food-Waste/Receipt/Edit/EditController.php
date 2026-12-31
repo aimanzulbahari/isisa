@@ -45,7 +45,7 @@ if (!function_exists('fwReceiptMachine')) {
     /** The composting record this receipt's waste went into, or null. */
     function fwReceiptMachine(string $referenceNo): ?array
     {
-        foreach (FwCompostingSampleData::rows() as $c) {
+        foreach (FwCompostingData::rows() as $c) {
             if (in_array($referenceNo, $c['receipts'], true)) {
                 return $c;
             }

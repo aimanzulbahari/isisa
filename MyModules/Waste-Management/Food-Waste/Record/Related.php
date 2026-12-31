@@ -5,7 +5,7 @@
  */
 ?>
 <section class="isisa-card p-3 p-md-4" aria-labelledby="relatedTitle">
-    <h3 class="h6 fw-semibold mb-1" id="relatedTitle"><?= e($view['relatedTitle']) ?></h3>
+    <h2 class="h6 fw-semibold mb-1" id="relatedTitle"><?= e($view['relatedTitle']) ?></h2>
     <p class="text-muted small mb-3"><?= e($view['relatedHelp']) ?></p>
     <?php if ($view['related'] === []): ?>
         <p class="small text-muted mb-0">Belum ada rekod.</p>

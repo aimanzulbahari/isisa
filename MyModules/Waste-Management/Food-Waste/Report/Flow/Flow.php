@@ -16,7 +16,7 @@ $view  = handleFwFlowReport();
 $chart = $view['chart'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -42,12 +42,13 @@ $chart = $view['chart'];
             <main class="content-area">
                 <?php $breadcrumbs = breadcrumbTrail(); array_splice($breadcrumbs, -1, 0, [['label' => 'Laporan', 'route' => 'waste-food-report']]); ?>
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
                 <?php require dirname(__DIR__) . '/ReportTop.php'; ?>
 
                 <!-- Pilihan Tempoh dan Pusat -->
                 <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="reportTitle">
                     <div class="table-head">
-                        <div style="min-width: 300px;">
+                        <div style="min-width: min(300px, 100%);">
                             <h2 class="h6 fw-semibold mb-1" id="reportTitle">Laporan Aliran Sisa Makanan dan Kompos</h2>
                             <p class="text-muted small mb-0">Daripada kutipan di premis hingga kompos keluar dari pusat, bagi mana-mana tempoh.</p>
                         </div>
@@ -162,7 +163,7 @@ $chart = $view['chart'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

@@ -17,7 +17,7 @@ $typed = static fn(string $ref, string $key, string $default = ''): string => is
 $kg    = static fn(float $v): string => number_format($v, 2);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -43,17 +43,14 @@ $kg    = static fn(float $v): string => number_format($v, 2);
             <main class="content-area">
                 <?php $breadcrumbs = array_map(static fn(array $c): array => $c['label'] === 'Kutipan' ? ['label' => 'Senarai Kutipan'] + $c : $c, breadcrumbTrail()); ?>
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Collection/CollectionSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh. Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Pilih pusingan: tarikh dan kontraktor -->
                 <div class="isisa-card p-3 p-md-4 mb-3 mb-lg-4 animate-in delay-1">
                     <div class="mb-3">
-                        <h3 class="h6 fw-semibold mb-1">Kemasukan Harian</h3>
+                        <h2 class="h6 fw-semibold mb-1">Kemasukan Harian</h2>
                         <p class="text-muted small mb-0">Satu baris bagi setiap premis dalam laluan kontraktor. Taip berat dan tekan Enter untuk ke baris seterusnya. Premis yang tidak dikutip dibiarkan kosong.</p>
                     </div>
                     <form method="get" action="<?= e(routeUrl('waste-food-collection-daily')) ?>" class="table-toolbar">
@@ -147,7 +144,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                                             <td class="small" data-label="Pusat Kompos"><?= e($p['centre_name']) ?></td>
                                             <td class="text-end tabular-nums small text-nowrap" data-label="Biasanya (kg)"><?= $band !== null ? e($kg($band['median'])) : '<span class="text-muted">-</span>' ?></td>
                                             <td data-label="Berat (kg)">
-                                                <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][berat]" value="<?= e($typed($ref, 'berat')) ?>" inputmode="decimal" maxlength="7" pattern="\d{1,4}(\.\d{1,2})?" placeholder="0.00" data-daily-weight aria-labelledby="<?= e($id) ?>Name" aria-describedby="<?= e($id) ?>Check" <?= $first ? 'autofocus' : '' ?>>
+                                                <input type="text" class="form-control form-control-sm tabular-nums" name="baris[<?= e($ref) ?>][berat]" value="<?= e($typed($ref, 'berat')) ?>" inputmode="decimal" maxlength="7" pattern="\d{1,4}(\.\d{1,2})?" placeholder="0.00" data-daily-weight aria-label="Berat (kg) bagi <?= e($p['name']) ?>" aria-describedby="<?= e($id) ?>Check" <?= $first ? 'data-daily-first' : '' ?>>
                                             </td>
                                             <td data-label="Cara">
                                                 <select class="form-select form-select-sm" name="baris[<?= e($ref) ?>][cara]" aria-label="Cara berat bagi <?= e($p['name']) ?>">
@@ -164,7 +161,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                                             </td>
                                             <td class="small" data-label="Semakan" id="<?= e($id) ?>Check" data-daily-check aria-live="polite">
                                                 <?php if ($error !== null): ?>
-                                                    <span class="text-danger"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <?= e($error) ?></span>
+                                                    <span class="text-danger-emphasis"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <?= e($error) ?></span>
                                                 <?php else: ?>
                                                     <span class="text-muted">-</span>
                                                 <?php endif; ?>
@@ -175,6 +172,13 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                             </table>
                         </div>
 
+                        <!-- Pesanan semasa hantar (fw-daily-form.js): kekal sehingga pengguna membetulkannya -->
+                        <!-- hidden pada pembalut: kelas d-flex (display !important) akan mengatasi atribut hidden -->
+                        <div id="fwDailyError" role="alert" hidden>
+                            <div class="alert alert-danger small d-flex align-items-start gap-2 mb-3">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i><span data-daily-error-text></span>
+                            </div>
+                        </div>
                         <p class="small text-muted mb-3" data-daily-total aria-live="polite">0 daripada <?= count($view['todo']) ?> diisi</p>
                         <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 border-top">
                             <a href="<?= e(routeUrl('waste-food-collection')) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-sm-auto"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Kembali ke Senarai</span></a>
@@ -186,7 +190,7 @@ $kg    = static fn(float $v): string => number_format($v, 2);
                 <!-- Sudah direkod bagi pusingan ini -->
                 <?php if ($view['done'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4 animate-in delay-3" aria-labelledby="dailyDoneTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="dailyDoneTitle">Sudah Direkod pada Tarikh Ini</h3>
+                        <h2 class="h6 fw-semibold mb-1" id="dailyDoneTitle">Sudah Direkod pada Tarikh Ini</h2>
                         <p class="text-muted small mb-3"><?= count($view['done']) ?> kutipan <?= e($view['contractors'][$view['contractor']]) ?> pada <?= e(fwDate('d M Y', $view['date'])) ?>.</p>
                         <ul class="list-unstyled mb-0">
                             <?php foreach ($view['done'] as $d): ?>
@@ -216,7 +220,13 @@ $kg    = static fn(float $v): string => number_format($v, 2);
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            // Start typing at the first weight on a wide screen only: on a phone, focusing on load
+            // scrolls past the instructions and may open the keyboard
+            var first = document.querySelector('[data-daily-first]');
+            if (first && window.matchMedia('(min-width: 768px)').matches) {
+                first.focus();
+            }
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

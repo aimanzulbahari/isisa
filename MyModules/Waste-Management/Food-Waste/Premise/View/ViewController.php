@@ -63,7 +63,7 @@ if (!function_exists('handleFwPremiseView')) {
         }
 
         // ---------- Normal page view ----------
-        [$statusName, $badge] = FwPremiseSampleData::STATUSES[$row['status']];
+        [$statusName, $badge] = FwPremiseData::STATUSES[$row['status']];
         $collections = FwPremiseRecordModel::collections((string) $row['reference_no']);
 
         // How it started. The fixed sample premises that never applied have no date.

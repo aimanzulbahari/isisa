@@ -19,7 +19,7 @@ $pg       = $view['page'];
 $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '' || $view['from'] !== '' || $view['to'] !== '';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -44,12 +44,12 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
-                <!-- Sementara: data contoh, belum daripada database (lihat Composting/CompostingSampleData.php) -->
-                <div class="alert alert-warning small d-flex align-items-start gap-2 mb-4" role="note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Data contoh (pengkomposan 2 hingga 13 November 2026). Rekod yang dibuat disimpan dalam sesi sahaja dan hilang apabila log keluar.</span>
-                </div>
+                <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
+                <?php $fwTabs = 'composting'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
+
+                <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
                 <!-- Kad Statistik -->
                 <section class="row g-3 g-lg-4 mb-4" aria-label="Ringkasan Statistik">
@@ -58,7 +58,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                         ['bi-hourglass-split', number_format($stats['processing']), 'Sedang Diproses dalam Mesin' . ($stats['overdue'] > 0 ? ' · ' . $stats['overdue'] . ' lebih sehari' : '')],
                         ['bi-box-arrow-in-down', number_format($stats['input_kg'], 2), 'Sisa Dimasukkan ke Mesin (kg)'],
                         ['bi-flower1', number_format($stats['output_kg'], 2), 'Kompos Dihasilkan (kg)'],
-                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingSampleData::yieldMin() . '–' . FwCompostingSampleData::yieldMax() . '%'],
+                        ['bi-percent', $stats['yield_pct'] === null ? '-' : number_format($stats['yield_pct'], 1) . '%', 'Purata Kadar Hasil · rujukan ' . FwCompostingData::yieldMin() . '–' . FwCompostingData::yieldMax() . '%'],
                     ];
                     foreach ($cards as $i => [$icon, $value, $label]): ?>
                         <div class="col-6 col-xl-3 animate-in delay-<?= $i + 1 ?>">
@@ -80,7 +80,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                 <!-- Penerimaan Belum Dimasukkan ke Mesin (URS C4.4): mengikut pusat -->
                 <?php if ($view['waiting'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4 mb-4 animate-in delay-3" aria-labelledby="waitingTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="waitingTitle">Penerimaan Belum Dimasukkan ke Mesin</h3>
+                        <h2 class="h6 fw-semibold mb-1" id="waitingTitle">Penerimaan Belum Dimasukkan ke Mesin</h2>
                         <p class="text-muted small mb-3">Sisa yang sudah diterima di pusat tetapi belum ada rekod pengkomposan. Berat bersih ialah berat diterima tolak berat ditolak.</p>
                         <ul class="list-unstyled mb-0">
                             <?php foreach ($view['waiting'] as $w): ?>
@@ -88,12 +88,12 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                     <div>
                                         <div class="fw-semibold"><?= e($w['centre_name']) ?></div>
                                         <div class="small text-muted tabular-nums"><?= e($w['count']) ?> penerimaan · <?= e(number_format($w['kg'], 2)) ?> kg bersih · sejak <?= e(fwDate('d M Y', $w['oldest'])) ?></div>
-                                        <?php if (FwCompostingSampleData::waitingDays($w['oldest']) >= FwCompostingSampleData::WAITING_DAYS): ?>
-                                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Sudah menunggu <?= e(FwCompostingSampleData::waitingDays($w['oldest'])) ?> hari</div>
+                                        <?php if (FwCompostingData::waitingDays($w['oldest']) >= FwCompostingData::WAITING_DAYS): ?>
+                                            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Sudah menunggu <?= e(FwCompostingData::waitingDays($w['oldest'])) ?> hari</div>
                                         <?php endif; ?>
                                     </div>
                                     <a class="btn toolbar-ctl toolbar-ctl-outline" href="<?= e(routeUrl('waste-food-composting-new', ['pusat' => $w['centre']])) ?>">
-                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Pengkomposan</span>
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Pengkomposan<span class="visually-hidden"> bagi <?= e($w['centre_name']) ?></span></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -107,7 +107,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Senarai Pengkomposan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Senarai Pengkomposan</h2>
                                     <p class="text-muted small mb-0">Sisa yang dimasukkan ke setiap mesin dan kompos yang keluar. Kompos siap terus ditambah ke stok pusat.</p>
                                 </div>
 
@@ -214,23 +214,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -250,7 +234,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

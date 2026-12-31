@@ -9,7 +9,7 @@
 $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
 ?>
 <!-- Bahagian 1: Sisa masuk -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Sisa Masuk</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Sisa Masuk</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-6">
         <label for="compostingRefNo" class="form-label">ID Rekod</label>
@@ -90,7 +90,7 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
 </div>
 
 <!-- Bahagian 2: Kompos keluar -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Kompos Keluar</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Kompos Keluar</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-6">
         <label for="compostingOutput" class="form-label">Berat Kompos Keluar (Pilihan)</label>

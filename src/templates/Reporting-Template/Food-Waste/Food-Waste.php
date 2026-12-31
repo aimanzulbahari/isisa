@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -228,7 +228,7 @@ declare(strict_types=1);
 <body>
 
     <htmlpagefooter name="fwFooter">
-        <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam.</div>
+        <div class="footnote">Laporan ini dijana oleh sistem ISISA, Majlis Bandaraya Shah Alam. &nbsp;|&nbsp; Muka surat {PAGENO} daripada {nbpg}</div>
     </htmlpagefooter>
 
     <!-- ==================== KEPALA LAPORAN ==================== -->
@@ -247,7 +247,7 @@ declare(strict_types=1);
 
     <div class="title"><?= e($report['title']) ?></div>
     <div class="period"><?= e($report['period']) ?></div>
-    <div class="sample"><?= e(FW_REPORT_SAMPLE_NOTE) ?></div>
+    <?php if (FwReferenceData::sampleNote() !== null): ?><div class="sample"><?= e(FwReferenceData::sampleNote()) ?></div><?php endif; ?>
 
     <table class="meta">
         <tr>
@@ -320,7 +320,9 @@ declare(strict_types=1);
         </table>
     <?php endforeach; ?>
 
-    <!-- ==================== CARA ANGKA DIKIRA ==================== -->
+    <!-- ==================== CARA ANGKA DIKIRA + TANDATANGAN ==================== -->
+    <!-- Satu blok yang tidak dipecah: tandatangan tidak terpisah seorang diri di halaman tanpa angka -->
+    <table class="keep-together" style="width: 100%; page-break-inside: avoid; border-collapse: collapse;"><tr><td style="padding: 0; border: 0;">
     <div class="section-title">Cara Angka Dikira</div>
     <?php foreach ($report['notes'] as $i => $note): ?>
         <div class="note"><?= $i + 1 ?>. <?= e($note) ?></div>
@@ -348,6 +350,7 @@ declare(strict_types=1);
             <?php endforeach; ?>
         </tr>
     </table>
+    </td></tr></table>
 
 </body>
 

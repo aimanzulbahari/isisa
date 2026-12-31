@@ -8,25 +8,37 @@ declare(strict_types=1);
  *   Level 1, Penyelia Zon (role REVIEWER): supports a record of his / her own zone, or returns it.
  *   Level 2, Ketua Unit   (role APPROVER): verifies a supported record (final), or returns it.
  *
- * The person who recorded or corrected a record can never review it. A returned record needs a note.
+ * The person who recorded or corrected a record can never review it, and the person who supported
+ * it cannot also verify it (except SUPERADMIN trying both roles). A returned record needs a note.
  * Supporting or verifying a record with a red automatic check also needs one: the reason it is accepted.
  *
  * Editing (D3): until "Disahkan", a record can be corrected and is then reviewed again from
  * level 1. After "Disahkan" only the administrator may change it; it stays "Disahkan".
  *
- * While the module uses sample data, only SUPERADMIN sees the menu. So that both levels can be
- * tried, SUPERADMIN may choose a role to try (FW_REVIEW_TRY). Remove FW_REVIEW_TRY and
+ * A supervisor's zone is the one the administrator linked the account to (Review/ZoneData.php).
+ * So that both levels can be tried before JKAKS staff have accounts, SUPERADMIN may choose a role
+ * to try (fwReviewTryOptions). Its actions are marked "(cubaan)". Remove fwReviewTryOptions and
  * everything that uses 'trying' when real REVIEWER and APPROVER accounts use these pages.
  */
 
-require_once __DIR__ . '/ReviewSampleData.php';
+require_once __DIR__ . '/ZoneData.php';
 
-/** Roles that SUPERADMIN can try. code => [level, zone, title] */
-const FW_REVIEW_TRY = [
-    'Z1'   => [1, 'Z1', 'Penyelia Zon 1'],
-    'Z2'   => [1, 'Z2', 'Penyelia Zon 2'],
-    'HEAD' => [2, null, 'Ketua Unit'],
-];
+if (!function_exists('fwReviewTryOptions')) {
+    /**
+     * Roles that SUPERADMIN can try: the supervisor of each zone that has centres, and the Ketua Unit.
+     *
+     * @return array<string,array{0:int,1:?string,2:string}> code => [level, zone, title]
+     */
+    function fwReviewTryOptions(): array
+    {
+        $out = [];
+        foreach (FwZoneData::withCentres() as $code => $name) {
+            $out[$code] = [1, $code, 'Penyelia ' . $name];
+        }
+
+        return $out + ['HEAD' => [2, null, 'Ketua Unit']];
+    }
+}
 
 /** What each level may do. action code => button text */
 const FW_REVIEW_ACTIONS = [
@@ -44,7 +56,7 @@ if (!function_exists('fwReviewerFrom')) {
      * Describe a reviewer.
      *
      * @param  string $role role code (ref_role_code)
-     * @param  string $try  key of FW_REVIEW_TRY; only used for SUPERADMIN
+     * @param  string $try  key of fwReviewTryOptions(); only used for SUPERADMIN
      * @return array{user_id:int,name:string,level:int,zone:?string,title:string,trying:bool}
      *         level 0 = may look only
      */
@@ -53,15 +65,16 @@ if (!function_exists('fwReviewerFrom')) {
         $reviewer = ['user_id' => $userId, 'name' => $name, 'level' => 0, 'zone' => null, 'title' => '', 'trying' => false];
 
         if ($role === 'REVIEWER') {
-            $zone = FwReviewSampleData::zoneOfUser($userId);
+            $zone = FwZoneData::zoneOfUser($userId);
 
-            return ['level' => 1, 'zone' => $zone, 'title' => 'Penyelia ' . (FwReviewSampleData::ZONES[$zone ?? ''] ?? 'Zon')] + $reviewer;
+            return ['level' => 1, 'zone' => $zone, 'title' => 'Penyelia ' . (FwZoneData::name($zone) ?: 'Zon')] + $reviewer;
         }
         if ($role === 'APPROVER') {
             return ['level' => 2, 'title' => 'Ketua Unit'] + $reviewer;
         }
-        if ($role === 'SUPERADMIN' && isset(FW_REVIEW_TRY[$try])) {
-            [$level, $zone, $title] = FW_REVIEW_TRY[$try];
+        $options = $role === 'SUPERADMIN' && $try !== '' ? fwReviewTryOptions() : [];
+        if (isset($options[$try])) {
+            [$level, $zone, $title] = $options[$try];
 
             return ['level' => $level, 'zone' => $zone, 'title' => $title, 'trying' => true] + $reviewer;
         }
@@ -127,14 +140,21 @@ if (!function_exists('fwReviewBlock')) {
                 return 'Akaun anda belum dipautkan dengan mana-mana zon. Sila hubungi pentadbir.';
             }
             if ($row['zone'] !== $reviewer['zone']) {
-                return 'Rekod ini dalam ' . (FwReviewSampleData::ZONES[$row['zone'] ?? ''] ?? 'zon lain')
-                    . '. Anda menyemak rekod ' . FwReviewSampleData::ZONES[$reviewer['zone']] . ' sahaja.';
+                return 'Rekod ini dalam ' . (FwZoneData::name($row['zone'] ?? null) ?: 'zon lain')
+                    . '. Anda menyemak rekod ' . FwZoneData::name($reviewer['zone']) . ' sahaja.';
             }
 
             return $stage === 'L2' ? 'Rekod ini sudah disokong dan menunggu pengesahan Ketua Unit.' : null;
         }
 
-        return $stage === 'L1' ? 'Rekod ini belum disokong oleh penyelia zon.' : null;
+        if ($stage === 'L1') {
+            return 'Rekod ini belum disokong oleh penyelia zon.';
+        }
+        if (!$reviewer['trying'] && ($row['supported_by'] ?? null) === $reviewer['user_id']) {
+            return 'Anda yang menyokong rekod ini. Orang lain perlu mengesahkannya.';
+        }
+
+        return null;
     }
 }
 

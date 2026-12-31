@@ -4,13 +4,12 @@ declare(strict_types=1);
 /**
  * FwCompostingRecordModel: data of one composting record, for its Lihat and Sunting pages.
  *
- * TEMPORARY: reads the sample data instead of the database. Keep the method names and return
- * shapes when rewriting them as SQL (fw_composting, fw_composting_receipt, fw_stock_movement;
- * audits for the history).
+ * Reads fw_composting, fw_composting_receipt and the stock (Composting/CompostingData.php,
+ * Stock/StockData.php); the history is in the audits table.
  */
 
-require_once __DIR__ . '/CompostingSampleData.php';
-require_once dirname(__DIR__) . '/Stock/StockSampleData.php';   // the centre's balance
+require_once __DIR__ . '/CompostingData.php';
+require_once dirname(__DIR__) . '/Stock/StockData.php';   // the centre's balance
 require_once dirname(__DIR__) . '/Record/RecordPages.php';
 
 final class FwCompostingRecordModel
@@ -18,7 +17,7 @@ final class FwCompostingRecordModel
     /** One composting record by its ID, or null. */
     public static function find(string $referenceNo): ?array
     {
-        return array_column(FwCompostingSampleData::rows(), null, 'reference_no')[$referenceNo] ?? null;
+        return array_column(FwCompostingData::rows(), null, 'reference_no')[$referenceNo] ?? null;
     }
 
     /**
@@ -32,7 +31,7 @@ final class FwCompostingRecordModel
         $all = array_column(FwReviewModel::all(), null, 'reference_no');
         $out = [];
         foreach ($row['receipts'] as $id) {
-            $now   = FwCompostingSampleData::net($all[$id]);
+            $now   = FwCompostingData::net($all[$id]);
             $out[] = $all[$id] + ['then_kg' => $row['receipt_kg'][$id] ?? $now, 'now_kg' => $now];
         }
 
@@ -47,7 +46,7 @@ final class FwCompostingRecordModel
      */
     public static function corrected(array $row): ?array
     {
-        $kg = FwCompostingSampleData::correctedKg($row, array_column(FwReceiptSampleData::rows(), null, 'reference_no'));
+        $kg = FwCompostingData::correctedKg($row, array_column(FwReceiptData::rows(), null, 'reference_no'));
 
         return $kg === null ? null : ['receipt_kg' => $kg, 'input_kg' => round(array_sum($kg), 2)];
     }
@@ -60,8 +59,8 @@ final class FwCompostingRecordModel
      */
     public static function outputQueue(): array
     {
-        $rows = array_filter(FwCompostingSampleData::rows(), static fn (array $r): bool =>
-            (FwCompostingSampleData::daysInMachine($r) ?? 0) > 0 && fwCanEdit($r));
+        $rows = array_filter(FwCompostingData::rows(), static fn (array $r): bool =>
+            (FwCompostingData::daysInMachine($r) ?? 0) > 0 && fwCanEdit($r));
         usort($rows, static fn (array $a, array $b): int => [$a['start_date'], $a['reference_no']] <=> [$b['start_date'], $b['reference_no']]);
 
         return array_map('strval', array_column($rows, 'reference_no'));
@@ -70,7 +69,7 @@ final class FwCompostingRecordModel
     /** Compost left at this record's centre, all records together. */
     public static function balance(array $row): float
     {
-        return FwStockSampleData::balances()[$row['centre']]['balance'];
+        return FwStockData::balances()[$row['centre']]['balance'];
     }
 
     /**
@@ -82,10 +81,10 @@ final class FwCompostingRecordModel
     {
         $rows = array_map(
             static fn (array $c): array => $c['reference_no'] === $row['reference_no'] ? array_replace($c, $values) : $c,
-            FwCompostingSampleData::rows()
+            FwCompostingData::rows()
         );
 
-        return FwStockSampleData::lowest(FwStockSampleData::daily($rows)[$row['centre']]);
+        return FwStockData::lowest(FwStockData::daily($rows)[$row['centre']]);
     }
 }
 
@@ -97,10 +96,10 @@ if (!function_exists('fwCompostingDetails')) {
      */
     function fwCompostingDetails(array $r): array
     {
-        $yield = FwCompostingSampleData::yieldPct($r);
+        $yield = FwCompostingData::yieldPct($r);
 
         return [
-            'Pusat Kompos'    => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
+            'Pusat Kompos'    => FwReferenceData::centres()[$r['centre']] ?? '-',
             'Mesin'           => 'Mesin ' . $r['machine'],
             'Tarikh Mula'     => fwReviewDateText($r['start_date']),
             'Penerimaan'      => implode(', ', $r['receipts']),
@@ -108,7 +107,7 @@ if (!function_exists('fwCompostingDetails')) {
             'Kompos Keluar'   => $r['output_kg'] === null ? '-' : number_format((float) $r['output_kg'], 2) . ' kg',
             'Tarikh Siap'     => $r['end_date'] === '' ? '-' : fwReviewDateText($r['end_date']),
             'Kadar Hasil'     => $yield === null ? '-' : number_format($yield, 1) . '%',
-            'Status'          => FwCompostingSampleData::STATUSES[$r['status']][0] ?? '-',
+            'Status'          => FwCompostingData::STATUSES[$r['status']][0] ?? '-',
             'Catatan'         => $r['note'] !== '' ? (string) $r['note'] : '-',
         ];
     }
@@ -132,10 +131,10 @@ if (!function_exists('fwCompostingStockCheck')) {
 
             return $lowest >= 0 || $lowest >= FwCompostingRecordModel::lowestStock($row) ? null
                 : sprintf('Tidak boleh disimpan: dengan tarikh siap dan berat ini, stok %s pernah kurang %s kg daripada yang sudah dijual atau diagihkan. Semak tarikh siap, atau betulkan rekod stok dahulu.',
-                    FwPremiseSampleData::CENTRES[$row['centre']], number_format(-$lowest, 2));
+                    FwReferenceData::centres()[$row['centre']], number_format(-$lowest, 2));
         }
 
         return sprintf('Kompos keluar tidak boleh dikurangkan sebanyak itu: stok %s akan kurang %s kg daripada yang sudah dijual atau diagihkan. Betulkan rekod stok dahulu.',
-            FwPremiseSampleData::CENTRES[$row['centre']], number_format(-$after, 2));
+            FwReferenceData::centres()[$row['centre']], number_format(-$after, 2));
     }
 }

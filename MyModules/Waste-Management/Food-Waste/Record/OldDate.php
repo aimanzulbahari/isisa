@@ -12,6 +12,19 @@ declare(strict_types=1);
 /** A date more than this many days ago must be confirmed. */
 const FW_OLD_DATE_DAYS = 30;
 
+/** How far back the live checks on the Collection and Receipt forms look; older dates are checked on save. */
+const FW_FORM_HINT_DAYS = 120;
+
+if (!function_exists('fwFormHintSince')) {
+    /** The first date the page's live checks cover: FW_FORM_HINT_DAYS ago, or an older date being edited. */
+    function fwFormHintSince(string $alsoDate = ''): string
+    {
+        $since = date('Y-m-d', strtotime('-' . FW_FORM_HINT_DAYS . ' days'));
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $alsoDate) === 1 && $alsoDate < $since ? $alsoDate : $since;
+    }
+}
+
 if (!function_exists('fwDaysAgo')) {
     /** How many days before $today this date was. */
     function fwDaysAgo(string $date, string $today): int

@@ -77,7 +77,8 @@ export function initFwFormGuard() {
     setTimeout(() => watched.forEach(f => start.set(f, state(f))));   // selepas modul borang mengisi nilai awal
     watched.forEach(f => ['input', 'change'].forEach(type => f.addEventListener(type, watch)));
     window.addEventListener('load', () => {
-        refused = watched.length > 0 && document.querySelector('#toast-container .toast-error') !== null;
+        // Pelayan menolak simpanan: pesanan ralat kekal dalam halaman (Record/FlashAlert.php), nilai ditaip dipulangkan
+        refused = watched.length > 0 && document.querySelector('#fwFlashAlert.alert-danger, #toast-container .toast-error') !== null;
         if (refused) watch();
     });
 }

@@ -20,7 +20,7 @@ $val     = static fn(string $key, string $default = ''): string => is_string($ol
 $reasons = is_array($old['sebab'] ?? null) ? $old['sebab'] : [];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -45,6 +45,7 @@ $reasons = is_array($old['sebab'] ?? null) ? $old['sebab'] : [];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <!-- Borang Rekod Penerimaan (URS C3). Semakan pelayan dalam NewController.php; semakan pelayar dalam modules/fw-forms.js dan fw-receipt-form.js -->
@@ -53,7 +54,7 @@ $reasons = is_array($old['sebab'] ?? null) ? $old['sebab'] : [];
                             <?= csrfField() ?>
                             <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Rekod Penerimaan di Pusat Kompos</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Rekod Penerimaan di Pusat Kompos</h2>
                                     <p class="text-muted small mb-0">Satu rekod bagi setiap kontraktor yang menghantar. Berat diterima dibandingkan dengan kutipan kontraktor itu ke pusat ini pada tarikh yang sama. Kontraktor memberi pengakuan selepas rekod dihantar.</p>
                                 </div>
 
@@ -73,9 +74,9 @@ $reasons = is_array($old['sebab'] ?? null) ? $old['sebab'] : [];
                     <!-- Padanan dengan Kutipan: dikemas kini oleh modules/fw-receipt-form.js -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="receiptMatchTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="receiptMatchTitle">Padanan dengan Kutipan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="receiptMatchTitle">Padanan dengan Kutipan</h2>
                             <p class="text-muted small mb-3">Kutipan kontraktor ini ke pusat ini pada tarikh yang sama.</p>
-                            <div id="receiptMatch" aria-live="polite">
+                            <div id="receiptMatch" data-fw-live>
                                 <p class="small text-muted mb-0">Pilih pusat, tarikh dan kontraktor.</p>
                             </div>
                         </aside>
@@ -99,7 +100,7 @@ $reasons = is_array($old['sebab'] ?? null) ? $old['sebab'] : [];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

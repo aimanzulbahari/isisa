@@ -4,13 +4,12 @@ declare(strict_types=1);
 /**
  * FwRequestRecordModel: data of one compost request, for its Lihat and Sunting pages.
  *
- * TEMPORARY: reads the sample data instead of the database. Keep the method names and return
- * shapes when rewriting them as SQL (fw_compost_request, fw_stock_movement; audits for the history).
- * Marking a request Selesai inserts its fw_stock_movement and updates the request in ONE
- * transaction, checking the centre's balance again inside it.
+ * Reads fw_compost_request and fw_stock_movement (Request/RequestData.php); the history is in the
+ * audits table. Marking a request Selesai inserts its fw_stock_movement and updates the request in
+ * ONE transaction, checking the centre's balance again inside it.
  */
 
-require_once __DIR__ . '/RequestSampleData.php';
+require_once __DIR__ . '/RequestData.php';
 require_once dirname(__DIR__) . '/Record/RecordPages.php';
 require_once dirname(__DIR__) . '/Review/ReviewDetails.php';   // fwReviewDateText()
 
@@ -19,7 +18,7 @@ final class FwRequestRecordModel
     /** One request by its ID, or null. */
     public static function find(string $referenceNo): ?array
     {
-        return array_column(FwRequestSampleData::rows(), null, 'reference_no')[$referenceNo] ?? null;
+        return array_column(FwRequestData::rows(), null, 'reference_no')[$referenceNo] ?? null;
     }
 
     /** Other requests by the same applicant (same name, any case), newest first. */
@@ -27,7 +26,7 @@ final class FwRequestRecordModel
     {
         $name = mb_strtolower((string) $row['applicant']);
         $rows = array_filter(
-            FwRequestSampleData::rows(),
+            FwRequestData::rows(),
             static fn (array $r): bool => $r['reference_no'] !== $row['reference_no'] && mb_strtolower((string) $r['applicant']) === $name
         );
         usort($rows, static fn (array $a, array $b): int => [$b['date'], $b['reference_no']] <=> [$a['date'], $a['reference_no']]);
@@ -38,25 +37,25 @@ final class FwRequestRecordModel
     /** Stock of each centre now (SQL later: as FwStockNewModel::balances()). */
     public static function balances(): array
     {
-        return FwStockSampleData::balances();
+        return FwStockData::balances();
     }
 
-    /** The same, day by day (FwStockSampleData::daily()). */
+    /** The same, day by day (FwStockData::daily()). */
     public static function daily(): array
     {
-        return FwStockSampleData::daily();
+        return FwStockData::daily();
     }
 
     /** Compost each centre has promised to other requests (kg). */
     public static function promisedToOthers(array $row): array
     {
-        return FwRequestSampleData::promised((string) $row['reference_no']);
+        return FwRequestData::promised((string) $row['reference_no']);
     }
 
     /** Record the free distribution made from this request. Returns the stock movement's ID. */
     public static function createDistribution(array $movement): string
     {
-        return FwStockSampleData::add($movement);
+        return FwStockData::create($movement);
     }
 }
 
@@ -72,14 +71,14 @@ if (!function_exists('fwRequestDetails')) {
 
         return [
             'Nama Pemohon'      => (string) $r['applicant'],
-            'Jenis Pemohon'     => FwRequestSampleData::typeText($r),
+            'Jenis Pemohon'     => FwRequestData::typeText($r),
             'Kuantiti Dimohon'  => number_format((float) $r['quantity_kg'], 2) . ' kg',
             'Tarikh Mohon'      => fwReviewDateText((string) $r['date']),
             'Tarikh Diperlukan' => fwReviewDateText((string) $r['needed_date']),
             'Memo / Surat'      => $text((string) $r['memo']),
             'Catatan'           => $text((string) $r['note']),
-            'Status'            => FwRequestSampleData::STATUSES[$r['status']][0] ?? '-',
-            'Pusat Pembekal'    => $r['centre'] === '' ? '-' : (FwPremiseSampleData::CENTRES[$r['centre']] ?? '-'),
+            'Status'            => FwRequestData::STATUSES[$r['status']][0] ?? '-',
+            'Pusat Pembekal'    => $r['centre'] === '' ? '-' : (FwReferenceData::centres()[$r['centre']] ?? '-'),
             'Berat Diagih'      => $r['delivered_kg'] === null ? '-' : number_format((float) $r['delivered_kg'], 2) . ' kg',
             'Tarikh Diagih'     => $r['delivered_date'] === '' ? '-' : fwReviewDateText((string) $r['delivered_date']),
         ];

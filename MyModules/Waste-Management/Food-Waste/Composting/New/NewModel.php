@@ -4,23 +4,19 @@ declare(strict_types=1);
 /**
  * FwCompostingNewModel: data for the "Rekod Pengkomposan" page (New.php).
  *
- * TEMPORARY: reads and writes FwCompostingSampleData (session only) instead of the database.
- * When fw_composting exists, rewrite these methods as SQL with the same names:
- *   - centreOptions() / machineOptions() read facility and fw_compost_machine (ACTIVE only);
- *   - receipts() reads fw_receipt with its net weight (received - rejected);
- *   - usedReceipts() reads fw_composting_receipt (one receipt goes into one record only);
- *   - create() inserts fw_composting and its fw_composting_receipt rows (with the net weight
- *     at that time, F17) in one transaction, and returns the reference number.
+ * Reads and writes through Composting/CompostingData.php: create() inserts fw_composting and its
+ * fw_composting_receipt rows (with the net weight at that time, F17) in one transaction. A receipt
+ * goes into one record only (unique key on fw_composting_receipt.fw_receipt_id).
  */
 
-require_once dirname(__DIR__) . '/CompostingSampleData.php';
+require_once dirname(__DIR__) . '/CompostingData.php';
 
 final class FwCompostingNewModel
 {
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /**
@@ -33,7 +29,7 @@ final class FwCompostingNewModel
     public static function machineOptions(array $keep = []): array
     {
         $out = [];
-        foreach (FwCompostingSampleData::machines() as $code => $m) {
+        foreach (FwCompostingData::machines() as $code => $m) {
             if ($m['active'] || in_array($code, $keep, true)) {
                 $out[$m['centre']][] = (string) $code;
             }
@@ -54,9 +50,9 @@ final class FwCompostingNewModel
     {
         $kept = $editing['receipt_kg'] ?? [];
         $out  = [];
-        foreach (FwReceiptSampleData::rows() as $r) {
+        foreach (FwReceiptData::rows() as $r) {
             $id = (string) $r['reference_no'];
-            $out[$id] = $r + ['net_kg' => $kept[$id] ?? FwCompostingSampleData::net($r)];
+            $out[$id] = $r + ['net_kg' => $kept[$id] ?? FwCompostingData::net($r)];
         }
 
         return $out;
@@ -65,7 +61,7 @@ final class FwCompostingNewModel
     /** @return array<string,string> receipt reference_no => composting reference_no */
     public static function usedReceipts(): array
     {
-        return FwCompostingSampleData::usedReceipts();
+        return FwCompostingData::usedReceipts();
     }
 
     /**
@@ -76,7 +72,7 @@ final class FwCompostingNewModel
      */
     public static function waitingReceipts(?array $editing = null): array
     {
-        $list = FwCompostingSampleData::waitingReceipts();
+        $list = FwCompostingData::waitingReceipts();
         if ($editing !== null) {
             $all  = self::receipts($editing);
             $list = array_merge(
@@ -86,7 +82,7 @@ final class FwCompostingNewModel
         }
 
         return array_map(static fn (array $r): array => $r + [
-            'contractor_name' => FwPremiseSampleData::CONTRACTORS[$r['contractor']] ?? '-',
+            'contractor_name' => FwReferenceData::contractors()[$r['contractor']] ?? '-',
         ], $list);
     }
 
@@ -104,21 +100,21 @@ final class FwCompostingNewModel
 
         return [
             'machines' => self::machineOptions($editing === null ? [] : [(string) $editing['machine']]),
-            'batches'  => FwCompostingSampleData::machineBatches((string) ($editing['reference_no'] ?? '')),
+            'batches'  => FwCompostingData::machineBatches((string) ($editing['reference_no'] ?? '')),
             'receipts' => $receipts,
-            'yieldMin' => FwReferenceSampleData::periods('YIELD_MIN_PCT'),
-            'yieldMax' => FwReferenceSampleData::periods('YIELD_MAX_PCT'),
+            'yieldMin' => FwReferenceData::periods('YIELD_MIN_PCT'),
+            'yieldMax' => FwReferenceData::periods('YIELD_MAX_PCT'),
         ];
     }
 
     public static function previewReferenceNo(): string
     {
-        return FwCompostingSampleData::nextReferenceNo();
+        return FwCompostingData::nextReferenceNo();
     }
 
     /** Record a composting batch. Returns its reference number. */
     public static function create(array $data): string
     {
-        return FwCompostingSampleData::add($data);
+        return FwCompostingData::create($data);
     }
 }

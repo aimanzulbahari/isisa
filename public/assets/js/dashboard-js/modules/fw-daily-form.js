@@ -18,7 +18,7 @@ function fmt(n, digits = 2) {
 
 function show(cell, kind, text) {
     const icon = { ok: 'bi-check-circle', bad: 'bi-exclamation-circle', note: 'bi-exclamation-triangle' }[kind];
-    const tone = { ok: 'text-success', bad: 'text-danger', note: 'text-warning-emphasis' }[kind];
+    const tone = { ok: 'text-success', bad: 'text-danger-emphasis', note: 'text-warning-emphasis' }[kind];
     cell.replaceChildren();
     if (!kind) {
         const dash = document.createElement('span');
@@ -115,6 +115,31 @@ export function initFwDailyForm() {
     const oldDateMsg = form.querySelector('[data-group-feedback="tarikh_lama"]');
     oldDate?.addEventListener('change', () => oldDateMsg.classList.remove('d-block'));
 
+    // Pesanan di atas butang Hantar (bukan toast yang hilang): dikaitkan dengan kotak yang difokus
+    const errorBox = document.getElementById('fwDailyError');
+    let errorFor = null;
+    const hideError = () => {
+        if (!errorBox || errorBox.hidden) return;
+        errorBox.hidden = true;
+        if (errorFor) {
+            const ids = (errorFor.getAttribute('aria-describedby') || '').split(/\s+/).filter((t) => t && t !== errorBox.id);
+            if (ids.length) errorFor.setAttribute('aria-describedby', ids.join(' '));
+            else errorFor.removeAttribute('aria-describedby');
+        }
+        errorFor = null;
+    };
+    const showError = (text, field) => {
+        if (!errorBox) return;
+        hideError();
+        errorBox.querySelector('[data-daily-error-text]').textContent = text;
+        errorBox.hidden = false;
+        errorFor = field;
+        const ids = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter((t) => t && t !== errorBox.id);
+        field.setAttribute('aria-describedby', [errorBox.id, ...ids].join(' '));
+        field.focus();
+    };
+    form.addEventListener('input', hideError);
+
     form.addEventListener('submit', (e) => {
         if (oldDate && !oldDate.checked) {
             e.preventDefault();
@@ -128,18 +153,16 @@ export function initFwDailyForm() {
             e.preventDefault();
             const target = bad[0].querySelector('[data-daily-weight]');
             const wantsNote = /Catatan/.test(bad[0].querySelector('[data-daily-check]').textContent);
-            (wantsNote ? bad[0].querySelector('[data-daily-note]') : target).focus();
-            if (window.toastr) window.toastr.error(`${bad.length} baris perlu dibetulkan.`);
+            showError(`${bad.length} baris perlu dibetulkan. Semakan setiap baris ditunjukkan dalam jadual.`, wantsNote ? bad[0].querySelector('[data-daily-note]') : target);
         } else if (states.every((s) => s === 'empty')) {
             e.preventDefault();
-            rows[0].querySelector('[data-daily-weight]').focus();
-            if (window.toastr) window.toastr.error('Masukkan berat bagi sekurang-kurangnya satu premis.');
+            showError('Masukkan berat bagi sekurang-kurangnya satu premis.', rows[0].querySelector('[data-daily-weight]'));
         }
     });
 
     // Rows the server sent back: show their state again, but keep the server's own message on refused rows
     rows.forEach((row) => {
-        if (row.querySelector('[data-daily-weight]').value.trim() !== '' && !row.querySelector('[data-daily-check] .text-danger')) checkRow(row, capacity());
+        if (row.querySelector('[data-daily-weight]').value.trim() !== '' && !row.querySelector('[data-daily-check] .text-danger-emphasis')) checkRow(row, capacity());
     });
     totals();
 }

@@ -28,19 +28,19 @@ if (!function_exists('fwCompostingListRow')) {
      */
     function fwCompostingListRow(array $row): array
     {
-        [$statusName, $badge] = FwCompostingSampleData::STATUSES[$row['status']] ?? ['-', 'neutral'];
+        [$statusName, $badge] = FwCompostingData::STATUSES[$row['status']] ?? ['-', 'neutral'];
 
-        $yield  = FwCompostingSampleData::yieldPct($row);
-        $outside = FwCompostingSampleData::yieldOutside($yield, (string) $row['start_date']);
-        $band    = [FwCompostingSampleData::yieldMin((string) $row['start_date']), FwCompostingSampleData::yieldMax((string) $row['start_date'])];
+        $yield  = FwCompostingData::yieldPct($row);
+        $outside = FwCompostingData::yieldOutside($yield, (string) $row['start_date']);
+        $band    = [FwCompostingData::yieldMin((string) $row['start_date']), FwCompostingData::yieldMax((string) $row['start_date'])];
         $flags  = [];
         if ($outside) {
             $flags[] = $row['note'] === ''
                 ? ['warning', sprintf('Kadar hasil di luar %d–%d%%, tiada catatan', ...$band)]
                 : ['muted', sprintf('Kadar hasil di luar %d–%d%%, ada catatan', ...$band)];
         }
-        $days = FwCompostingSampleData::daysInMachine($row);
-        if (FwCompostingSampleData::machineOverdue($row)) {
+        $days = FwCompostingData::daysInMachine($row);
+        if (FwCompostingData::machineOverdue($row)) {
             $flags[] = ['warning', "Sudah {$days} hari dalam mesin, kompos keluar belum direkod"];
         }
 

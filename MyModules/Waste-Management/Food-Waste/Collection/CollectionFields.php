@@ -10,7 +10,7 @@
  */
 ?>
 <!-- Bahagian 1: Premis dan Berat -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Premis dan Berat</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Premis dan Berat</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="collectionRefNo" class="form-label">ID Rekod</label>
@@ -54,7 +54,7 @@
 </div>
 
 <!-- Bahagian 2: Butiran Lain -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Butiran Lain</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Butiran Lain</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="collectionDate" class="form-label">Tarikh Kutipan</label>
@@ -62,12 +62,13 @@
         <div class="invalid-feedback">Sila pilih tarikh kutipan (bukan tarikh akan datang).</div>
         <?php $oldDate = ['id' => 'collectionDate', 'date' => $val('tarikh_kutipan', $view['today']), 'confirmed' => $val('tarikh_lama'), 'today' => $view['today'], 'was' => $view['dateWas'] ?? '']; require dirname(__DIR__) . '/Record/OldDateField.php'; ?>
     </div>
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-8">
         <label for="collectionContractor" class="form-label">Kontraktor</label>
         <input type="text" class="form-control" id="collectionContractor" value="<?= e($oldPremise['contractor_name'] ?? '') ?>" placeholder="Ikut premis" readonly aria-describedby="collectionContractorHelp">
         <div id="collectionContractorHelp" class="form-text">Kontraktor premis ini.</div>
     </div>
-    <div class="col-12 col-md-4">
+    <!-- Kenderaan satu baris penuh: no. kenderaan, jenis dan muatan (kg) tidak terpotong -->
+    <div class="col-12">
         <label for="collectionVehicle" class="form-label">Kenderaan</label>
         <select class="form-select" id="collectionVehicle" name="kenderaan" required>
             <option value="">Pilih kenderaan</option>

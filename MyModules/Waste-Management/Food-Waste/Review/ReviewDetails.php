@@ -88,7 +88,7 @@ if (!function_exists('fwReviewDetails')) {
                 'Tarikh Kutipan'   => fwReviewDateText($r['date']),
                 'Tarikh Dihantar'  => fwReviewDateText($r['submitted']),
                 'Berat'            => $kg((float) $r['weight_kg']),
-                'Cara Berat'       => FwCollectionSampleData::METHODS[$r['method']] ?? '-',
+                'Cara Berat'       => FwCollectionData::METHODS[$r['method']] ?? '-',
                 'Bilangan Tong'    => $r['bins'] === null ? '-' : (string) $r['bins'],
                 'Kontraktor'       => (string) $r['contractor_name'],
                 'Kenderaan'        => (string) $r['vehicle'],
@@ -100,7 +100,7 @@ if (!function_exists('fwReviewDetails')) {
         $reasons = array_map(
             static fn (string $code): string => $code === 'OTHERS' && $r['reason_other'] !== ''
                 ? $r['reason_other']
-                : (FwReceiptSampleData::reasonLabels()[$code] ?? $code),
+                : (FwReceiptData::reasonLabels()[$code] ?? $code),
             $r['reasons']
         );
 

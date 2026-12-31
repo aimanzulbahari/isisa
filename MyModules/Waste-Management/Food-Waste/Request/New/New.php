@@ -19,7 +19,7 @@ $old  = $view['old'];
 $val = static fn(string $key, string $default = ''): string => is_string($old[$key] ?? null) ? $old[$key] : $default;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -44,6 +44,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <!-- Borang Permohonan Kompos (URS C6). Semakan pelayan dalam NewController.php; semakan pelayar dalam modules/fw-forms.js dan fw-request-form.js -->
@@ -52,7 +53,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
                             <?= csrfField() ?>
                             <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Permohonan Kompos Baharu</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Permohonan Kompos Baharu</h2>
                                     <p class="text-muted small mb-0">Permohonan daripada komuniti, kebun komuniti atau Ahli Majlis (MPP). Status bermula sebagai Mohon.</p>
                                 </div>
 
@@ -71,7 +72,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
 
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="requestStockTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="requestStockTitle">Baki Stok Semua Pusat</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="requestStockTitle">Baki Stok Semua Pusat</h2>
                             <p class="text-muted small mb-3">Sebagai panduan. Pusat pembekal dipilih kemudian.</p>
                             <div class="stat-value tabular-nums mb-2"><?= e(number_format($view['balance'], 2)) ?> kg</div>
                             <?php if ($view['promised'] > 0): ?>
@@ -81,7 +82,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
                         </aside>
 
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-3" aria-labelledby="requestStepsTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="requestStepsTitle">Langkah Seterusnya</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="requestStepsTitle">Langkah Seterusnya</h2>
                             <ol class="small mb-0 ps-3">
                                 <li class="mb-1"><strong>Mohon:</strong> permohonan direkod.</li>
                                 <li class="mb-1"><strong>Hantar:</strong> pilih pusat yang membekalkan kompos.</li>
@@ -105,7 +106,7 @@ $val = static fn(string $key, string $default = ''): string => is_string($old[$k
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

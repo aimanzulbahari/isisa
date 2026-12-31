@@ -34,7 +34,7 @@ if (!function_exists('fwReviewListRow')) {
             'date'       => fwDate('d M Y', (string) $row['date']),
             'place'      => (string) ($isCollection ? $row['premise_name'] : $row['centre_name']),
             'contractor' => (string) $row['contractor_name'],
-            'zone'       => FwReviewSampleData::ZONES[$row['zone'] ?? ''] ?? '-',
+            'zone'       => FwZoneData::name($row['zone'] ?? null) ?: '-',
             'weight'     => number_format((float) ($isCollection ? $row['weight_kg'] : $row['received_kg']), 2),
             // Only what needs attention; the record page shows every check
             'issues'     => array_values(array_filter(FwReviewModel::checks($row), static fn (array $c): bool => in_array($c['tone'], ['warning', 'danger'], true))),
@@ -46,13 +46,13 @@ if (!function_exists('fwReviewListRow')) {
 }
 
 if (!function_exists('fwReviewSaveTry')) {
-    /** SUPERADMIN chooses which reviewer to try (sample data only, see ReviewRules.php). */
+    /** SUPERADMIN chooses which reviewer to try (until JKAKS staff have accounts, see ReviewRules.php). */
     function fwReviewSaveTry(): never
     {
         requireSuperadmin();
 
         $try = $_POST['cuba_sebagai'] ?? '';
-        $_SESSION['fw_review_try'] = is_string($try) && isset(FW_REVIEW_TRY[$try]) ? $try : '';
+        $_SESSION['fw_review_try'] = is_string($try) && isset(fwReviewTryOptions()[$try]) ? $try : '';
 
         redirect(routeUrl('waste-food-review'), 303);
     }
@@ -84,7 +84,7 @@ if (!function_exists('handleFwReviewList')) {
         $stage = $pick('stage', $stageOptions);
         // A zone supervisor is kept to his / her own zone; an account without a zone sees nothing
         $ownZone = $reviewer['level'] === 1;
-        $zone    = $ownZone ? ($reviewer['zone'] ?? '-') : $pick('zone', FwReviewSampleData::ZONES);
+        $zone    = $ownZone ? ($reviewer['zone'] ?? '-') : $pick('zone', FwZoneData::withCentres());
 
         $queue = FwReviewModel::queue($reviewer);
         $rows  = FwReviewModel::search($q, $type, $zone, $stage !== '' ? [$stage] : ($reviewer['level'] > 0 ? ['L' . $reviewer['level']] : ['L1', 'L2']));
@@ -101,8 +101,8 @@ if (!function_exists('handleFwReviewList')) {
             'page'         => $page,
             'typeOptions'  => FwReviewModel::TYPES,
             'stageOptions' => $stageOptions,
-            'zoneOptions'  => $ownZone ? [] : FwReviewSampleData::ZONES,
-            'tryOptions'   => isSuperadmin() ? FW_REVIEW_TRY : [],
+            'zoneOptions'  => $ownZone ? [] : FwZoneData::withCentres(),
+            'tryOptions'   => isSuperadmin() ? fwReviewTryOptions() : [],
             'try'          => $reviewer['trying'] ? (string) $_SESSION['fw_review_try'] : '',
             'q'            => $q,
             'type'         => $type,

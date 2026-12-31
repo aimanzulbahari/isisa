@@ -4,28 +4,25 @@ declare(strict_types=1);
 /**
  * FwStockListModel: data for the "Stok & Agihan" page (List.php).
  *
- * TEMPORARY: reads FwStockSampleData instead of the database (fw_stock_movement is still a
- * draft). Keep the method names and return shapes when rewriting them as SQL.
- *
- * Future tables: fw_stock_movement, ref_fw_stock_movement_type, fw_composting (compost out
- * adds to the stock), fw_compost_request, facility.
+ * Movements come from fw_stock_movement; compost out of fw_composting adds to the stock
+ * (Stock/StockData.php).
  */
 
-require_once dirname(__DIR__) . '/StockSampleData.php';
-require_once dirname(__DIR__, 2) . '/Request/RequestSampleData.php';   // compost already promised
+require_once dirname(__DIR__) . '/StockData.php';
+require_once dirname(__DIR__, 2) . '/Request/RequestData.php';   // compost already promised
 
 final class FwStockListModel
 {
     /** @return array<string,string> */
     public static function typeOptions(): array
     {
-        return array_map(static fn (array $t): string => $t[0], FwStockSampleData::TYPES);
+        return array_map(static fn (array $t): string => $t[0], FwStockData::TYPES);
     }
 
     /** @return array<string,string> */
     public static function centreOptions(): array
     {
-        return FwPremiseSampleData::CENTRES;
+        return FwReferenceData::centres();
     }
 
     /** Movements that match the search and filters. $from / $to compare the date (Y-m-d or ''). */
@@ -34,7 +31,7 @@ final class FwStockListModel
         $q = mb_strtolower($q);
 
         return array_values(array_filter(
-            FwStockSampleData::rows(),
+            FwStockData::rows(),
             static fn (array $r): bool =>
                 fwInDates((string) $r['date'], $from, $to)
                 && ($centre === '' || $r['centre'] === $centre)
@@ -61,8 +58,8 @@ final class FwStockListModel
         usort($rows, static fn (array $a, array $b): int => [$b['date'], $b['reference_no']] <=> [$a['date'], $a['reference_no']]);
 
         return array_map(static fn (array $r): array => $r + [
-            'centre_name'  => FwPremiseSampleData::CENTRES[$r['centre']] ?? '-',
-            'same_receipt' => FwStockSampleData::sameReceipt($r),
+            'centre_name'  => FwReferenceData::centres()[$r['centre']] ?? '-',
+            'same_receipt' => FwStockData::sameReceipt($r),
         ], array_slice($rows, $offset, $limit));
     }
 
@@ -75,9 +72,9 @@ final class FwStockListModel
     public static function byCentre(): array
     {
         $out      = [];
-        $promised = FwRequestSampleData::promised();
-        foreach (FwStockSampleData::balances() as $code => $s) {
-            $out[] = ['centre' => $code, 'centre_name' => FwPremiseSampleData::CENTRES[$code] ?? '-', 'promised' => $promised[$code]] + $s;
+        $promised = FwRequestData::promised();
+        foreach (FwStockData::balances() as $code => $s) {
+            $out[] = ['centre' => $code, 'centre_name' => FwReferenceData::centres()[$code] ?? '-', 'promised' => $promised[$code]] + $s;
         }
 
         return $out;
@@ -90,11 +87,11 @@ final class FwStockListModel
      */
     public static function stats(): array
     {
-        $rows  = FwStockSampleData::rows();
+        $rows  = FwStockData::rows();
         $ofType = static fn (string $type): array => array_filter($rows, static fn (array $r): bool => $r['type'] === $type);
         $kg    = static fn (array $list): float => round(array_sum(array_column($list, 'weight_kg')), 2);
         $total = ['balance' => 0.0, 'in' => 0.0, 'out' => 0.0];
-        foreach (FwStockSampleData::balances() as $s) {
+        foreach (FwStockData::balances() as $s) {
             $total['balance'] += $s['balance'];
             $total['in']      += $s['in'];
             $total['out']     += $s['out'];
