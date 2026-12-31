@@ -31,8 +31,8 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
 <?php if ($cwTab === 'trip'): $list = $view['tripList']; $f = $list['filters']; ?>
     <?php if ($view['fixing'] !== null): $t = $view['fixing']; $o = $view['old']['trip'] ?? null; $o = is_array($o) && ($o['id'] ?? '') === $t['id'] ? $o : null; ?>
         <!-- Pembetulan satu trip: sebab wajib, nilai lama disimpan dalam sejarah -->
-        <section class="isisa-card p-3 p-md-4 border border-primary" id="betul-trip" style="scroll-margin-top: 5rem;" aria-labelledby="cwFixTripTitle">
-            <h3 class="h6 fw-semibold mb-1" id="cwFixTripTitle">Betulkan Trip <?= e($t['id']) ?></h3>
+        <section class="isisa-card p-3 p-md-4 border border-primary" id="betul-trip" aria-labelledby="cwFixTripTitle">
+            <h2 class="h6 fw-semibold mb-1" id="cwFixTripTitle">Betulkan Trip <?= e($t['id']) ?></h2>
             <p class="text-muted small mb-3"><?= e(cwDate($t['date'])) ?> · <?= e($t['plate']) ?> · baris <?= (int) $t['row'] ?> dalam <?= e($r['trip_file']['name']) ?>. Ubah yang salah sahaja; sebab wajib dan nilai lama disimpan dalam Sejarah Rekod.</p>
             <form method="post" action="<?= e($view['postUrl']) ?>" class="form-isisa" novalidate>
                 <?= csrfField() ?>
@@ -59,7 +59,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
                     <div class="col-12 col-sm-6 col-lg-3">
                         <label for="cwFixKg" class="form-label">Berat</label>
                         <div class="input-group">
-                            <input type="number" id="cwFixKg" name="berat" value="<?= e((string) ($o['weight'] ?? $t['kg'])) ?>" min="<?= CwReference::limit('TRIP_KG_MIN') ?>" max="<?= CwReference::limit('TRIP_KG_MAX') ?>" step="10" inputmode="numeric" class="form-control text-end tabular-nums">
+                            <input type="number" id="cwFixKg" name="berat" value="<?= e((string) ($o['weight'] ?? $t['kg'])) ?>" min="<?= CwReference::limit('TRIP_KG_MIN') ?>" max="<?= CwReference::limit('TRIP_KG_MAX') ?>" step="1" inputmode="numeric" class="form-control text-end tabular-nums">
                             <span class="input-group-text">kg</span>
                         </div>
                     </div>
@@ -91,7 +91,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
     <section class="isisa-card p-3 p-md-4" aria-labelledby="cwTripListTitle">
         <div class="table-head mb-3">
             <div>
-                <h3 class="h6 fw-semibold mb-1" id="cwTripListTitle">Senarai Trip</h3>
+                <h2 class="h6 fw-semibold mb-1" id="cwTripListTitle">Senarai Trip</h2>
                 <p class="text-muted small mb-0"><?= e(cwInt(count($view['trips']))) ?> trip daripada <?= e($r['trip_file']['name']) ?><?= $cwFixed !== [] ? ' · ' . count($r['corrections']) . ' pembetulan' : '' ?></p>
             </div>
             <form method="get" action="<?= e(routeUrl('waste-construction-report-view')) ?>" class="table-toolbar" role="search">
@@ -133,37 +133,38 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
         </div>
 
         <div class="table-responsive">
-            <table class="table table-isisa align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col">ID / Tarikh</th>
-                        <th scope="col">Kenderaan</th>
-                        <th scope="col">Jenis</th>
-                        <th scope="col">Kawasan / Sumber</th>
-                        <th scope="col" class="text-end">Berat (kg)</th>
-                        <?php if ($view['mayFixTrip']): ?><th scope="col" class="text-center" style="width: 72px;">Tindakan</th><?php endif; ?>
+            <!-- Di telefon setiap trip menjadi kad (cw-stack-sm); peranan ARIA mengekalkan struktur jadual untuk pembaca skrin -->
+            <table class="table table-isisa align-middle mb-0 cw-stack-sm" role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">ID / Tarikh</th>
+                        <th scope="col" role="columnheader">Kenderaan</th>
+                        <th scope="col" role="columnheader">Jenis</th>
+                        <th scope="col" role="columnheader">Kawasan / Sumber</th>
+                        <th scope="col" role="columnheader" class="text-end">Berat (kg)</th>
+                        <?php if ($view['mayFixTrip']): ?><th scope="col" role="columnheader" class="text-center cw-col-action">Tindakan</th><?php endif; ?>
                     </tr>
                 </thead>
-                <tbody class="tabular-nums">
+                <tbody class="tabular-nums" role="rowgroup">
                     <?php if ($list['rows'] === []): ?>
-                        <tr><td colspan="<?= $view['mayFixTrip'] ? 6 : 5 ?>" class="text-center text-muted py-4">Tiada trip dijumpai.</td></tr>
+                        <tr role="row"><td role="cell" colspan="<?= $view['mayFixTrip'] ? 6 : 5 ?>" class="text-center text-muted py-4">Tiada trip dijumpai.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($list['rows'] as $t): ?>
-                        <tr>
-                            <td>
+                        <tr role="row">
+                            <td role="cell" data-label="ID / Tarikh">
                                 <div class="fw-semibold text-nowrap"><?= e($t['id']) ?></div>
                                 <div class="small text-muted text-nowrap"><?= e(cwDate($t['date'])) ?> · baris <?= (int) $t['row'] ?></div>
-                                <?php if (isset($cwFixed[$t['id']])): ?><span class="badge-status badge-status-info mt-1"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Dibetulkan</span><?php endif; ?>
+                                <?php if (isset($cwFixed[$t['id']])): ?><span class="badge-status badge-status-info mt-1"><i class="bi bi-circle-fill" aria-hidden="true"></i>Dibetulkan</span><?php endif; ?>
                             </td>
-                            <td class="text-nowrap"><?= e($t['plate']) ?></td>
-                            <td><?= e($cwTypes[$t['type']]) ?></td>
-                            <td>
+                            <td role="cell" data-label="Kenderaan" class="text-nowrap"><?= e($t['plate']) ?></td>
+                            <td role="cell" data-label="Jenis"><?= e($cwTypes[$t['type']]) ?></td>
+                            <td role="cell" data-label="Kawasan / Sumber">
                                 <div><?= e($cwAreas[$t['area']]) ?></div>
                                 <div class="small text-muted"><?= $t['panel'] !== null ? e($cwPanels[$t['panel']]) : e(CwReference::SOURCES[$t['source']]) ?><?= $t['remark'] !== '' && $t['panel'] === null ? ' · ' . e($t['remark']) : '' ?></div>
                             </td>
-                            <td class="text-end"><?= e(number_format($t['kg'])) ?></td>
+                            <td role="cell" data-label="Berat (kg)" class="text-end"><?= e(number_format($t['kg'])) ?></td>
                             <?php if ($view['mayFixTrip']): ?>
-                                <td class="text-center">
+                                <td role="cell" data-label="Tindakan" class="text-center">
                                     <a href="<?= e($cwUrl(['tab' => 'trip', 'betul_trip' => $t['id']] + array_filter($f) + ($list['page'] > 1 ? ['ms' => $list['page']] : []))) ?>#betul-trip" class="btn-action" aria-label="Betulkan trip <?= e($t['id']) ?>" title="Betulkan"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                                 </td>
                             <?php endif; ?>
@@ -181,11 +182,11 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
                 <nav aria-label="Navigasi halaman senarai trip">
                     <ul class="pagination pagination-isisa mb-0">
                         <?php $go = static fn(int $p): string => $cwUrl(['tab' => 'trip'] + array_filter($f) + ['ms' => $p]); ?>
-                        <li class="page-item<?= $list['page'] > 1 ? '' : ' disabled' ?>"><a class="page-link" href="<?= e($go(max(1, $list['page'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
+                        <li class="page-item<?= $list['page'] > 1 ? '' : ' disabled' ?>"><?php if ($list['page'] > 1): ?><a class="page-link" href="<?= e($go(max(1, $list['page'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a><?php else: ?><span class="page-link" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Halaman sebelumnya</span></span><?php endif; ?></li>
                         <?php for ($p = max(1, $list['page'] - 2); $p <= min($list['pages'], $list['page'] + 2); $p++): ?>
                             <li class="page-item<?= $p === $list['page'] ? ' active' : '' ?>"><a class="page-link" href="<?= e($go($p)) ?>" <?= $p === $list['page'] ? 'aria-current="page"' : '' ?>><?= $p ?></a></li>
                         <?php endfor; ?>
-                        <li class="page-item<?= $list['page'] < $list['pages'] ? '' : ' disabled' ?>"><a class="page-link" href="<?= e($go(min($list['pages'], $list['page'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+                        <li class="page-item<?= $list['page'] < $list['pages'] ? '' : ' disabled' ?>"><?php if ($list['page'] < $list['pages']): ?><a class="page-link" href="<?= e($go(min($list['pages'], $list['page'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a><?php else: ?><span class="page-link" aria-disabled="true"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Halaman seterusnya</span></span><?php endif; ?></li>
                     </ul>
                 </nav>
             <?php endif; ?>
@@ -194,7 +195,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
 
 <?php elseif ($cwTab === 'harian'): $daysIn = (int) date('t', strtotime($r['month'] . '-01')); $perDay = []; foreach ($view['trips'] as $t) { $perDay[$t['date']][$t['type']] = ($perDay[$t['date']][$t['type']] ?? 0) + $t['kg']; } ?>
     <section class="isisa-card p-3 p-md-4" aria-labelledby="cwDailyTitle">
-        <h3 class="h6 fw-semibold mb-1" id="cwDailyTitle">Trip Harian, <?= e($month) ?></h3>
+        <h2 class="h6 fw-semibold mb-1" id="cwDailyTitle">Trip Harian, <?= e($month) ?></h2>
         <p class="text-muted small mb-3"><?= e(cwInt(count($cwTotals['days']))) ?> hari ada trip daripada <?= $daysIn ?> hari.</p>
         <div class="table-responsive">
             <table class="table table-isisa align-middle mb-0">
@@ -234,7 +235,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
 
 <?php elseif ($cwTab === 'panel'): $pn = $view['panel']; ?>
     <section class="isisa-card p-3 p-md-4" aria-labelledby="cwPanelTitle">
-        <h3 class="h6 fw-semibold mb-1" id="cwPanelTitle">Panel Kontraktor MBSA</h3>
+        <h2 class="h6 fw-semibold mb-1" id="cwPanelTitle">Panel Kontraktor MBSA</h2>
         <p class="text-muted small mb-3">Trip yang menamakan panel MBSA dalam REMARKS. <?= $pn['previous'] !== null ? 'Dibandingkan dengan ' . e($pn['previous']) . '.' : 'Bulan sebelumnya tiada senarai trip, jadi tiada perbandingan.' ?></p>
         <div class="table-responsive">
             <table class="table table-isisa align-middle mb-0">
@@ -252,7 +253,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
                 <tbody class="tabular-nums">
                     <?php $sumNow = ['trips' => 0, 'kg' => 0]; $sumWas = 0; foreach ($pn['rows'] as $p): $sumNow['trips'] += $p['now']['trips']; $sumNow['kg'] += $p['now']['kg']; $sumWas += $p['was']['kg'] ?? 0; ?>
                         <tr<?= $p['now']['trips'] === 0 ? ' class="text-muted"' : '' ?>>
-                            <td><?= e($p['name']) ?><?= !$p['active'] ? ' <span class="badge-status badge-status-neutral ms-1"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Bukan lagi panel</span>' : '' ?></td>
+                            <td><?= e($p['name']) ?><?= !$p['active'] ? ' <span class="badge-status badge-status-neutral ms-1"><i class="bi bi-circle-fill" aria-hidden="true"></i>Bukan lagi panel</span>' : '' ?></td>
                             <td class="text-end"><?= e(cwInt($p['now']['trips'])) ?></td>
                             <td class="text-end"><?= e(number_format($p['now']['kg'])) ?></td>
                             <?php if ($pn['previous'] !== null): $chg = $p['now']['kg'] - $p['was']['kg']; ?>
@@ -279,7 +280,7 @@ $cwFixed  = array_flip(array_column($r['corrections'] ?? [], 'id'));
 
 <?php elseif ($cwTab === 'kawasan'): $byArea = []; foreach ($view['trips'] as $t) { $byArea[$t['area']][$t['type']]['trips'] = ($byArea[$t['area']][$t['type']]['trips'] ?? 0) + 1; $byArea[$t['area']][$t['type']]['kg'] = ($byArea[$t['area']][$t['type']]['kg'] ?? 0) + $t['kg']; } $shownTypes = array_intersect_key($cwTypes, $cwTotals['types']); ?>
     <section class="isisa-card p-3 p-md-4" aria-labelledby="cwAreaTitle">
-        <h3 class="h6 fw-semibold mb-1" id="cwAreaTitle">Mengikut Kawasan</h3>
+        <h2 class="h6 fw-semibold mb-1" id="cwAreaTitle">Mengikut Kawasan</h2>
         <p class="text-muted small mb-3">Kawasan asal sisa seperti dalam lajur DESTINATION fail trip. "Tidak dinyatakan" ialah DENY dalam fail.</p>
         <div class="table-responsive">
             <table class="table table-isisa align-middle mb-0">

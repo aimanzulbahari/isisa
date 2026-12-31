@@ -15,9 +15,8 @@ require_once dirname(__DIR__) . '/Shared/Figures.php';
 
 if (!function_exists('handleCwReconciliation')) {
     /** Totals as printed in the committee paper against the records. @return list<array{ok:bool,name:string,text:string}> */
-    function cwPrintedChecks(array $all): array
+    function cwPrintedChecks(array $all, array $printed): array
     {
-        $printed = CwSampleData::PRINTED;
         $months  = cwYearToMonth($all, $printed['month']);
         $trips   = cwTripsOf($months);
         $out     = [];
@@ -43,7 +42,7 @@ if (!function_exists('handleCwReconciliation')) {
             cwHandleTry(routeUrl('waste-construction-reconciliation'));
         }
 
-        $all   = CwSampleData::all();
+        $all   = CwReport::all();
         $have  = cwWithData($all);
         $years = array_values(array_unique(array_map(static fn (string $ym): string => substr($ym, 0, 4), array_keys($have))));
         $year  = is_string($_GET['tahun'] ?? null) && in_array($_GET['tahun'], $years, true) ? $_GET['tahun'] : (string) end($years);
@@ -65,7 +64,8 @@ if (!function_exists('handleCwReconciliation')) {
         }
         $months  = array_column($rows, 'r');
         $diff    = round(cwTonnesOf($months, 'types') - cwTonnesOf($months, 'sources'), 2);
-        $printed = substr(CwSampleData::PRINTED['month'], 0, 4) === $year ? cwPrintedChecks($all) : [];
+        $paper   = CwReport::printedPaper();   // only the sample data has one
+        $printed = $paper !== null && substr($paper['month'], 0, 4) === $year ? cwPrintedChecks($all, $paper) : [];
 
         return [
             'years'   => $years,
@@ -77,6 +77,7 @@ if (!function_exists('handleCwReconciliation')) {
             'cancels' => abs($diff) < CW_TOL && array_filter($rows, static fn (array $x): bool => abs($x['diff']) >= CW_TOL) !== [],
             'example' => array_filter($months, static fn (array $r): bool => $r['materials_example']) !== [],
             'printed' => $printed,
+            'paperMonth' => $paper['month'] ?? null,
             'wrong'   => count(array_filter($printed, static fn (array $c): bool => !$c['ok'])),
             'flash'   => pullFlash(),
         ];

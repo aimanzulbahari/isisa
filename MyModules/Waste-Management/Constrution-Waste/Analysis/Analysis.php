@@ -28,6 +28,7 @@ $c    = $view['choices'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -40,6 +41,7 @@ $c    = $view['choices'];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Shared/FlashAlert.php'; ?>
 
                 <?php $cwBannerPost = routeUrl('waste-construction-analysis'); require dirname(__DIR__) . '/Shared/SampleBanner.php'; ?>
 
@@ -55,8 +57,8 @@ $c    = $view['choices'];
                                 <?php endforeach; ?>
                             </select>
                         <?php endforeach; ?>
-                        <label class="form-check d-inline-flex align-items-center gap-2 mb-0 small">
-                            <input type="checkbox" class="form-check-input border-secondary mt-0" name="semua" value="1" <?= $c['semua'] ? 'checked' : '' ?>>
+                        <label class="form-check cw-filter-check d-inline-flex align-items-center gap-2 mb-0 small">
+                            <input type="checkbox" class="form-check-input cw-check mt-0" name="semua" value="1" <?= $c['semua'] ? 'checked' : '' ?>>
                             <span>Termasuk bulan belum dikunci</span>
                         </label>
                         <button type="submit" class="btn btn-primary toolbar-ctl"><i class="bi bi-eye" aria-hidden="true"></i><span>Papar</span></button>
@@ -100,7 +102,7 @@ $c    = $view['choices'];
                         </section>
 
                         <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anSumTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="anSumTitle">Rumusan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="anSumTitle">Rumusan</h2>
                             <p class="text-muted small mb-3">Dijana terus daripada angka di halaman ini.</p>
                             <ul class="small mb-0 ps-3 d-flex flex-column gap-1">
                                 <?php foreach ($view['sentences'] as $s): ?><li><?= e($s) ?></li><?php endforeach; ?>
@@ -110,13 +112,13 @@ $c    = $view['choices'];
                         <div class="row g-3 g-lg-4 mb-4">
                             <div class="col-12 col-xl-6">
                                 <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="anTypeTitle">
-                                    <h3 class="h6 fw-semibold mb-3" id="anTypeTitle">Mengikut Jenis Sisa</h3>
+                                    <h2 class="h6 fw-semibold mb-3" id="anTypeTitle">Mengikut Jenis Sisa</h2>
                                     <?= cwShareTable($view['used'], 'types') ?>
                                 </section>
                             </div>
                             <div class="col-12 col-xl-6">
                                 <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="anSourceTitle">
-                                    <h3 class="h6 fw-semibold mb-3" id="anSourceTitle">Mengikut Sumber Sisa</h3>
+                                    <h2 class="h6 fw-semibold mb-3" id="anSourceTitle">Mengikut Sumber Sisa</h2>
                                     <?= cwShareTable($view['used'], 'sources') ?>
                                 </section>
                             </div>
@@ -128,8 +130,8 @@ $c    = $view['choices'];
                         </div>
 
                         <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anAreaTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="anAreaTitle">Mengikut Kawasan</h3>
-                            <p class="text-muted small mb-3">Daripada fail trip <?= e(CwSampleData::OPERATOR) ?>, jadi hanya bagi bulan yang dihantar dengan fail trip.</p>
+                            <h2 class="h6 fw-semibold mb-1" id="anAreaTitle">Mengikut Kawasan</h2>
+                            <p class="text-muted small mb-3">Daripada fail trip <?= e(CwReport::OPERATOR) ?>, jadi hanya bagi bulan yang dihantar dengan fail trip.</p>
                             <?php if ($view['areaMonths'] === []): ?>
                                 <p class="small text-muted mb-0">Tiada bulan dengan fail trip dalam tempoh ini.</p>
                             <?php else: ?>
@@ -160,7 +162,7 @@ $c    = $view['choices'];
                         </section>
 
                         <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="anTrendTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="anTrendTitle">Perubahan Bulan ke Bulan</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="anTrendTitle">Perubahan Bulan ke Bulan</h2>
                             <div class="table-responsive">
                                 <table class="table table-isisa align-middle mb-0">
                                     <thead>
@@ -168,7 +170,7 @@ $c    = $view['choices'];
                                             <th scope="col">Bulan</th>
                                             <th scope="col" class="text-end">Trip</th>
                                             <th scope="col" class="text-end">Berat (tan)</th>
-                                            <th scope="col" style="width: 30%;"><span class="visually-hidden">Bar berat</span></th>
+                                            <th scope="col" class="cw-col-bar"><span class="visually-hidden">Bar berat</span></th>
                                             <th scope="col" class="text-end">Berbanding bulan sebelumnya</th>
                                         </tr>
                                     </thead>
@@ -178,7 +180,7 @@ $c    = $view['choices'];
                                                 <th scope="row" class="fw-normal text-nowrap"><a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $t['r']['month']])) ?>"><?= e(cwMonthName($t['r']['month'])) ?></a><?= $t['r']['step'] !== 6 ? ' *' : '' ?></th>
                                                 <td class="text-end"><?= e(cwInt($t['r']['trips'])) ?></td>
                                                 <td class="text-end"><?= e(cwTonnes($t['tonnes'])) ?></td>
-                                                <td><div aria-hidden="true" style="height: 8px; border-radius: 4px; min-width: 2px; background: var(--isisa-primary, #386641); width: <?= e($t['bar']) ?>%;"></div></td>
+                                                <td><div aria-hidden="true" class="cw-bar" style="width: <?= e($t['bar']) ?>%;"></div></td>
                                                 <td class="text-end"><?= $t['change'] === null ? '—' : ($t['change'] >= 0 ? '+' : '') . number_format($t['change']) . '%' ?></td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -192,7 +194,7 @@ $c    = $view['choices'];
                     <?php endif; ?>
 
                     <section class="isisa-card p-3 p-md-4" id="perhatian" aria-labelledby="anIssueTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="anIssueTitle">Perkara Perlu Disusuli</h3>
+                        <h2 class="h6 fw-semibold mb-1" id="anIssueTitle">Perkara Perlu Disusuli</h2>
                         <p class="text-muted small mb-3">Semua bulan dalam tempoh ini, termasuk yang belum dikunci. Yang paling mendesak di atas.</p>
                         <?= cwIssueTable($view['issues']) ?>
                     </section>
@@ -212,7 +214,7 @@ $c    = $view['choices'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

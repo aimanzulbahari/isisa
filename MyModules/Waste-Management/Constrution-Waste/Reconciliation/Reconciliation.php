@@ -32,6 +32,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -44,6 +45,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Shared/FlashAlert.php'; ?>
 
                 <?php $cwBannerPost = routeUrl('waste-construction-reconciliation'); require dirname(__DIR__) . '/Shared/SampleBanner.php'; ?>
 
@@ -51,7 +53,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
                 <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="rcMonthsTitle">
                     <div class="table-head mb-3">
                         <div>
-                            <h3 class="h6 fw-semibold mb-1" id="rcMonthsTitle">Perbandingan Setiap Bulan, <?= e($view['year']) ?></h3>
+                            <h2 class="h6 fw-semibold mb-1" id="rcMonthsTitle">Perbandingan Setiap Bulan, <?= e($view['year']) ?></h2>
                             <p class="text-muted small mb-0">Berat ikut jenis sisa sepatutnya sama dengan berat ikut sumber. <?= $view['bad'] > 0 ? e($view['bad']) . ' bulan mempunyai perbezaan.' : 'Semua bulan sepadan.' ?></p>
                         </div>
                         <?php if (count($view['years']) > 1): ?>
@@ -84,7 +86,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
                                 <?php foreach ($view['rows'] as $x): $st = cwStatus($x['r']); ?>
                                     <tr>
                                         <th scope="row" class="text-nowrap fw-normal"><a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $x['r']['month']])) ?>" class="fw-semibold"><?= e(cwMonthName($x['r']['month'])) ?></a></th>
-                                        <td><span class="badge-status badge-status-<?= e($st['badge']) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($st['name']) ?></span></td>
+                                        <td><span class="badge-status badge-status-<?= e($st['badge']) ?>"><i class="bi bi-circle-fill" aria-hidden="true"></i><?= e($st['name']) ?></span></td>
                                         <td class="text-end"><?= e(cwInt($x['r']['trips'])) ?></td>
                                         <td class="text-end"><?= e(cwTonnes($x['types'])) ?></td>
                                         <td class="text-end"><?= e(cwTonnes($x['sources'])) ?></td>
@@ -116,8 +118,8 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
                 <!-- Jumlah dicetak dalam kertas jawatankuasa -->
                 <?php if ($view['printed'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4" aria-labelledby="rcPrintedTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="rcPrintedTitle">Kertas Jawatankuasa <?= e(cwMonthName(CwSampleData::PRINTED['month'])) ?> (contoh)</h3>
-                        <p class="text-muted small mb-3">Jumlah Januari hingga <?= e(cwMonthName(CwSampleData::PRINTED['month'])) ?> yang dicetak dalam kertas, berbanding jumlah rekod dalam sistem. <?= $view['wrong'] > 0 ? e($view['wrong']) . ' jumlah tidak sepadan dan perlu disemak.' : 'Semua sepadan.' ?></p>
+                        <h2 class="h6 fw-semibold mb-1" id="rcPrintedTitle">Kertas Jawatankuasa <?= e(cwMonthName($view['paperMonth'])) ?> (contoh)</h2>
+                        <p class="text-muted small mb-3">Jumlah Januari hingga <?= e(cwMonthName($view['paperMonth'])) ?> yang dicetak dalam kertas, berbanding jumlah rekod dalam sistem. <?= $view['wrong'] > 0 ? e($view['wrong']) . ' jumlah tidak sepadan dan perlu disemak.' : 'Semua sepadan.' ?></p>
                         <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                             <?php foreach ($view['printed'] as $c): ?>
                                 <li class="d-flex gap-2">
@@ -143,7 +145,7 @@ $differs = static fn(float $d): string => abs($d) < CW_TOL
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

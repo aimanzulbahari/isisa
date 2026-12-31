@@ -230,7 +230,9 @@ declare(strict_types=1);
 
     <div class="title">Laporan Penerimaan Sisa Binaan</div>
     <div class="period"><?= e($report['name']) ?></div>
-    <div class="sample"><?= e(CW_SAMPLE_NOTE) ?></div>
+    <?php if (CwReport::sampleMonths() !== null): ?>
+        <div class="sample"><?= e(CW_SAMPLE_NOTE) ?></div>
+    <?php endif; ?>
     <?php if ($report['open'] !== []): ?>
         <div class="sample">DRAF. Belum dikunci: <?= e(implode(', ', $report['open'])) ?>.</div>
     <?php endif; ?>

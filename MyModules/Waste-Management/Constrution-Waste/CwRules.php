@@ -17,12 +17,14 @@ declare(strict_types=1);
  *
  * Roles (MY CHOICE, to confirm with JKAKS: what PPKP and PPKP K stand for is not known yet):
  *   REVIEWER = PPKP, APPROVER = PPKP Kanan, ADMIN / SUPERADMIN = administrator.
- *   McSynergy: the portal has no contractor role code yet (only the role type CONTRACTOR), and no
- *   link from a user to the company. Until then McSynergy can only be tried by SUPERADMIN (CW_TRY).
- *   Remove CW_TRY and everything that uses 'trying' when real accounts use these pages.
+ *   McSynergy: an account linked to the company on Senarai Rujukan (CwAccount.php), whatever its
+ *   role code, unless it is an administrator.
+ *   SUPERADMIN may also try each role (CW_TRY). Remove CW_TRY and everything that uses 'trying'
+ *   when real accounts use these pages.
  */
 
-require_once __DIR__ . '/CwSampleData.php';
+require_once __DIR__ . '/CwReport.php';
+require_once __DIR__ . '/CwAccount.php';
 
 /** Weights are equal when they differ by less than this (tonnes, 2 decimal places). */
 const CW_TOL = 0.005;
@@ -79,7 +81,7 @@ if (!function_exists('cwMonthName')) {
     /** Last day to submit the report of a month. */
     function cwDue(string $ym): string
     {
-        return date('Y-m-d', strtotime(CwSampleData::nextMonth($ym) . '-01 +' . (CwSampleData::DAYS_TO_SUBMIT - 1) . ' days'));
+        return date('Y-m-d', strtotime(CwReport::nextMonth($ym) . '-01 +' . (CwReport::DAYS_TO_SUBMIT - 1) . ' days'));
     }
 
     function cwMonthEnded(string $ym): bool
@@ -176,6 +178,10 @@ if (!function_exists('cwMonthName')) {
             }
         }
 
+        if (!in_array($role, ['SUPERADMIN', 'ADMIN'], true) && CwAccount::isMcSynergy(currentUserId())) {
+            return ['key' => 'MCS', 'title' => CW_TRY['MCS'], 'trying' => false, 'name' => $name];
+        }
+
         return match ($role) {
             'REVIEWER'            => ['key' => 'PPKP', 'title' => 'PPKP', 'trying' => false, 'name' => $name],
             'APPROVER'            => ['key' => 'PPKPK', 'title' => 'PPKP Kanan', 'trying' => false, 'name' => $name],
@@ -199,8 +205,9 @@ if (!function_exists('cwMonthName')) {
 
     function cwLog(array &$r, string $what, array $actor): void
     {
-        $who = $actor['title'] . ($actor['trying'] ? ' (dicuba oleh ' . $actor['name'] . ')' : ($actor['name'] !== '' ? ', ' . $actor['name'] : ''));
-        $r['log'][] = ['what' => $what, 'who' => $who, 'at' => date('Y-m-d H:i')];
+        $who  = $actor['title'] . ($actor['trying'] ? ' (dicuba oleh ' . $actor['name'] . ')' : ($actor['name'] !== '' ? ', ' . $actor['name'] : ''));
+        $role = $actor['title'] . ($actor['trying'] ? ' (cubaan)' : '');   // kept in cw_report_log.log_role; the name comes from the account
+        $r['log'][] = ['what' => $what, 'who' => $who, 'at' => date('Y-m-d H:i'), 'role' => $role, 'user' => currentUserId()];
     }
 
     /**
@@ -241,7 +248,7 @@ if (!function_exists('cwMonthName')) {
         // checks take their place (each warning needs an explanation), with any trip corrections
         if (($r['trip_file'] ?? null) !== null) {
             require_once __DIR__ . '/CwTripFile.php';
-            $trips  = CwSampleData::trips($r['month']);
+            $trips  = CwReport::trips($r['month']);
             $review = cwTripReview($trips, $r['month']);
             $out[]  = ['code' => 'FILE', 'ok' => true, 'name' => 'Fail trip',
                 'text' => 'Angka dikira daripada ' . cwInt(count($trips)) . ' trip dalam ' . $r['trip_file']['name'] . '; jumlah ikut jenis dan ikut sumber sentiasa sepadan.'];
@@ -342,15 +349,10 @@ if (!function_exists('cwMonthName')) {
 }
 
 if (!function_exists('cwHandleTry')) {
-    /** Save the role SUPERADMIN wants to try, or reset the sample data. Redirects to $back. */
+    /** Save the role SUPERADMIN wants to try. Redirects to $back. */
     function cwHandleTry(string $back): never
     {
         if (!isSuperadmin()) {
-            redirect($back, 303);
-        }
-        if (isset($_POST['set_semula'])) {
-            CwSampleData::reset();
-            setFlash('success', 'Data contoh Sisa Binaan dikembalikan kepada asal.');
             redirect($back, 303);
         }
         $try = is_string($_POST['cuba_sebagai'] ?? null) ? $_POST['cuba_sebagai'] : '';

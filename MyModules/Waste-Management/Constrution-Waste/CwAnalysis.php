@@ -14,8 +14,12 @@ const CW_REVIEW_DAYS = 14;
 /** priority => [label, badge] */
 const CW_PRIORITY = [1 => ['Tinggi', 'danger'], 2 => ['Sederhana', 'warning'], 3 => ['Rendah', 'neutral']];
 
-/** Chart colours in the order of the types / sources (checked for colour-blind readers). */
-const CW_COLOURS = ['#2a78d6', '#eb6834', '#1baf7a'];
+/**
+ * Chart colours in the order of the types / sources. Each is at least 3:1 against white (WCAG 1.4.11) and
+ * the three stay apart for colour-blind readers (smallest OKLab difference 23 under protan, deutan and tritan
+ * simulation). Used by the page chart (cw-stacked-bar.js) and the committee PDF (cwChartSvg).
+ */
+const CW_COLOURS = ['#0d6cf2', '#df7920', '#124937'];
 
 if (!function_exists('cwWithData')) {
     /** The months that have figures. @return array<string,array<string,mixed>> */
@@ -27,7 +31,7 @@ if (!function_exists('cwWithData')) {
     /** The list for a breakdown: 'types' or 'sources'. @return array<string,string> */
     function cwBreakdown(string $key): array
     {
-        return $key === 'types' ? CwSampleData::TYPES : CwSampleData::SOURCES;
+        return $key === 'types' ? CwReport::TYPES : CwReport::SOURCES;
     }
 
     function cwDays(string $from, string $to): int
@@ -45,7 +49,8 @@ if (!function_exists('cwWithData')) {
 
     function cwPercent(float $part, float $whole): string
     {
-        return $whole > 0 ? number_format($part / $whole * 100) . '%' : '—';
+        // One decimal place (user's decision, 30 Dec 2026): whole numbers made a column add up to 101%
+        return $whole > 0 ? number_format($part / $whole * 100, 1) . '%' : '—';
     }
 
     /** The month from the URL when it has figures, else the latest month that has. */
@@ -54,6 +59,18 @@ if (!function_exists('cwWithData')) {
         $have = array_keys(cwWithData($all));
 
         return is_string($input) && in_array($input, $have, true) ? $input : (string) end($have);
+    }
+
+    /** A note when the month asked for is not the one shown (no figures yet, or not a month); null when it is. */
+    function cwMonthNote(mixed $input, string $month): ?string
+    {
+        if (!is_string($input) || $input === '' || $input === $month) {
+            return null;
+        }
+
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $input) === 1
+            ? sprintf('Tiada angka bagi %s lagi. Dipaparkan: %s.', cwMonthName($input), cwMonthName($month))
+            : sprintf('Bulan tidak dikenali. Dipaparkan: %s.', cwMonthName($month));
     }
 
     /** Months with figures for a select, newest first. @return array<string,string> */
@@ -141,9 +158,9 @@ if (!function_exists('cwWithData')) {
             };
 
             if ($r['step'] === 0 && $r['returned']) {
-                $add(1, 'dikembalikan untuk pembetulan', CwSampleData::OPERATOR);
+                $add(1, 'dikembalikan untuk pembetulan', CwReport::OPERATOR);
             } elseif (cwOverdue($r)) {
-                $add(1, 'laporan belum dihantar, tarikh akhir ' . cwDate(cwDue($r['month'])), CwSampleData::OPERATOR);
+                $add(1, 'laporan belum dihantar, tarikh akhir ' . cwDate(cwDue($r['month'])), CwReport::OPERATOR);
             }
             if (!cwHasData($r)) {
                 continue;
@@ -160,7 +177,7 @@ if (!function_exists('cwWithData')) {
                 $add(1, 'bahan keluar dari MRF berbeza ' . cwSigned($material - $types) . ' tan daripada berat diterima' . ($r['materials_example'] ? ' (angka contoh)' : ''), $who);
             }
             if (cwLate($r)) {
-                $add(2, 'laporan dihantar lewat ' . cwDays(cwDue($r['month']), $r['submitted_at']) . ' hari', CwSampleData::OPERATOR);
+                $add(2, 'laporan dihantar lewat ' . cwDays(cwDue($r['month']), $r['submitted_at']) . ' hari', CwReport::OPERATOR);
             }
             if ($r['step'] === 5 && $r['verified']) {
                 $add(2, 'sudah disahkan tetapi belum dikunci', 'PPKP Kanan');
@@ -182,7 +199,7 @@ if (!function_exists('cwWithData')) {
             $first = $noTrips[0]['month'];
             $last  = end($noTrips)['month'];
             $one   = count($noTrips) === 1;
-            $out[] = ['priority' => 3, 'who' => CwSampleData::OPERATOR,
+            $out[] = ['priority' => 3, 'who' => CwReport::OPERATOR,
                 'text' => ($one ? cwMonthName($first) : cwMonthName($first) . ' hingga ' . cwMonthName($last) . ' (' . count($noTrips) . ' bulan)') . ': tiada bilangan trip ikut jenis dan sumber',
                 'url'  => $one ? routeUrl('waste-construction-report-view', ['bulan' => $first]) : routeUrl('waste-construction-report')];
         }
