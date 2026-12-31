@@ -60,7 +60,7 @@ if (!function_exists('handleCwCommittee')) {
         $all   = CwReport::all();
         $month = cwPickMonth($_GET['bulan'] ?? null, $all);
 
-        return ['report' => cwCommitteeReport($month, $all), 'options' => cwMonthOptions($all), 'flash' => pullFlash()];
+        return ['report' => cwCommitteeReport($month, $all), 'options' => cwMonthOptions($all), 'monthNote' => cwMonthNote($_GET['bulan'] ?? null, $month), 'flash' => pullFlash()];
     }
 
     /** The chart as a plain SVG, because a PDF has no JavaScript. */

@@ -36,10 +36,10 @@ final class CwReference
      * Industrial waste is not in McSynergy's November 2026 report (only P&P and wood). It stays
      * for older months until JKAKS says whether it is still recorded.
      */
-    public const TYPES = [
+    public const TYPES = [   // same order as CwReport::TYPES (committee paper, section J)
         'PNP'      => ['Sisa P&P', true],
-        'KAYU'     => ['Sisa kayu', true],
         'INDUSTRI' => ['Sisa industri', false],
+        'KAYU'     => ['Sisa kayu', true],
     ];
 
     /** How the trip file writes each waste type (compared without case or extra spaces). text => type code */

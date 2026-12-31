@@ -16,7 +16,7 @@ if (!function_exists('cwMonthTable')) {
     {
         $rows = $areas['areas'];
         usort($rows, static fn (array $a, array $b): int => [$a['code'] === 'TD', -$a['kg']] <=> [$b['code'] === 'TD', -$b['kg']]);
-        $html  = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Kawasan</th>'
+        $html  = '<div class="table-responsive" data-cw-label="Jadual mengikut kawasan"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Kawasan</th>'
             . '<th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th></tr></thead><tbody class="tabular-nums">';
         $trips = 0;
         foreach ($rows as $a) {
@@ -52,7 +52,7 @@ if (!function_exists('cwMonthTable')) {
     {
         $total = (float) cwSum($r, $key);
         $cum   = cwTotals(cwYearToMonth($all, $r['month']), $key);
-        $html  = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">' . e(CW_BREAKDOWN_HEAD[$key]) . '</th>'
+        $html  = '<div class="table-responsive" data-cw-label="' . e('Jadual mengikut ' . mb_strtolower(CW_BREAKDOWN_HEAD[$key])) . '"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">' . e(CW_BREAKDOWN_HEAD[$key]) . '</th>'
             . '<th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th>'
             . '<th scope="col" class="text-end">Terkumpul ' . e(substr($r['month'], 0, 4)) . ' (tan)</th></tr></thead><tbody class="tabular-nums">';
         foreach (cwBreakdown($key) as $code => $name) {
@@ -74,7 +74,7 @@ if (!function_exists('cwMonthTable')) {
     function cwYearTable(array $all, string $year, string $key, string $upto = '9999-12', bool $links = true): string
     {
         $list  = cwBreakdown($key);
-        $html  = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Bulan</th><th scope="col" class="text-end">Trip</th>';
+        $html  = '<div class="table-responsive" data-cw-label="' . e(isset(CW_BREAKDOWN_HEAD[$key]) ? 'Jadual bulanan mengikut ' . mb_strtolower(CW_BREAKDOWN_HEAD[$key]) : 'Jadual bulanan') . '"><table class="table table-isisa align-middle mb-0 cw-year-table"><thead><tr><th scope="col">Bulan</th><th scope="col" class="text-end">Trip</th>';
         foreach ($list as $name) {
             $html .= '<th scope="col" class="text-end">' . e($name) . ' (tan)</th>';
         }
@@ -110,7 +110,7 @@ if (!function_exists('cwMonthTable')) {
     {
         $json = json_encode($chart, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
-        return '<div class="position-relative" style="height: 300px;"><canvas role="img" aria-label="' . e($label) . '. Angka penuh ada dalam jadual." data-cw-chart="' . e($json) . '"></canvas></div>'
+        return '<div class="position-relative cw-chart-box"><canvas role="img" aria-label="' . e($label) . '. Angka penuh ada dalam jadual." data-cw-chart="' . e($json) . '"></canvas></div>'
             . (in_array(false, $chart['locked'], true) ? '<p class="small text-muted mt-2 mb-0">* Belum dikunci; angka mungkin berubah.</p>' : '');
     }
 
@@ -120,7 +120,7 @@ if (!function_exists('cwMonthTable')) {
         if ($issues === []) {
             return '<p class="small text-muted mb-0">Tiada perkara yang perlu disusuli.</p>';
         }
-        $html = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Keutamaan</th><th scope="col" style="min-width: 14rem;">Perkara</th><th scope="col">Tindakan oleh</th></tr></thead><tbody>';
+        $html = '<div class="table-responsive" data-cw-label="Jadual isu dan tindakan"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">Keutamaan</th><th scope="col" class="cw-col-issue">Perkara</th><th scope="col">Tindakan oleh</th></tr></thead><tbody>';
         foreach ($issues as $i) {
             [$label, $badge] = CW_PRIORITY[$i['priority']];
             $html .= '<tr><td><span class="badge-status badge-status-' . $badge . '">' . $label . '</span></td><td><a href="' . e($i['url']) . '">' . e($i['text']) . '</a></td><td class="text-nowrap">' . e($i['who']) . '</td></tr>';

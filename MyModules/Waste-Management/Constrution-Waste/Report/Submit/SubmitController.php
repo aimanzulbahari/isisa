@@ -123,7 +123,11 @@ if (!function_exists('cwSubmitMaterials')) {
             $raw[$code] = $m;
             $ok = preg_match('/^\d{1,5}(\.\d{1,2})?$/', $m) === 1 && (float) $m <= CW_TONNES_MAX;
             if ($m !== '' && !$ok) {
-                $errors["bahan_{$code}"] = "{$name}: berat mesti nombor dengan paling banyak 2 tempat perpuluhan.";
+                $errors["bahan_{$code}"] = str_starts_with($m, '-')
+                    ? "{$name}: berat tidak boleh negatif."
+                    : (is_numeric($m) && (float) $m > CW_TONNES_MAX
+                        ? "{$name}: berat terlalu besar (maksimum " . number_format(CW_TONNES_MAX, 2) . ' tan).'
+                        : "{$name}: berat mesti nombor dengan paling banyak 2 tempat perpuluhan.");
             }
             $values[$code] = $m !== '' && $ok ? round((float) $m, 2) : null;
             $any = $any || $m !== '';
@@ -154,6 +158,37 @@ if (!function_exists('cwSubmitPdf')) {
         $name = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string) $f['name'])) ?? 'laporan.pdf', 0, 120);
 
         return [['name' => $name, 'size' => (int) $f['size'], 'tmp' => (string) $f['tmp_name']], null];
+    }
+}
+
+if (!function_exists('cwSubmitErrorLinks')) {
+    /**
+     * Links from the message at the top of the send panel to each box with a problem (Shared/FlashAlert.php).
+     * @return list<array{id:string,label:string,message:string}>
+     */
+    function cwSubmitErrorLinks(array $errors, string $pdfAgain): array
+    {
+        $links = [];
+        foreach ($errors as $key => $message) {
+            $code = str_starts_with((string) $key, 'bahan_') ? substr((string) $key, 6) : '';
+            [$id, $label] = match (true) {
+                $key === 'lampiran'   => ['cwPdf', 'Laporan PDF'],
+                $key === 'penjelasan' => ['cwExplain', 'Penjelasan'],
+                $key === 'akuan'      => ['cwDeclare', 'Pengakuan'],
+                $code !== ''          => ['cwMat-' . $code, CwReport::MATERIALS[$code][0] ?? 'Bahan keluar'],
+                default               => ['', ''],
+            };
+            if ($id !== '') {
+                // Pesanan bahan sudah bermula dengan namanya ("Batu: ..."): jangan ulang
+                $message = str_starts_with((string) $message, $label . ': ') ? mb_substr((string) $message, mb_strlen($label) + 2) : (string) $message;
+                $links[] = ['id' => $id, 'label' => $label, 'message' => $message];
+            }
+        }
+        if ($pdfAgain !== '' && !isset($errors['lampiran'])) {
+            $links[] = ['id' => 'cwPdf', 'label' => 'Laporan PDF', 'message' => 'Pilih semula fail ' . $pdfAgain . '.'];
+        }
+
+        return $links;
     }
 }
 
@@ -268,6 +303,8 @@ if (!function_exists('cwSubmitSave')) {
             $errors['penjelasan'] = 'Penjelasan terlalu panjang (maksimum ' . CW_NOTE_MAX . ' aksara).';
         }
         if ($errors !== []) {
+            // A PDF that passed its own check is not kept when other boxes fail: say so beside the box
+            $raw['pdf_again'] = $pdf !== null ? $pdf['name'] : '';
             $_SESSION['cw_submit_old'] = ['month' => $r['month'], 'raw' => $raw, 'errors' => $errors];
             setFlash('error', count($errors) === 1 ? reset($errors) : 'Laporan belum disimpan. Sila betulkan ' . count($errors) . ' perkara yang ditanda.');
             redirect($back . '#cwSendTitle', 303);
@@ -398,6 +435,7 @@ if (!function_exists('handleCwReportSubmit')) {
             'current'  => $current,
             'review'   => $review,
             'warnings' => $review !== null ? cwSubmitWarnings($review, $typed) : [],
+            'errorLinks' => cwSubmitErrorLinks($errors, (string) ($raw['pdf_again'] ?? '')),
             'due'      => cwDue($month),
             'overdue'  => cwOverdue($r),
             'flash'    => pullFlash(),

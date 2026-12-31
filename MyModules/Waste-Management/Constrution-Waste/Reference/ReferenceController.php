@@ -90,8 +90,11 @@ if (!function_exists('handleCwReference')) {
         $action = is_string($_POST['tindakan'] ?? null) ? $_POST['tindakan'] : '';
         $list   = is_string($_POST['senarai'] ?? null) && in_array($_POST['senarai'], ['panel', 'areas'], true) ? $_POST['senarai'] : '';
         $code   = is_string($_POST['kod'] ?? null) ? $_POST['kod'] : '';
-        $fail   = static function (string $message, string $anchor) use ($self): never {
+        $fail   = static function (string $message, string $anchor, string $field = '') use ($self): never {
             $_SESSION['cw_ref_old'] = ['form' => $anchor, 'post' => array_intersect_key($_POST, array_flip(['nama', 'ejaan', 'dalam', 'had', 'nota', 'kod']))];
+            if ($field !== '') {
+                $_SESSION['cw_error_field'] = $field; // ditanda pada halaman oleh Shared/FlashAlert.php
+            }
             setFlash('error', $message);
             redirect($self . '#' . $anchor, 303);
         };
@@ -100,25 +103,30 @@ if (!function_exists('handleCwReference')) {
             case 'LIMITS':
                 $values  = [];
                 $changes = [];
+                $wrong   = [];   // every limit out of range, reported together: field => message
                 foreach (CwReference::limitRows() as $key => ['label' => $label, 'min' => $min, 'max' => $max, 'unit' => $unit]) {
                     $v = is_string($_POST['had'][$key] ?? null) ? trim($_POST['had'][$key]) : '';
                     if (preg_match('/^\d{1,6}$/', $v) !== 1 || (int) $v < $min || (int) $v > $max) {
-                        $fail(sprintf('%s mesti nombor bulat antara %s dan %s.', $label, number_format($min), number_format($max)), 'had');
+                        $wrong["had[{$key}]"] = sprintf('%s mesti nombor bulat antara %s dan %s.', $label, number_format($min), number_format($max));
+                        continue;
                     }
                     $values[$key] = (int) $v;
                     if ((int) $v !== CwReference::limit($key)) {
                         $changes[$key] = $label . ' ' . number_format(CwReference::limit($key)) . ' → ' . number_format((int) $v) . ($unit === '%' ? '%' : ' ' . $unit);
                     }
                 }
+                if ($wrong !== []) {
+                    $fail(implode(' ', $wrong), 'had', implode(' ', array_keys($wrong)));
+                }
                 if ($values['TRIP_KG_MIN'] >= $values['TRIP_KG_MAX']) {
-                    $fail('Berat minimum mesti kurang daripada berat maksimum.', 'had');
+                    $fail('Berat minimum mesti kurang daripada berat maksimum.', 'had', 'had[TRIP_KG_MIN] had[TRIP_KG_MAX]');
                 }
                 if ($changes === []) {
                     $fail('Tiada had yang diubah.', 'had');
                 }
                 $note = is_string($_POST['nota'] ?? null) ? trim($_POST['nota']) : '';
                 if (mb_strlen($note) < 5 || mb_strlen($note) > CW_REF_NOTE_MAX) {
-                    $fail(sprintf('Sebab perubahan mesti antara 5 dan %d aksara.', CW_REF_NOTE_MAX), 'had');
+                    $fail(sprintf('Sebab perubahan mesti antara 5 dan %d aksara.', CW_REF_NOTE_MAX), 'had', 'nota');
                 }
                 CwReference::setLimits($values, $changes, $note);
                 setFlash('success', 'Had semakan disimpan. Ia digunakan bagi fail trip yang dimuat naik selepas ini.');
@@ -129,11 +137,12 @@ if (!function_exists('handleCwReference')) {
                     break;
                 }
                 $anchor = 'senarai-' . $list;
+                $newId                = $list === 'panel' ? 'refPanelNew' : 'refAreaNew'; // kotak dalam borang Tambah (Reference.php)
                 [$name, $error]       = cwReferenceName($list, '');
-                $error !== null && $fail($error, $anchor);
+                $error !== null && $fail($error, $anchor, '#' . $newId);
                 $new                  = CwReference::newCode($list);
                 [$spellings, $error]  = cwReferenceSpellings($list, $new);
-                $error !== null && $fail($error, $anchor);
+                $error !== null && $fail($error, $anchor, '#' . $newId . 'Sp');
                 $inside = $list === 'areas' && ($_POST['dalam'] ?? '') === '1';
                 CwReference::addItem($list, $name, $spellings, $list === 'areas' ? $inside : true,
                     '"' . $name . '" ditambah' . ($list === 'areas' ? ($inside ? ' (dalam Shah Alam)' : ' (luar Shah Alam)') : ''));
@@ -150,10 +159,10 @@ if (!function_exists('handleCwReference')) {
                 $name   = $old;
                 if (!($list === 'areas' && CwReference::isFixedArea($code))) {
                     [$name, $error] = cwReferenceName($list, $code);
-                    $error !== null && $fail($error, $anchor);
+                    $error !== null && $fail($error, $anchor, 'nama');
                 }
                 [$spellings, $error] = cwReferenceSpellings($list, $code);
-                $error !== null && $fail($error, $anchor);
+                $error !== null && $fail($error, $anchor, 'ejaan');
                 $before  = CwReference::spellingsOf($list, $code);
                 $changes = [];
                 if ($name !== $old) {

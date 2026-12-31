@@ -47,6 +47,23 @@ if (!function_exists('handleCwAnalysis')) {
         return ['dari' => $pick('dari', $from), 'hingga' => $pick('hingga', $to), 'semua' => ($_GET['semua'] ?? '') === '1'];
     }
 
+    /** A note when a month in the URL was replaced (no figures, or not a month); null when both were used. */
+    function cwAnalysisNote(array $choices): ?string
+    {
+        $asked = [];
+        foreach (['dari', 'hingga'] as $key) {
+            $value = $_GET[$key] ?? null;
+            if (is_string($value) && $value !== '' && $value !== $choices[$key]) {
+                $asked[] = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) === 1 ? cwMonthName($value) : '"' . $value . '"';
+            }
+        }
+        if ($asked === []) {
+            return null;
+        }
+
+        return sprintf('Tiada angka bagi %s. Dipaparkan: %s hingga %s.', implode(' dan ', $asked), cwMonthName($choices['dari']), cwMonthName($choices['hingga']));
+    }
+
     /** The months that are counted. @return list<array<string,mixed>> */
     function cwCounted(array $all, string $from, string $to, bool $withOpen): array
     {
@@ -133,6 +150,7 @@ if (!function_exists('handleCwAnalysis')) {
             'query'     => ['dari' => $from, 'hingga' => $to] + ($withOpen ? ['semua' => '1'] : []),
             'presets'   => cwPresets($all),
             'badRange'  => $from > $to,
+            'monthNote' => cwAnalysisNote($choices),
             'used'      => $used,
             'left'      => $have - count($used),
             'noData'    => count($inRange) - $have,
@@ -162,7 +180,7 @@ if (!function_exists('handleCwAnalysis')) {
                 $trips[$code] = $trips[$code] === null || $t === null ? null : $trips[$code] + (int) $t;
             }
         }
-        $html = '<div class="table-responsive"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">' . e(CW_BREAKDOWN_HEAD[$key]) . '</th><th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th></tr></thead><tbody class="tabular-nums">';
+        $html = '<div class="table-responsive" data-cw-label="' . e('Jadual mengikut ' . mb_strtolower(CW_BREAKDOWN_HEAD[$key])) . '"><table class="table table-isisa align-middle mb-0"><thead><tr><th scope="col">' . e(CW_BREAKDOWN_HEAD[$key]) . '</th><th scope="col" class="text-end">Trip</th><th scope="col" class="text-end">Berat (tan)</th><th scope="col" class="text-end">Bahagian</th></tr></thead><tbody class="tabular-nums">';
         foreach (cwBreakdown($key) as $code => $name) {
             $html .= '<tr><th scope="row" class="fw-normal">' . e($name) . '</th><td class="text-end">' . e(cwInt($trips[$code])) . '</td><td class="text-end">' . e(cwTonnes($totals[$code])) . '</td><td class="text-end">' . cwPercent($totals[$code], $sum) . '</td></tr>';
         }
@@ -179,6 +197,10 @@ if (!function_exists('handleCwAnalysis')) {
         }
         $all     = CwReport::all();
         $choices = cwAnalysisChoices($all);
+        $note    = cwAnalysisNote($choices);
+        if ($note !== null) {
+            respondError(400, $note); // no file for months that were not asked for
+        }
         $used    = cwCounted($all, $choices['dari'], $choices['hingga'], $choices['semua']);
         audit('EXPORTED', 'cw_report', 0, null, ['report' => 'analysis'] + $choices);
 

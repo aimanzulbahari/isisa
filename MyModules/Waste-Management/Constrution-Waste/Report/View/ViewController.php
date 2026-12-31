@@ -49,6 +49,7 @@ if (!function_exists('cwViewNote')) {
         if (mb_strlen($note) < CW_REASON_MIN || mb_strlen($note) > CW_NOTE_MAX) {
             setFlash('error', sprintf('%s mesti antara %d dan %d aksara.', $what, CW_REASON_MIN, CW_NOTE_MAX));
             $_SESSION['cw_view_old'] = [$field => mb_substr($note, 0, CW_NOTE_MAX)];
+            $_SESSION['cw_error_field'] = $field;
 
             return null;
         }
@@ -69,14 +70,16 @@ if (!function_exists('cwViewNote')) {
         $acts   = $get('cadangan');
         $_SESSION['cw_view_old'] = ['rumusan' => mb_substr($text, 0, CW_SUMMARY_MAX), 'isu' => mb_substr($issues, 0, CW_SUMMARY_PART_MAX), 'cadangan' => mb_substr($acts, 0, CW_SUMMARY_PART_MAX)];
 
-        $error = match (true) {
-            mb_strlen($text) < CW_SUMMARY_MIN || mb_strlen($text) > CW_SUMMARY_MAX => sprintf('Rumusan mesti antara %d dan %s aksara.', CW_SUMMARY_MIN, number_format(CW_SUMMARY_MAX)),
-            mb_strlen($issues) > CW_SUMMARY_PART_MAX                                => sprintf('Isu dan pemerhatian terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)),
-            mb_strlen($acts) > CW_SUMMARY_PART_MAX                                  => sprintf('Cadangan tindakan terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)),
-            default                                                                 => null,
-        };
-        if ($error !== null) {
-            return $error;
+        // Semua kesilapan sekali gus; medan yang salah ditanda pada halaman (Shared/FlashAlert.php)
+        $errors = array_filter([
+            'rumusan'  => mb_strlen($text) < CW_SUMMARY_MIN || mb_strlen($text) > CW_SUMMARY_MAX ? sprintf('Rumusan mesti antara %d dan %s aksara.', CW_SUMMARY_MIN, number_format(CW_SUMMARY_MAX)) : null,
+            'isu'      => mb_strlen($issues) > CW_SUMMARY_PART_MAX ? sprintf('Isu dan pemerhatian terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)) : null,
+            'cadangan' => mb_strlen($acts) > CW_SUMMARY_PART_MAX ? sprintf('Cadangan tindakan terlalu panjang (maksimum %s aksara).', number_format(CW_SUMMARY_PART_MAX)) : null,
+        ]);
+        if ($errors !== []) {
+            $_SESSION['cw_error_field'] = implode(' ', array_keys($errors));
+
+            return implode(' ', $errors);
         }
         unset($_SESSION['cw_view_old']);
 
@@ -129,6 +132,9 @@ if (!function_exists('cwViewNote')) {
         };
         if ($error !== null) {
             $_SESSION['cw_view_old'] = ['betul' => $raw];
+            if ($error !== 'Tiada angka yang diubah.' && !$bad) {
+                $_SESSION['cw_error_field'] = 'sebab';
+            }
 
             return $error;
         }
@@ -168,16 +174,18 @@ if (!function_exists('cwViewNote')) {
 
         $min = CwReference::limit('TRIP_KG_MIN');
         $max = CwReference::limit('TRIP_KG_MAX');
-        $error = match (true) {
-            !$remove && !isset(CwReference::TYPES[$type])                            => 'Pilih jenis sisa.',
-            !$remove && !isset(CwReference::areas()[$area])                            => 'Pilih kawasan.',
-            !$remove && (preg_match('/^\d{1,6}$/', $weight) !== 1 || (int) $weight < $min || (int) $weight > $max) => sprintf('Berat mesti nombor bulat antara %s dan %s kg.', number_format($min), number_format($max)),
-            mb_strlen($remark) > 100                                                 => 'Nama syarikat terlalu panjang (maksimum 100 aksara).',
-            mb_strlen($reason) < CW_REASON_MIN || mb_strlen($reason) > CW_NOTE_MAX   => sprintf('Sebab pembetulan mesti antara %d dan %d aksara.', CW_REASON_MIN, CW_NOTE_MAX),
-            default                                                                  => null,
-        };
-        if ($error !== null) {
-            return $error;
+        // Semua kesilapan sekali gus; medan yang salah ditanda pada halaman (Shared/FlashAlert.php)
+        $errors = array_filter([
+            'jenis'   => !$remove && !isset(CwReference::TYPES[$type]) ? 'Pilih jenis sisa.' : null,
+            'kawasan' => !$remove && !isset(CwReference::areas()[$area]) ? 'Pilih kawasan.' : null,
+            'berat'   => !$remove && (preg_match('/^\d{1,6}$/', $weight) !== 1 || (int) $weight < $min || (int) $weight > $max) ? sprintf('Berat mesti nombor bulat antara %s dan %s kg.', number_format($min), number_format($max)) : null,
+            'catatan' => mb_strlen($remark) > 100 ? 'Nama syarikat terlalu panjang (maksimum 100 aksara).' : null,
+            'sebab'   => mb_strlen($reason) < CW_REASON_MIN || mb_strlen($reason) > CW_NOTE_MAX ? sprintf('Sebab pembetulan mesti antara %d dan %d aksara.', CW_REASON_MIN, CW_NOTE_MAX) : null,
+        ]);
+        if ($errors !== []) {
+            $_SESSION['cw_error_field'] = implode(' ', array_keys($errors));
+
+            return implode(' ', $errors);
         }
 
         $label = static fn (array $t): array => [
@@ -293,7 +301,7 @@ if (!function_exists('cwViewNote')) {
             case 'TERIMA':
                 $r['step'] = 2;
                 cwLog($r, 'Laporan diterima', $actor);
-                $msg = "Laporan {$month} diterima. Tambah cerapan jika ada, kemudian rekod dalam sistem.";
+                $msg = "Laporan {$month} diterima. Tulis rumusan PPKP untuk jawatankuasa, kemudian rekod dalam sistem.";
                 break;
 
             case 'KEMBALI':
@@ -373,15 +381,20 @@ if (!function_exists('cwViewNote')) {
                 }
                 $explain = [];
                 $missing = 0;
+                $missingFields = [];
                 foreach ($r['recon']['items'] ?? [] as $c) {
                     if ($c['ok'] === false) {
                         $text = is_string($_POST['penjelasan'][$c['code']] ?? null) ? trim($_POST['penjelasan'][$c['code']]) : '';
                         $explain[$c['code']] = mb_substr($text, 0, CW_NOTE_MAX);
-                        $missing += mb_strlen($text) < CW_REASON_MIN ? 1 : 0;
+                        if (mb_strlen($text) < CW_REASON_MIN) {
+                            $missing++;
+                            $missingFields[] = 'penjelasan[' . $c['code'] . ']';
+                        }
                     }
                 }
                 if ($missing) {
                     $_SESSION['cw_view_old'] = ['penjelasan' => $explain];
+                    $_SESSION['cw_error_field'] = implode(' ', $missingFields);
                     setFlash('error', 'Tulis penjelasan (sekurang-kurangnya ' . CW_REASON_MIN . ' aksara) bagi setiap semakan yang tidak lulus.');
                     redirect($back . '#tindakan', 303);
                 }

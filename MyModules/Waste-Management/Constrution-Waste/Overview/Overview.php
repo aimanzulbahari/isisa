@@ -28,6 +28,7 @@ $r    = $view['r'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -40,6 +41,7 @@ $r    = $view['r'];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Shared/FlashAlert.php'; ?>
 
                 <?php $cwBannerPost = routeUrl('waste-construction-overview'); require dirname(__DIR__) . '/Shared/SampleBanner.php'; ?>
 
@@ -48,7 +50,7 @@ $r    = $view['r'];
                     <div class="col-12 col-xl-7">
                         <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovLatestTitle">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                                <h3 class="h6 fw-semibold mb-0" id="ovLatestTitle">Laporan Terkini</h3>
+                                <h2 class="h6 fw-semibold mb-0" id="ovLatestTitle">Laporan Terkini</h2>
                                 <a href="<?= e(routeUrl('waste-construction-report')) ?>" class="small">Semua bulan</a>
                             </div>
                             <div class="row g-3">
@@ -57,7 +59,7 @@ $r    = $view['r'];
                                         <div class="border rounded-3 p-3 h-100">
                                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                                 <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $x['month']])) ?>" class="fw-semibold"><?= e(cwMonthName($x['month'])) ?></a>
-                                                <span class="badge-status badge-status-<?= e($st['badge']) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($st['name']) ?></span>
+                                                <span class="badge-status badge-status-<?= e($st['badge']) ?>"><i class="bi bi-circle-fill" aria-hidden="true"></i><?= e($st['name']) ?></span>
                                             </div>
                                             <p class="small text-muted mb-0">
                                                 <?php if ($x['step'] === 6): ?>
@@ -79,7 +81,7 @@ $r    = $view['r'];
                     <!-- Tindakan pengguna ini -->
                     <div class="col-12 col-xl-5">
                         <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovTodoTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="ovTodoTitle">Perlu Tindakan Anda</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="ovTodoTitle">Perlu Tindakan Anda</h2>
                             <?php if ($view['todo'] === []): ?>
                                 <p class="small text-muted">Tiada laporan menunggu tindakan anda.</p>
                             <?php else: ?>
@@ -103,10 +105,10 @@ $r    = $view['r'];
 
                 <!-- Angka satu bulan -->
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <h3 class="h6 fw-semibold mb-0">
+                    <h2 class="h6 fw-semibold mb-0">
                         Angka <?= e(cwMonthName($view['month'])) ?>
                         <?php if ($r['step'] !== 6): ?><span class="badge-status badge-status-warning ms-1">Belum dikunci; angka mungkin berubah</span><?php endif; ?>
-                    </h3>
+                    </h2>
                     <form method="get" action="<?= e(routeUrl('waste-construction-overview')) ?>" class="table-toolbar">
                         <label for="ovMonth" class="small fw-semibold">Bulan</label>
                         <select id="ovMonth" name="bulan" class="form-select toolbar-ctl toolbar-select">
@@ -140,7 +142,7 @@ $r    = $view['r'];
                         <div class="col-12 col-xl-7">
                             <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovAreaTitle">
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                                    <h3 class="h6 fw-semibold mb-0" id="ovAreaTitle">Mengikut Kawasan</h3>
+                                    <h2 class="h6 fw-semibold mb-0" id="ovAreaTitle">Mengikut Kawasan</h2>
                                     <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $view['month'], 'tab' => 'kawasan'])) ?>" class="small">Butiran kawasan</a>
                                 </div>
                                 <?= cwAreaTable($view['areas']) ?>
@@ -150,7 +152,7 @@ $r    = $view['r'];
                     <div class="col-12<?= $view['areas'] !== null ? ' col-xl-5' : '' ?>">
                         <section class="isisa-card p-3 p-md-4 h-100" aria-labelledby="ovSumTitle">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                                <h3 class="h6 fw-semibold mb-0" id="ovSumTitle">Rumusan PPKP</h3>
+                                <h2 class="h6 fw-semibold mb-0" id="ovSumTitle">Rumusan PPKP</h2>
                                 <a href="<?= e(routeUrl('waste-construction-report-view', ['bulan' => $view['month']])) ?>#rumusan" class="small">Buka rekod</a>
                             </div>
                             <?php if ($view['summary'] !== null): ?>
@@ -169,7 +171,7 @@ $r    = $view['r'];
                 <section class="isisa-card p-3 p-md-4" aria-labelledby="ovChartTitle">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <div>
-                            <h3 class="h6 fw-semibold mb-1" id="ovChartTitle">Berat Diterima Mengikut Jenis Sisa, <?= e($view['year']) ?></h3>
+                            <h2 class="h6 fw-semibold mb-1" id="ovChartTitle">Berat Diterima Mengikut Jenis Sisa, <?= e($view['year']) ?></h2>
                             <p class="small text-muted mb-0">Tan sebulan. Klik bar untuk membuka rekod bulan itu.</p>
                         </div>
                         <a href="<?= e(routeUrl('waste-construction-committee', ['bulan' => $view['month']])) ?>" class="small">Laporan jawatankuasa</a>
@@ -195,7 +197,7 @@ $r    = $view['r'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

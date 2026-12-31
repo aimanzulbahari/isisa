@@ -56,6 +56,7 @@ $faq = [
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -68,12 +69,13 @@ $faq = [
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Shared/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <div class="col-12 col-xl-8 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Aliran kerja modul -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="helpStepsTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpStepsTitle">Cara Modul Ini Berfungsi</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpStepsTitle">Cara Modul Ini Berfungsi</h2>
                             <p class="text-muted small mb-3">Satu rekod bagi setiap bulan, dari laporan <?= e(CwReport::OPERATOR) ?> hingga laporan jawatankuasa.</p>
                             <ol class="list-unstyled mb-0 d-flex flex-column gap-3">
                                 <?php foreach ($steps as $i => [$title, $who, $text, $route, $page]): ?>
@@ -91,7 +93,7 @@ $faq = [
 
                         <!-- Soalan lazim -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="helpFaqTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="helpFaqTitle">Soalan Lazim</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="helpFaqTitle">Soalan Lazim</h2>
                             <div class="d-flex flex-column gap-2">
                                 <?php foreach ($faq as [$q, $a]): ?>
                                     <details class="border rounded-3 px-3 py-2">
@@ -106,7 +108,7 @@ $faq = [
                     <div class="col-12 col-xl-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Hubungi -->
                         <aside class="isisa-card p-3 p-md-4" aria-labelledby="helpContactTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpContactTitle">Hubungi</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpContactTitle">Hubungi</h2>
                             <p class="text-muted small mb-3">Nama, telefon dan e-mel pegawai akan dimasukkan apabila disahkan oleh JKAKS.</p>
                             <dl class="small mb-3">
                                 <dt>Pegawai bertanggungjawab modul</dt>
@@ -123,9 +125,14 @@ $faq = [
 
                         <!-- Maklum balas -->
                         <section class="isisa-card p-3 p-md-4" id="maklum-balas" aria-labelledby="helpFeedbackTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="helpFeedbackTitle">Maklum Balas</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="helpFeedbackTitle">Maklum Balas</h2>
                             <p class="text-muted small mb-3">Pertanyaan, masalah atau cadangan tentang modul ini.</p>
-                            <form method="post" action="<?= e(routeUrl('waste-construction-help')) ?>" novalidate data-fw-validate class="form-isisa">
+                            <!-- Dinyatakan sebelum dihantar: maklum balas belum disimpan dalam pangkalan data (HelpController.php) -->
+                            <div class="alert alert-warning small d-flex align-items-start gap-2 mb-3" role="note">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                <span>Contoh sahaja: maklum balas belum sampai kepada pegawai. Ia disimpan dalam sesi anda dan hilang apabila log keluar.</span>
+                            </div>
+                            <form method="post" action="<?= e(routeUrl('waste-construction-help')) ?>" novalidate data-cw-validate class="form-isisa">
                                 <?= csrfField() ?>
                                 <div class="mb-3">
                                     <label for="feedbackSubject" class="form-label">Jenis</label>
@@ -147,7 +154,7 @@ $faq = [
                             </form>
 
                             <?php if ($view['mine'] !== []): ?>
-                                <h4 class="small fw-semibold mt-4 mb-2">Maklum Balas Anda</h4>
+                                <h3 class="small fw-semibold mt-4 mb-2">Maklum Balas Anda</h3>
                                 <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                                     <?php foreach ($view['mine'] as $fb): ?>
                                         <li class="border-top pt-2">
@@ -176,7 +183,7 @@ $faq = [
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

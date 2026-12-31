@@ -24,7 +24,7 @@ $cwBannerSample = CwReport::sampleMonths() !== null;
             <form method="post" action="<?= e($cwBannerPost) ?>" class="table-toolbar justify-content-start<?= $cwBannerSample ? ' mt-2' : '' ?>">
                 <?= csrfField() ?>
                 <label for="cwTry" class="fw-semibold">Cuba halaman ini sebagai</label>
-                <select id="cwTry" name="cuba_sebagai" class="form-select toolbar-ctl toolbar-select" style="width: auto; min-width: 170px; max-width: 100%; padding-right: 2.25rem;">
+                <select id="cwTry" name="cuba_sebagai" class="form-select toolbar-ctl toolbar-select cw-try-select">
                     <option value="">Pentadbir</option>
                     <?php foreach (CW_TRY as $cwBannerKey => $cwBannerTitle): ?>
                         <option value="<?= e($cwBannerKey) ?>" <?= $cwBannerActor['trying'] && $cwBannerActor['key'] === $cwBannerKey ? 'selected' : '' ?>><?= e($cwBannerTitle) ?></option>

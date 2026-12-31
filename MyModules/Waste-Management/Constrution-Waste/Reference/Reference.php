@@ -32,6 +32,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -44,6 +45,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Shared/FlashAlert.php'; ?>
 
                 <?php $cwBannerPost = $view['self']; require dirname(__DIR__) . '/Shared/SampleBanner.php'; ?>
 
@@ -57,10 +59,10 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                 <div class="row g-3 g-lg-4">
                     <!-- Had semakan fail trip (cw_setting) -->
                     <div class="col-12 col-lg-8">
-                        <form id="had" method="post" action="<?= e($view['self']) ?>" novalidate class="isisa-card p-3 p-md-4 h-100" style="scroll-margin-top: 5rem;">
+                        <form id="had" method="post" action="<?= e($view['self']) ?>" novalidate class="isisa-card p-3 p-md-4 h-100">
                             <?= csrfField() ?>
                             <input type="hidden" name="tindakan" value="LIMITS">
-                            <h3 class="h6 fw-semibold mb-1">Had Semakan Fail Trip</h3>
+                            <h2 class="h6 fw-semibold mb-1">Had Semakan Fail Trip</h2>
                             <p class="text-muted small mb-3">Digunakan semasa fail trip <?= e(CwReport::OPERATOR) ?> dibaca. Perubahan digunakan bagi fail yang dimuat naik selepas ini; bulan yang sudah dihantar tidak berubah.</p>
                             <fieldset class="form-isisa"<?= $ro ?>>
                                 <div class="row g-3 mb-3">
@@ -92,7 +94,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                     <!-- Sejarah perubahan (audits) -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 h-100" aria-labelledby="refLogTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h2>
                             <p class="text-muted small mb-3">Siapa mengubah apa dan bila.</p>
                             <?php if ($view['log'] === []): ?>
                                 <p class="small text-muted mb-0">Belum ada perubahan.</p>
@@ -112,8 +114,8 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
 
                     <!-- Panel kontraktor MBSA (ref_cw_panel_contractor) -->
                     <div class="col-12">
-                        <section class="isisa-card p-3 p-md-4" id="senarai-panel" style="scroll-margin-top: 5rem;" aria-labelledby="refPanelTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refPanelTitle">Panel Kontraktor MBSA</h3>
+                        <section class="isisa-card p-3 p-md-4" id="senarai-panel" aria-labelledby="refPanelTitle">
+                            <h2 class="h6 fw-semibold mb-1" id="refPanelTitle">Panel Kontraktor MBSA</h2>
                             <p class="text-muted small mb-3">Trip dari Shah Alam yang menamakan kontraktor ini dalam lajur REMARKS dikira sebagai Panel MBSA. Tulis ejaan lain yang digunakan <?= e(CwReport::OPERATOR) ?>, dipisahkan dengan koma. Nama tanpa "Sdn Bhd", "Enterprise" dan seumpamanya dikenali sendiri. Kontraktor tidak dipadam: yang dikeluarkan daripada panel kekal bagi trip lama dan ditanda jika muncul lagi.</p>
                             <div class="table-responsive">
                                 <table class="table table-isisa align-middle mb-3">
@@ -128,15 +130,15 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                     </thead>
                                     <tbody>
                                         <?php foreach ($view['panel'] as $code => [$name, $active]): $formId = 'ref-panel-' . $code; ?>
-                                            <tr id="<?= e($formId) ?>" style="scroll-margin-top: 5rem;">
+                                            <tr id="<?= e($formId) ?>">
                                                 <td>
-                                                    <input type="text" class="form-control form-control-sm" style="min-width: 12rem;" form="<?= e($formId) ?>-f" name="nama" value="<?= e($val($formId, 'nama', $name)) ?>" maxlength="<?= CW_REF_NAME_MAX ?>" aria-label="Nama kontraktor <?= e($name) ?>"<?= $ro ?>>
+                                                    <input type="text" class="form-control form-control-sm cw-input-wide" form="<?= e($formId) ?>-f" name="nama" value="<?= e($val($formId, 'nama', $name)) ?>" maxlength="<?= CW_REF_NAME_MAX ?>" aria-label="Nama kontraktor <?= e($name) ?>"<?= $ro ?>>
                                                 </td>
                                                 <td>
-                                                    <input type="text" class="form-control form-control-sm" style="min-width: 12rem;" form="<?= e($formId) ?>-f" name="ejaan" value="<?= e($val($formId, 'ejaan', implode(', ', CwReference::spellingsOf('panel', $code)))) ?>" placeholder="Tiada" aria-label="Ejaan lain bagi <?= e($name) ?>"<?= $ro ?>>
+                                                    <input type="text" class="form-control form-control-sm cw-input-wide" form="<?= e($formId) ?>-f" name="ejaan" value="<?= e($val($formId, 'ejaan', implode(', ', CwReference::spellingsOf('panel', $code)))) ?>" placeholder="Tiada" aria-label="Ejaan lain bagi <?= e($name) ?>"<?= $ro ?>>
                                                 </td>
                                                 <td class="text-end tabular-nums"><?= e(cwInt($view['uses']['panel'][$code] ?? 0)) ?></td>
-                                                <td><span class="badge-status badge-status-<?= $active ? 'success' : 'neutral' ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= $active ? 'Panel' : 'Bukan lagi panel' ?></span></td>
+                                                <td><span class="badge-status badge-status-<?= $active ? 'success' : 'neutral' ?>"><i class="bi bi-circle-fill" aria-hidden="true"></i><?= $active ? 'Panel' : 'Bukan lagi panel' ?></span></td>
                                                 <?php if ($view['mayEdit']): ?>
                                                     <td class="text-end">
                                                         <div class="d-inline-flex gap-1">
@@ -171,7 +173,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                     <?= csrfField() ?>
                                     <input type="hidden" name="tindakan" value="ADD">
                                     <input type="hidden" name="senarai" value="panel">
-                                    <h4 class="small fw-semibold mb-2">Tambah Kontraktor Panel</h4>
+                                    <h3 class="small fw-semibold mb-2">Tambah Kontraktor Panel</h3>
                                     <div class="row g-2 align-items-end">
                                         <div class="col-12 col-md-5">
                                             <label for="refPanelNew" class="form-label small">Nama</label>
@@ -192,8 +194,8 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
 
                     <!-- Kawasan (ref_cw_area) -->
                     <div class="col-12">
-                        <section class="isisa-card p-3 p-md-4" id="senarai-areas" style="scroll-margin-top: 5rem;" aria-labelledby="refAreaTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refAreaTitle">Kawasan</h3>
+                        <section class="isisa-card p-3 p-md-4" id="senarai-areas" aria-labelledby="refAreaTitle">
+                            <h2 class="h6 fw-semibold mb-1" id="refAreaTitle">Kawasan</h2>
                             <p class="text-muted small mb-3">Kawasan asal sisa, seperti dalam lajur DESTINATION fail trip. Trip dari kawasan di luar Shah Alam dikira "Bukan panel, luar Shah Alam". Tulis ejaan yang digunakan dalam fail, dipisahkan dengan koma. Nama Shah Alam dan Tidak dinyatakan tetap.</p>
                             <div class="table-responsive">
                                 <table class="table table-isisa align-middle mb-3">
@@ -208,17 +210,17 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                     </thead>
                                     <tbody>
                                         <?php foreach ($view['areas'] as $code => [$name, $inside]): $formId = 'ref-areas-' . $code; $fixed = CwReference::isFixedArea($code); ?>
-                                            <tr id="<?= e($formId) ?>" style="scroll-margin-top: 5rem;">
+                                            <tr id="<?= e($formId) ?>">
                                                 <td>
                                                     <?php if ($fixed): ?>
                                                         <span class="fw-medium"><?= e($name) ?></span>
                                                     <?php else: ?>
-                                                        <input type="text" class="form-control form-control-sm" style="min-width: 10rem;" form="<?= e($formId) ?>-f" name="nama" value="<?= e($val($formId, 'nama', $name)) ?>" maxlength="<?= CW_REF_NAME_MAX ?>" aria-label="Nama kawasan <?= e($name) ?>"<?= $ro ?>>
+                                                        <input type="text" class="form-control form-control-sm cw-input-name" form="<?= e($formId) ?>-f" name="nama" value="<?= e($val($formId, 'nama', $name)) ?>" maxlength="<?= CW_REF_NAME_MAX ?>" aria-label="Nama kawasan <?= e($name) ?>"<?= $ro ?>>
                                                     <?php endif; ?>
                                                 </td>
                                                 <td><?= $inside ? 'Ya' : 'Tidak' ?></td>
                                                 <td>
-                                                    <input type="text" class="form-control form-control-sm" style="min-width: 12rem;" form="<?= e($formId) ?>-f" name="ejaan" value="<?= e($val($formId, 'ejaan', implode(', ', CwReference::spellingsOf('areas', $code)))) ?>" placeholder="Tiada" aria-label="Ejaan bagi <?= e($name) ?>"<?= $ro ?>>
+                                                    <input type="text" class="form-control form-control-sm cw-input-wide" form="<?= e($formId) ?>-f" name="ejaan" value="<?= e($val($formId, 'ejaan', implode(', ', CwReference::spellingsOf('areas', $code)))) ?>" placeholder="Tiada" aria-label="Ejaan bagi <?= e($name) ?>"<?= $ro ?>>
                                                 </td>
                                                 <td class="text-end tabular-nums"><?= e(cwInt($view['uses']['areas'][$code] ?? 0)) ?></td>
                                                 <?php if ($view['mayEdit']): ?>
@@ -242,7 +244,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                     <?= csrfField() ?>
                                     <input type="hidden" name="tindakan" value="ADD">
                                     <input type="hidden" name="senarai" value="areas">
-                                    <h4 class="small fw-semibold mb-2">Tambah Kawasan</h4>
+                                    <h3 class="small fw-semibold mb-2">Tambah Kawasan</h3>
                                     <div class="row g-2 align-items-end">
                                         <div class="col-12 col-md-4">
                                             <label for="refAreaNew" class="form-label small">Nama</label>
@@ -256,8 +258,8 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                             <fieldset>
                                                 <legend class="form-label small mb-1">Dalam Shah Alam?</legend>
                                                 <div class="d-flex gap-3 pt-1">
-                                                    <label class="small d-inline-flex align-items-center gap-1"><input type="radio" class="form-check-input mt-0" name="dalam" value="0" <?= $inNew ? '' : 'checked' ?>>Tidak</label>
-                                                    <label class="small d-inline-flex align-items-center gap-1"><input type="radio" class="form-check-input mt-0" name="dalam" value="1" <?= $inNew ? 'checked' : '' ?>>Ya</label>
+                                                    <label class="small d-inline-flex align-items-center gap-1"><input type="radio" class="form-check-input cw-check mt-0" name="dalam" value="0" <?= $inNew ? '' : 'checked' ?>>Tidak</label>
+                                                    <label class="small d-inline-flex align-items-center gap-1"><input type="radio" class="form-check-input cw-check mt-0" name="dalam" value="1" <?= $inNew ? 'checked' : '' ?>>Ya</label>
                                                 </div>
                                             </fieldset>
                                         </div>
@@ -273,8 +275,8 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
 
                     <!-- Akaun McSynergy (user_assignment CONTRACTOR -> contractor_company MCS) -->
                     <div class="col-12">
-                        <section class="isisa-card p-3 p-md-4" id="akaun-mcs" style="scroll-margin-top: 5rem;" aria-labelledby="refAccountTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refAccountTitle">Akaun <?= e(CwReport::OPERATOR) ?></h3>
+                        <section class="isisa-card p-3 p-md-4" id="akaun-mcs" aria-labelledby="refAccountTitle">
+                            <h2 class="h6 fw-semibold mb-1" id="refAccountTitle">Akaun <?= e(CwReport::OPERATOR) ?></h2>
                             <p class="text-muted small mb-3">Akaun yang dipaut boleh menghantar laporan bulanan sebagai <?= e(CwReport::OPERATOR) ?>. Senarai ini menunjukkan akaun aktif dengan jenis peranan Kontraktor; akaun baharu dicipta oleh pentadbir sistem dalam Pengurusan Pengguna.</p>
                             <?php if ($view['accounts'] === []): ?>
                                 <p class="small text-muted mb-0">Tiada akaun dengan jenis peranan Kontraktor lagi.</p>
@@ -296,11 +298,11 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                                                     <td class="text-break"><?= e($a['email']) ?></td>
                                                     <td>
                                                         <?php if ($a['linked']): ?>
-                                                            <span class="badge-status badge-status-success"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Dipaut</span>
+                                                            <span class="badge-status badge-status-success"><i class="bi bi-circle-fill" aria-hidden="true"></i>Dipaut</span>
                                                         <?php elseif ($a['other'] !== null): ?>
-                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Dipaut kepada <?= e($a['other']) ?></span>
+                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" aria-hidden="true"></i>Dipaut kepada <?= e($a['other']) ?></span>
                                                         <?php else: ?>
-                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i>Tidak dipaut</span>
+                                                            <span class="badge-status badge-status-neutral"><i class="bi bi-circle-fill" aria-hidden="true"></i>Tidak dipaut</span>
                                                         <?php endif; ?>
                                                     </td>
                                                     <?php if ($view['mayEdit']): ?>
@@ -330,9 +332,9 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
                     <!-- Jenis sisa: tetap (bahagian J laporan jawatankuasa) -->
                     <div class="col-12">
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="refTypeTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refTypeTitle">Jenis Sisa</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="refTypeTitle">Jenis Sisa</h2>
                             <p class="text-muted small mb-3">Baris bahagian J laporan jawatankuasa, jadi senarai ini tetap. Menambah jenis baharu memerlukan perubahan pada laporan jawatankuasa.</p>
-                            <div class="table-responsive">
+                            <div class="table-responsive" data-cw-label="Jadual jenis sisa">
                                 <table class="table table-isisa align-middle mb-0">
                                     <thead>
                                         <tr>
@@ -370,7 +372,7 @@ $val = static fn (string $form, string $field, string $now): string => $old['for
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

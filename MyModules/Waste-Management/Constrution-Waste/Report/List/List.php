@@ -30,6 +30,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
     <?= fontLibrary('dashboard') ?>
     <?= cssLibrary('dashboard') ?>
     <link rel="stylesheet" href="<?= e(asset('assets/css/dashboard-css/main.css', true)) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/construction-waste-css/construction-waste.css', true)) ?>">
 </head>
 
 <body>
@@ -42,6 +43,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Shared/FlashAlert.php'; ?>
 
                 <?php $cwBannerPost = routeUrl('waste-construction-report'); require dirname(__DIR__, 2) . '/Shared/SampleBanner.php'; ?>
 
@@ -83,7 +85,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
                     <div class="table-head flex-column align-items-stretch mb-3">
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
                             <div>
-                                <h3 class="h6 fw-semibold mb-1">Laporan Bulanan MRF</h3>
+                                <h2 class="h6 fw-semibold mb-1">Laporan Bulanan MRF</h2>
                                 <p class="text-muted small mb-0">Satu rekod bagi setiap bulan, dari serahan <?= e(CwReport::OPERATOR) ?> hingga dikunci. Laporan perlu dihantar dalam <?= CwReport::DAYS_TO_SUBMIT ?> hari selepas akhir bulan.</p>
                             </div>
                             <?php if ($view['toSubmit'] !== null): ?>
@@ -105,8 +107,8 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
                                 <?php endforeach; ?>
                             </select>
                             <?php if ($view['actor']['key'] !== ''): ?>
-                                <label class="form-check d-inline-flex align-items-center gap-2 mb-0 small">
-                                    <input type="checkbox" class="form-check-input mt-0" name="tindakan" value="1" <?= $f['tindakan'] ? 'checked' : '' ?>>
+                                <label class="form-check cw-filter-check d-inline-flex align-items-center gap-2 mb-0 small">
+                                    <input type="checkbox" class="form-check-input cw-check mt-0" name="tindakan" value="1" <?= $f['tindakan'] ? 'checked' : '' ?>>
                                     <span>Perlu tindakan saya</span>
                                 </label>
                             <?php endif; ?>
@@ -118,33 +120,34 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-isisa align-middle">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Bulan</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Langkah Semasa</th>
-                                    <th scope="col" class="text-end">Trip</th>
-                                    <th scope="col" class="text-end">Berat (tan)</th>
-                                    <th scope="col">Dihantar</th>
-                                    <th scope="col" class="text-center" style="width: 80px;">Tindakan</th>
+                        <!-- Di telefon setiap bulan menjadi kad (cw-stack-sm); peranan ARIA mengekalkan struktur jadual untuk pembaca skrin -->
+                        <table class="table table-isisa align-middle cw-stack-sm" role="table">
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader">Bulan</th>
+                                    <th scope="col" role="columnheader">Status</th>
+                                    <th scope="col" role="columnheader">Langkah Semasa</th>
+                                    <th scope="col" role="columnheader" class="text-end">Trip</th>
+                                    <th scope="col" role="columnheader" class="text-end">Berat (tan)</th>
+                                    <th scope="col" role="columnheader">Dihantar</th>
+                                    <th scope="col" role="columnheader" class="text-center cw-col-action">Tindakan</th>
                                 </tr>
                             </thead>
-                            <tbody class="tabular-nums">
+                            <tbody class="tabular-nums" role="rowgroup">
                                 <?php if ($view['rows'] === []): ?>
-                                    <tr><td colspan="7" class="text-center text-muted py-4">Tiada laporan sepadan dengan tapisan.</td></tr>
+                                    <tr role="row"><td role="cell" colspan="7" class="text-center text-muted py-4">Tiada laporan sepadan dengan tapisan.</td></tr>
                                 <?php endif; ?>
                                 <?php foreach ($view['rows'] as $r): $url = routeUrl('waste-construction-report-view', ['bulan' => $r['month']]); ?>
-                                    <tr>
-                                        <td class="text-nowrap"><a href="<?= e($url) ?>" class="fw-semibold"><?= e(cwMonthName($r['month'])) ?></a></td>
-                                        <td>
-                                            <span class="badge-status badge-status-<?= e($r['status_info']['badge']) ?>"><i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($r['status_info']['name']) ?></span>
+                                    <tr role="row">
+                                        <td role="cell" data-label="Bulan" class="text-nowrap"><a href="<?= e($url) ?>" class="fw-semibold"><?= e(cwMonthName($r['month'])) ?></a></td>
+                                        <td role="cell" data-label="Status">
+                                            <span class="badge-status badge-status-<?= e($r['status_info']['badge']) ?>"><i class="bi bi-circle-fill" aria-hidden="true"></i><?= e($r['status_info']['name']) ?></span>
                                             <?php if ($r['amended']): ?><div class="small text-muted mt-1">Dipinda</div><?php endif; ?>
                                         </td>
-                                        <td class="small"><?= e(cwWaiting($r)) ?></td>
-                                        <td class="text-end"><?= cwHasData($r) ? e(cwInt($r['trips'])) : '—' ?></td>
-                                        <td class="text-end"><?= e(cwTonnes($r['tonnes'])) ?></td>
-                                        <td class="small">
+                                        <td role="cell" data-label="Langkah" class="small"><?= e(cwWaiting($r)) ?></td>
+                                        <td role="cell" data-label="Trip" class="text-end"><?= cwHasData($r) ? e(cwInt($r['trips'])) : '—' ?></td>
+                                        <td role="cell" data-label="Berat (tan)" class="text-end"><?= e(cwTonnes($r['tonnes'])) ?></td>
+                                        <td role="cell" data-label="Dihantar" class="small cw-col-note">
                                             <?php if ($r['imported']): ?>
                                                 <span class="text-muted">Diimport</span>
                                             <?php elseif ($r['submitted_at'] !== null && $r['step'] > 0): ?>
@@ -156,7 +159,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
                                                 <div class="text-danger mt-1"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <?= e($r['flag']) ?></div>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="text-center">
+                                        <td role="cell" data-label="Tindakan" class="text-center">
                                             <a href="<?= e($url) ?>" class="btn-action" aria-label="Lihat laporan <?= e(cwMonthName($r['month'])) ?>" title="Lihat"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                         </td>
                                     </tr>
@@ -181,7 +184,7 @@ $filtered = $f['q'] !== '' || $f['status'] !== '' || $f['tindakan'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $fl): ?>
+            <?php foreach ($view['flash'] as $fl): if (in_array($fl['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($fl['type'], ['success', 'error', 'warning', 'info'], true) ? $fl['type'] : 'info') ?>](<?= json_encode((string) $fl['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

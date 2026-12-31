@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Sisa Binaan: gaya khusus modul (dimuat selepas dashboard-css/main.css)
+   ========================================================================== */
+
+/* Fokus papan kekunci tidak tersorok di bawah bar atas yang melekat (WCAG 2.4.11).
+   Bar atas setinggi --isisa-header-height; pelayar menatal supaya kotak yang difokus berada di bawahnya */
+html,
+body {
+    scroll-padding-top: calc(var(--isisa-header-height, 64px) + 1rem);
+}
+
+/* Hantar Laporan: panel "Semakan dan Hantar" melekat di sisi (lajur xl) hanya apabila ia muat dalam skrin
+   (kelas ditambah oleh cw-submit-form.js). Jika lebih tinggi, ia ditatal bersama halaman: tiada kawasan tatal kedua
+   yang menyembunyikan kotak akuan dan butang Hantar (WCAG 2.4.11) */
+@media (min-width: 1200px) {
+    .cw-send-panel--sticky {
+        position: sticky;
+        top: calc(var(--isisa-header-height, 64px) + 1rem);
+    }
+}
+
+/* Pesanan ralat di bawah kotak fail trip: dipaparkan oleh skrip (atribut hidden dibuang) */
+.d-block-when-shown:not([hidden]) {
+    display: block;
+}
+
+/* Titik warna dalam lencana status (badges.css): saiz kecil yang sama di semua halaman modul */
+.badge-status > .bi-circle-fill {
+    font-size: 6px;
+}
+
+/* Warna siri carta (sama dengan CW_COLOURS dalam CwAnalysis.php, yang digunakan oleh PDF): setiap satu sekurang-kurangnya
+   3:1 berbanding putih dan kekal berbeza bagi pembaca buta warna */
+:root {
+    --cw-chart-1: #0d6cf2;
+    --cw-chart-2: #df7920;
+    --cw-chart-3: #124937;
+}
+
+/* Lebar lajur jadual modul */
+.cw-col-action { width: 5rem; }
+.cw-col-row { width: 5rem; }
+.cw-col-trips { width: 9rem; }
+.cw-col-tonnes { width: 11rem; }
+.cw-col-bar { width: 30%; }
+.cw-col-issue { min-width: 14rem; }
+.cw-col-note { min-width: 12rem; }
+
+/* Kotak teks dalam baris jadual Senarai Rujukan: cukup lebar untuk nama dan ejaan */
+.cw-input-wide { min-width: 12rem; }
+.cw-input-name { min-width: 10rem; }
+
+/* Senarai masalah fail trip (Hantar Laporan): ditatal dalam kotak pendek */
+.cw-scroll-short { max-height: 18rem; }
+
+/* Carta bar bertindan (Gambaran Keseluruhan, Jawatankuasa) */
+.cw-chart-box { height: 300px; }
+
+/* Bar berat dalam jadual Analisis; lebar ikut data (gaya sebaris) */
+.cw-bar {
+    height: 8px;
+    min-width: 2px;
+    border-radius: 4px;
+    background: var(--isisa-primary);
+}
+
+/* Pilihan "Cuba halaman ini sebagai" (banner data contoh): mengatasi lebar tetap .table-toolbar .toolbar-select */
+.table-toolbar .toolbar-select.cw-try-select,
+.cw-try-select {
+    width: auto;
+    min-width: 170px;
+    max-width: 100%;
+    padding-right: 2.25rem;
+}
+
+/* Senarai Trip di telefon: setiap trip menjadi kad dengan label di kiri, supaya berat dan butang Betulkan
+   kelihatan tanpa tatal ke sisi (WCAG 1.4.10). Peranan ARIA pada jadual mengekalkan struktur untuk pembaca skrin */
+@media (max-width: 767.98px) {
+    .cw-stack-sm thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .cw-stack-sm,
+    .cw-stack-sm tbody,
+    .cw-stack-sm tr,
+    .cw-stack-sm td {
+        display: block;
+        width: 100%;
+    }
+    .table.cw-stack-sm > tbody > tr {
+        border-bottom: 1px solid var(--bs-border-color);
+        padding: 0.625rem 0;
+    }
+    /* Mengatasi garis dan ruang sel .table-isisa: satu kad bagi setiap trip */
+    .table.cw-stack-sm > tbody > tr > td {
+        border: 0;
+        padding: 0.125rem 0.75rem;
+        background: transparent;
+    }
+    .table.cw-stack-sm > tbody > tr > td[data-label] {
+        position: relative;
+        padding-left: 7.5rem;
+        text-align: start !important;
+    }
+    .table.cw-stack-sm > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0.75rem;
+        width: 6.5rem;
+        font-weight: 600;
+        color: var(--bs-secondary-color);
+    }
+}
+
+/* Kotak semak penapis (Perlu tindakan saya, Termasuk bulan belum dikunci): cincin fokus sama seperti butang dan pautan portal */
+.cw-filter-check .form-check-input:focus-visible {
+    outline: 2px solid var(--isisa-secondary);
+    outline-offset: 2px;
+    border-color: var(--isisa-secondary);
+    box-shadow: 0 0 0 0.25rem rgba(106, 153, 78, 0.25); /* halo hijau portal, bukan biru Bootstrap */
+}
+
+/* Kotak semak dan butang radio modul yang belum dipilih: sempadan jelas (4.69:1), bukan kelabu pudar portal (1.23:1) */
+.form-check-input.cw-check:not(:checked):not(.is-invalid) {
+    border-color: var(--bs-secondary-color, #6c757d);
+}
+
+/* Jadual bulanan Jawatankuasa: tajuk lajur boleh dibalut supaya lajur Jumlah muat pada skrin 1366 px */
+.table.cw-year-table > thead > tr > th {
+    white-space: normal;
+    min-width: 5.5rem;
+}
+
+/* Senarai laporan di telefon: kotak min-width lajur nota tidak menolak kad melebihi skrin */
+@media (max-width: 767.98px) {
+    .table.cw-stack-sm > tbody > tr > td.cw-col-note {
+        min-width: 0;
+    }
+}

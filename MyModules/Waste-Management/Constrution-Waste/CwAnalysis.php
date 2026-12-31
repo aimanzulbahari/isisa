@@ -14,8 +14,12 @@ const CW_REVIEW_DAYS = 14;
 /** priority => [label, badge] */
 const CW_PRIORITY = [1 => ['Tinggi', 'danger'], 2 => ['Sederhana', 'warning'], 3 => ['Rendah', 'neutral']];
 
-/** Chart colours in the order of the types / sources (checked for colour-blind readers). */
-const CW_COLOURS = ['#2a78d6', '#eb6834', '#1baf7a'];
+/**
+ * Chart colours in the order of the types / sources. Each is at least 3:1 against white (WCAG 1.4.11) and
+ * the three stay apart for colour-blind readers (smallest OKLab difference 23 under protan, deutan and tritan
+ * simulation). Used by the page chart (cw-stacked-bar.js) and the committee PDF (cwChartSvg).
+ */
+const CW_COLOURS = ['#0d6cf2', '#df7920', '#124937'];
 
 if (!function_exists('cwWithData')) {
     /** The months that have figures. @return array<string,array<string,mixed>> */
@@ -45,7 +49,8 @@ if (!function_exists('cwWithData')) {
 
     function cwPercent(float $part, float $whole): string
     {
-        return $whole > 0 ? number_format($part / $whole * 100) . '%' : '—';
+        // One decimal place (user's decision, 30 Dec 2026): whole numbers made a column add up to 101%
+        return $whole > 0 ? number_format($part / $whole * 100, 1) . '%' : '—';
     }
 
     /** The month from the URL when it has figures, else the latest month that has. */
@@ -54,6 +59,18 @@ if (!function_exists('cwWithData')) {
         $have = array_keys(cwWithData($all));
 
         return is_string($input) && in_array($input, $have, true) ? $input : (string) end($have);
+    }
+
+    /** A note when the month asked for is not the one shown (no figures yet, or not a month); null when it is. */
+    function cwMonthNote(mixed $input, string $month): ?string
+    {
+        if (!is_string($input) || $input === '' || $input === $month) {
+            return null;
+        }
+
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $input) === 1
+            ? sprintf('Tiada angka bagi %s lagi. Dipaparkan: %s.', cwMonthName($input), cwMonthName($month))
+            : sprintf('Bulan tidak dikenali. Dipaparkan: %s.', cwMonthName($month));
     }
 
     /** Months with figures for a select, newest first. @return array<string,string> */

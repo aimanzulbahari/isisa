@@ -4,14 +4,35 @@ import { chartTooltip, axisTicks, gridStyle, bottomLegend } from './chart-defaul
  * Sisa Binaan: berat diterima sebulan (tan), bar bertindan mengikut jenis atau sumber sisa.
  * Data daripada atribut data-cw-chart (see CwAnalysis.php, cwChartData):
  *   { labels, names, urls, locked, series: [{ name, colour, data }] }
- * Bulan yang belum dikunci: warna pudar dan "*" pada nama bulan. Klik bar membuka rekod bulan itu
+ * Bulan yang belum dikunci: jalur serong putih (bukan warna pudar, supaya kontras kekal) dan "*" pada nama bulan. Klik bar membuka rekod bulan itu
  * (pautan yang sama ada dalam jadual, untuk papan kekunci).
  */
+/** The series colour with white diagonal stripes, for months not yet locked. */
+function stripes(colour) {
+    const tile = document.createElement('canvas');
+    tile.width = 8;
+    tile.height = 8;
+    const ctx = tile.getContext('2d');
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 8, 8);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-2, 10); ctx.lineTo(10, -2);
+    ctx.moveTo(-2, 2); ctx.lineTo(2, -2);
+    ctx.moveTo(6, 10); ctx.lineTo(10, 6);
+    ctx.stroke();
+    return ctx.createPattern(tile, 'repeat');
+}
+
 export function initCwStackedBar() {
     if (typeof Chart === 'undefined') return;
 
     document.querySelectorAll('canvas[data-cw-chart]').forEach((canvas) => {
         const data = JSON.parse(canvas.dataset.cwChart);
+        // Warna siri daripada token modul (--cw-chart-1..3 dalam construction-waste.css); warna dari PHP jika tiada
+        const css = getComputedStyle(canvas);
+        data.series.forEach((s, i) => { s.colour = css.getPropertyValue(`--cw-chart-${i + 1}`).trim() || s.colour; });
         const tan = (value) => value.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const total = (i) => data.series.reduce((sum, s) => sum + (s.data[i] || 0), 0);
 
@@ -22,16 +43,18 @@ export function initCwStackedBar() {
                 datasets: data.series.map((s) => ({
                     label: s.name,
                     data: s.data,
-                    backgroundColor: data.locked.map((locked) => (locked ? s.colour : s.colour + '99')),
-                    // Garis putih nipis memisahkan bahagian yang bertindan
+                    backgroundColor: data.locked.map((locked) => (locked ? s.colour : stripes(s.colour))),
+                    // Garis putih memisahkan bahagian yang bertindan
                     borderColor: '#ffffff',
-                    borderWidth: { top: 1 },
+                    borderWidth: { top: 2 },
                     maxBarThickness: 30
                 }))
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                // Tiada animasi bagi pengguna yang meminta gerakan dikurangkan
+                animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
                 interaction: { mode: 'index', intersect: false },
                 onClick: (event, items) => {
                     const url = items.length ? data.urls[items[0].index] : null;

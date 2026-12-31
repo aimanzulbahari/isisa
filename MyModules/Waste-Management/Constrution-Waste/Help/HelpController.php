@@ -38,6 +38,7 @@ if (!function_exists('handleCwHelp')) {
         };
         if ($error !== null) {
             setFlash('error', $error);
+            $_SESSION['cw_error_field'] = array_key_exists($subject, CW_FEEDBACK_SUBJECTS) ? 'mesej' : 'perkara';
             $_SESSION['cw_feedback_old'] = ['perkara' => $subject, 'mesej' => mb_substr($message, 0, CW_FEEDBACK_MAX)];
             redirect($self, 303);
         }
@@ -46,7 +47,7 @@ if (!function_exists('handleCwHelp')) {
         $ref   = sprintf('MB-SB-%s-%05d', date('Y'), count($all) + 1);
         $all[] = ['reference_no' => $ref, 'subject' => $subject, 'message' => $message, 'at' => date('Y-m-d H:i')];
         $_SESSION['cw_feedback'] = $all;
-        setFlash('success', "Terima kasih. Nombor rujukan maklum balas anda: {$ref}.");
+        setFlash('success', "Contoh sahaja: maklum balas belum dihantar kepada pegawai. Disimpan dalam sesi ini dengan rujukan {$ref}.");
         redirect($self, 303);
     }
 

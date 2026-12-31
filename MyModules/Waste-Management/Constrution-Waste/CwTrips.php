@@ -74,7 +74,12 @@ if (!function_exists('cwTripFromRow')) {
         $weight = str_replace([',', ' '], '', $cell(3));
         $kg = preg_match('/^\d{1,6}$/', $weight) === 1 ? (int) $weight : null;
         if ($kg === null) {
-            $errors[] = 'Berat "' . $cell(3) . '" bukan nombor bulat (kg).';
+            $errors[] = 'Berat "' . $cell(3) . '" ' . match (true) {
+                preg_match('/^-\d+(\.\d+)?$/', $weight) === 1 => 'tidak boleh negatif.',
+                preg_match('/^\d+\.\d+$/', $weight) === 1   => 'mesti nombor bulat (kg), tanpa titik perpuluhan.',
+                preg_match('/^\d+$/', $weight) === 1          => sprintf('di luar julat %s hingga %s kg.', number_format(CwReference::limit('TRIP_KG_MIN')), number_format(CwReference::limit('TRIP_KG_MAX'))),
+                default                                        => 'bukan nombor (kg).',
+            };
         } elseif ($kg < CwReference::limit('TRIP_KG_MIN') || $kg > CwReference::limit('TRIP_KG_MAX')) {
             $errors[] = sprintf('Berat %s kg di luar julat %s hingga %s kg.', number_format($kg), number_format(CwReference::limit('TRIP_KG_MIN')), number_format(CwReference::limit('TRIP_KG_MAX')));
         }
