@@ -19,7 +19,7 @@ $pg    = $view['page'];
 $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -54,6 +54,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
             <main class="content-area">
                 <!-- BREADCRUMBS -->
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
@@ -89,7 +90,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Senarai Premis</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Senarai Premis</h2>
                                     <p class="text-muted small mb-0">Premis dalam program kutipan sisa makanan</p>
                                 </div>
 
@@ -186,23 +187,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): // Nombor halaman hanya dipaparkan jika ada lebih daripada satu halaman ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -227,7 +212,7 @@ $filtered = $view['q'] !== '' || $view['type'] !== '' || $view['status'] !== '';
     <script>
         // Mesej selepas simpan (contoh: premis berjaya didaftarkan)
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

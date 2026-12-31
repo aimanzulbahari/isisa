@@ -86,14 +86,20 @@ export function initFwCollectionForm() {
             setWeightNote('danger', `Melebihi kapasiti ${esc(E.kenderaan.value)} (${fmt(v.capacity_kg, 0)} kg).`);
         }
 
+        // Tarikh lebih awal daripada data dalam halaman: semakan berganda dibuat semasa disimpan
+        const older = ref.since && E.tarikh_kutipan.value && E.tarikh_kutipan.value < ref.since;
+        if (older) {
+            html += alertBox('info', `Tarikh sebelum ${esc(ref.sinceText)}: semakan rekod berganda dibuat semasa disimpan.`);
+        }
+
         // Rekod berganda: amaran sahaja
-        const dup = ref.sameDay[E.premis.value + '|' + E.tarikh_kutipan.value];
+        const dup = older ? null : ref.sameDay[E.premis.value + '|' + E.tarikh_kutipan.value];
         if (dup) {
             html += alertBox('warning', `<strong>Mungkin rekod berganda.</strong> ${esc(dup[0])} (${fmt(dup[1], 2)} kg) sudah direkod untuk premis ini pada tarikh yang sama.`);
         }
 
         // Pusat sudah merekod penerimaan: kutipan ini mengubah bezanya
-        const trm = ref.receipts[`${E.tarikh_kutipan.value}|${E.pusat_kompos.value}|${p.contractor}`];
+        const trm = older ? null : ref.receipts[`${E.tarikh_kutipan.value}|${E.pusat_kompos.value}|${p.contractor}`];
         if (trm) {
             const total = trm.collected + (hasW ? w : 0);
             const pct = total > 0 ? (trm.received - total) / total * 100 : 0;

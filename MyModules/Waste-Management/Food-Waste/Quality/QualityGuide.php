@@ -2,7 +2,7 @@
 /** Side card of the New and Sunting forms: when a test is made, and the limits the page checks. Needs: $view['limits']. */
 ?>
 <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="qualityGuideTitle">
-    <h3 class="h6 fw-semibold mb-1" id="qualityGuideTitle">Had Piawaian MS 1517</h3>
+    <h2 class="h6 fw-semibold mb-1" id="qualityGuideTitle">Had Piawaian MS 1517</h2>
     <p class="text-muted small mb-3">Piawaian baja organik Malaysia. Sistem menyemak dua had ini:</p>
     <dl class="row g-3 mb-3">
         <?php foreach (['moisture_pct', 'organic_pct'] as $fwGuideKey): ?>

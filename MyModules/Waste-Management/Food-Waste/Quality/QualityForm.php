@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/Record/RecordPages.php';   // also loads Access, the date text and Quality/QualityData.php
+require_once dirname(__DIR__) . '/Record/FieldError.php';
 
 /** Results as Lulus / Gagal: code => [label, badge]. */
 const FW_QUALITY_OUTCOMES = [
@@ -67,20 +68,23 @@ if (!function_exists('fwQualityCheck')) {
      */
     function fwQualityCheck(array $data, array $centres, string $today, bool $hasReport): ?string
     {
+        if (($missing = fwMissing($data, ['pusat_kompos' => 'Pusat Kompos', 'tarikh_sampel' => 'Tarikh Sampel', 'tarikh_keputusan' => 'Tarikh Keputusan', 'makmal' => 'Makmal', 'keputusan' => 'Keputusan Ujian'])) !== null) {
+            return $missing;
+        }
         if (!array_key_exists($data['pusat_kompos'], $centres)) {
-            return 'Sila pilih pusat kompos.';
+            return fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.');
         }
         if (!fwQualityDateOk($data['tarikh_sampel']) || $data['tarikh_sampel'] > $today) {
-            return 'Sila pilih tarikh sampel yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_sampel', 'Sila pilih tarikh sampel yang sah (bukan tarikh akan datang).');
         }
         if (!fwQualityDateOk($data['tarikh_keputusan']) || $data['tarikh_keputusan'] > $today) {
-            return 'Sila pilih tarikh keputusan yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_keputusan', 'Sila pilih tarikh keputusan yang sah (bukan tarikh akan datang).');
         }
         if ($data['tarikh_keputusan'] < $data['tarikh_sampel']) {
-            return 'Tarikh keputusan tidak boleh sebelum tarikh sampel.';
+            return fwFieldError('tarikh_keputusan', 'Tarikh keputusan tidak boleh sebelum tarikh sampel.');
         }
         if ($data['makmal'] === '') {
-            return 'Sila nyatakan makmal yang membuat ujian.';
+            return fwFieldError('makmal', 'Sila nyatakan makmal yang membuat ujian.');
         }
 
         $any = false;
@@ -89,7 +93,7 @@ if (!function_exists('fwQualityCheck')) {
                 continue;
             }
             if (preg_match('/^\d+(\.\d{1,2})?$/', $data[$key]) !== 1 || (float) $data[$key] < $min || (float) $data[$key] > $max) {
-                return sprintf('%s mesti nombor antara %s dan %s%s, dengan paling banyak 2 titik perpuluhan.', $label, FwQualityData::number((float) $min), FwQualityData::number((float) $max), $unit);
+                return fwFieldError($key, sprintf('%s mesti nombor antara %s dan %s%s, dengan paling banyak 2 titik perpuluhan.', $label, FwQualityData::number((float) $min), FwQualityData::number((float) $max), $unit));
             }
             $any = true;
         }
@@ -98,12 +102,12 @@ if (!function_exists('fwQualityCheck')) {
         }
 
         if (!isset(FW_QUALITY_OUTCOMES[$data['keputusan']])) {
-            return 'Sila pilih keputusan ujian: Lulus atau Gagal.';
+            return fwFieldError('keputusan', 'Sila pilih keputusan ujian: Lulus atau Gagal.');
         }
         if ($data['keputusan'] === 'LULUS') {
             $outside = FwQualityData::outside(fwQualityResults($data), $data['tarikh_sampel']);
             if ($outside !== []) {
-                return sprintf('Tidak boleh ditanda Lulus: %s di luar had piawaian MS 1517. Semak semula nilai yang dimasukkan, atau pilih Gagal.', mb_strtolower(implode(' dan ', $outside)));
+                return fwFieldError((string) (array_search($outside[0], array_map(static fn (array $r): string => $r[0], FwQualityData::RESULTS), true) ?: 'keputusan'), sprintf('Tidak boleh ditanda Lulus: %s di luar had piawaian MS 1517. Semak semula nilai yang dimasukkan, atau pilih Gagal.', mb_strtolower(implode(' dan ', $outside))));
             }
         }
 

@@ -2,13 +2,13 @@
 /** Card "Perjalanan Rekod" on a Lihat page. Needs: $view['timeline'] from fwTimelineDone() and fwTimelineWaiting(). */
 ?>
 <section class="isisa-card p-3 p-md-4" aria-labelledby="historyTitle">
-    <h3 class="h6 fw-semibold mb-3" id="historyTitle">Perjalanan Rekod</h3>
+    <h2 class="h6 fw-semibold mb-3" id="historyTitle">Perjalanan Rekod</h2>
     <ol class="timeline">
         <?php foreach ($view['timeline'] as $t): ?>
             <li class="timeline-item<?= $t['state'] === 'current' ? ' timeline-item-current' : '' ?>" <?= $t['state'] === 'current' ? 'aria-current="step"' : '' ?>>
                 <span class="timeline-dot timeline-dot-<?= e($t['dot']) ?>"><i class="bi <?= e($t['icon']) ?>" aria-hidden="true"></i></span>
                 <div class="timeline-content">
-                    <h4 class="timeline-title"><?= e($t['title']) ?></h4>
+                    <h3 class="timeline-title"><?= e($t['title']) ?></h3>
                     <?php if ($t['at'] !== ''): ?>
                         <time class="timeline-time" datetime="<?= e($t['at']) ?>"><?= e($t['time']) ?></time>
                     <?php elseif ($t['time'] !== ''): ?>

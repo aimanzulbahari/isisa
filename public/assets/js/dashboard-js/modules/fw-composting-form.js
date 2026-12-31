@@ -129,8 +129,8 @@ export function initFwCompostingForm() {
         html += `<dt class="col-7 fw-normal text-muted">Kompos keluar</dt><dd class="col-5 mb-1">${fmt(output)} kg</dd></dl>` +
             `<div class="stat-value tabular-nums mt-2">${fmt(pct, 1)}%</div>` +
             '<div class="position-relative rounded-pill bg-body-secondary mt-2" style="height: 8px;" aria-hidden="true">' +
-            `<span class="position-absolute top-0 h-100 rounded-pill" style="left: ${yieldMin / top * 100}%; width: ${(yieldMax - yieldMin) / top * 100}%; background: rgba(106, 153, 78, 0.45);"></span>` +
-            `<span class="position-absolute rounded" style="left: calc(${mark}% - 2px); top: -4px; width: 4px; height: 16px; background: #1f2a22;"></span></div>` +
+            `<span class="position-absolute top-0 h-100 rounded-pill fw-yield-band" style="left: ${yieldMin / top * 100}%; width: ${(yieldMax - yieldMin) / top * 100}%;"></span>` +
+            `<span class="position-absolute rounded fw-yield-mark" style="left: calc(${mark}% - 2px); top: -4px; width: 4px; height: 16px;"></span></div>` +
             `<div class="d-flex justify-content-between small text-muted mt-1" aria-hidden="true"><span>0%</span><span>${top / 2}%</span><span>${top}%</span></div>`;
         if (over) {
             html += alertBox('danger', `<strong>Melebihi sisa dimasukkan.</strong> Kompos keluar tidak boleh lebih daripada ${fmt(input)} kg.`);

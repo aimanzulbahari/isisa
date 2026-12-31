@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_PREMISE_TABLE = 'fw_premise';
 
@@ -61,16 +62,19 @@ if (!function_exists('fwPremiseCheck')) {
      */
     function fwPremiseCheck(array $data, array $choices, string $except = ''): ?string
     {
+        if (($missing = fwMissing($data, ['nama_premis' => 'Nama Premis', 'jenis_premis' => 'Jenis Premis', 'seksyen' => 'Seksyen', 'kontraktor' => 'Kontraktor Kutipan', 'pusat_kompos' => 'Pusat Kompos', 'status' => 'Status'])) !== null) {
+            return $missing;
+        }
         return match (true) {
-            $data['nama_premis'] === ''                                     => 'Sila masukkan nama premis.',
-            !array_key_exists($data['jenis_premis'], $choices['types'])      => 'Sila pilih jenis premis.',
-            $data['jenis_premis'] === 'OTHERS' && $data['jenis_lain'] === '' => 'Sila nyatakan jenis premis (Lain-lain).',
-            !array_key_exists($data['seksyen'], $choices['sections'])       => 'Sila pilih seksyen.',
-            !array_key_exists($data['kontraktor'], $choices['contractors']) => 'Sila pilih kontraktor kutipan.',
-            !array_key_exists($data['pusat_kompos'], $choices['centres'])   => 'Sila pilih pusat kompos.',
-            !array_key_exists($data['status'], $choices['statuses'])        => 'Sila pilih status premis.',
+            $data['nama_premis'] === ''                                     => fwFieldError('nama_premis', 'Sila masukkan nama premis.'),
+            !array_key_exists($data['jenis_premis'], $choices['types'])      => fwFieldError('jenis_premis', 'Sila pilih jenis premis.'),
+            $data['jenis_premis'] === 'OTHERS' && $data['jenis_lain'] === '' => fwFieldError('jenis_lain', 'Sila nyatakan jenis premis (Lain-lain).'),
+            !array_key_exists($data['seksyen'], $choices['sections'])       => fwFieldError('seksyen', 'Sila pilih seksyen.'),
+            !array_key_exists($data['kontraktor'], $choices['contractors']) => fwFieldError('kontraktor', 'Sila pilih kontraktor kutipan.'),
+            !array_key_exists($data['pusat_kompos'], $choices['centres'])   => fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.'),
+            !array_key_exists($data['status'], $choices['statuses'])        => fwFieldError('status', 'Sila pilih status premis.'),
             FwPremiseNewModel::nameExists($data['nama_premis'], $data['seksyen'], $except)
-                => 'Premis dengan nama ini sudah didaftarkan di seksyen yang sama.',
+                => fwFieldError('nama_premis', 'Premis dengan nama ini sudah didaftarkan di seksyen yang sama.'),
             default => null,
         };
     }

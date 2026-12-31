@@ -15,7 +15,7 @@ require_once __DIR__ . '/ViewController.php';
 $view = handleFwPremiseView();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -40,6 +40,7 @@ $view = handleFwPremiseView();
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="d-flex mb-3">
                     <a href="<?= e($view['listUrl']) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
@@ -52,7 +53,7 @@ $view = handleFwPremiseView();
                         <!-- Maklumat Premis -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="recordTitle">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                                <h3 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Premis <?= e($view['id']) ?></h3>
+                                <h2 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Premis <?= e($view['id']) ?></h2>
                                 <span class="badge-status badge-status-<?= e($view['badge']) ?>">
                                     <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['status']) ?>
                                 </span>
@@ -66,7 +67,7 @@ $view = handleFwPremiseView();
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Tindakan: kelulusan permohonan (URS C1.8) dan Sunting. Disemak semula oleh pelayan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="actionTitle">Tindakan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="actionTitle">Tindakan</h2>
                             <?php if (!$view['applied']): ?>
                                 <p class="small mb-0"><?= $view['active'] ? 'Premis ini aktif dan boleh dipilih dalam Rekod Kutipan.' : 'Premis ini tidak aktif dan tidak boleh dipilih dalam Rekod Kutipan.' ?></p>
                             <?php elseif ($view['approveBlock'] !== null): ?>
@@ -103,7 +104,7 @@ $view = handleFwPremiseView();
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

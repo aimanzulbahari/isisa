@@ -24,7 +24,7 @@ $checkLooks = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -49,6 +49,7 @@ $checkLooks = [
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <a href="<?= e($view['listUrl']) ?>" class="btn toolbar-ctl toolbar-ctl-outline me-auto">
@@ -74,7 +75,7 @@ $checkLooks = [
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="recordTitle">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1 tabular-nums" id="recordTitle"><?= e($view['type']) ?> <?= e($view['id']) ?></h3>
+                                    <h2 class="h6 fw-semibold mb-1 tabular-nums" id="recordTitle"><?= e($view['type']) ?> <?= e($view['id']) ?></h2>
                                     <p class="text-muted small mb-0"><?= e($view['zone']) ?></p>
                                 </div>
                                 <span class="badge-status badge-status-<?= e($view['badge']) ?>">
@@ -86,7 +87,7 @@ $checkLooks = [
 
                         <!-- Semakan Automatik (URS D4): membantu penyemak, tidak membuat keputusan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="checksTitle">
-                            <h3 class="h6 fw-semibold mb-3" id="checksTitle">Semakan Automatik</h3>
+                            <h2 class="h6 fw-semibold mb-3" id="checksTitle">Semakan Automatik</h2>
                             <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
                                 <?php foreach ($view['checks'] as $check): [$icon, $word] = $checkLooks[$check['tone']]; ?>
                                     <li class="d-flex align-items-start gap-2">
@@ -104,7 +105,7 @@ $checkLooks = [
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Tindakan: semak atau sunting. Peraturan dalam ReviewRules.php, disemak semula oleh pelayan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="actionTitle">Keputusan Semakan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="actionTitle">Keputusan Semakan</h2>
                             <?php if ($reviewer['level'] > 0): ?>
                                 <p class="text-muted small mb-3">Anda menyemak sebagai <?= e($reviewer['title']) ?><?= $reviewer['trying'] ? ' (cubaan)' : '' ?>.</p>
                             <?php endif; ?>
@@ -171,7 +172,7 @@ $checkLooks = [
                         <?php if ($view['ack'] !== null): $ack = $view['ack']; ?>
                             <!-- Pengakuan Kontraktor (URS C3.11): kontraktor mengesahkan berat yang diterima di pusat. Tidak mengubah semakan. -->
                             <section class="isisa-card p-3 p-md-4" aria-labelledby="ackTitle">
-                                <h3 class="h6 fw-semibold mb-1" id="ackTitle">Pengakuan Kontraktor</h3>
+                                <h2 class="h6 fw-semibold mb-1" id="ackTitle">Pengakuan Kontraktor</h2>
                                 <?php if ($ack['done']): ?>
                                     <p class="small mb-0 d-flex align-items-start gap-2">
                                         <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
@@ -214,7 +215,7 @@ $checkLooks = [
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

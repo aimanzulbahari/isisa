@@ -48,6 +48,10 @@ if (!function_exists('fwReportFromUrl')) {
         }
 
         $month = fwReportPickMonth($input['month'] ?? null, $today);
+        $note  = fwReportMonthNote($input['month'] ?? null, $month);
+        if ($note !== null) {
+            respondError(400, $note); // as the flow report: no file for a month that was not asked for
+        }
 
         return [
             // From 1 January: an older month also changes the total so far (as MonthlyController.php)

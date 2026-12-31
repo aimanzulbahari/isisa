@@ -28,7 +28,7 @@ $hidden   = static function (array $back): string {
 };
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -53,6 +53,7 @@ $hidden   = static function (array $back): string {
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Record/FlashAlert.php'; ?>
 
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'review'; require dirname(__DIR__) . '/Record/AreaTabs.php'; ?>
@@ -89,14 +90,14 @@ $hidden   = static function (array $back): string {
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="mb-3">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Perkara untuk Disusuli</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Perkara untuk Disusuli</h2>
                                     <p class="text-muted small mb-0">Setiap perkara dengan pegawai bertanggungjawab dan tarikh sasaran. Perkara hilang sendiri apabila puncanya dibetulkan.</p>
                                 </div>
 
                                 <form method="get" action="<?= e(routeUrl('waste-food-action')) ?>" class="table-toolbar" role="search">
                                     <div class="toolbar-search">
                                         <i class="bi bi-search" aria-hidden="true"></i>
-                                        <input type="search" id="actionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, pusat, premis atau pegawai..." aria-label="Carian perkara">
+                                        <input type="search" id="actionSearch" name="q" value="<?= e($view['q']) ?>" maxlength="100" class="form-control toolbar-ctl" placeholder="Cari ID, pusat, premis, pegawai" aria-label="Carian perkara">
                                     </div>
                                     <select id="actionFilterPriority" name="priority" class="form-select toolbar-ctl toolbar-select" aria-label="Tapis mengikut keutamaan">
                                         <option value="">Semua Keutamaan</option>
@@ -211,23 +212,7 @@ $hidden   = static function (array $back): string {
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> perkara
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -247,7 +232,7 @@ $hidden   = static function (array $back): string {
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

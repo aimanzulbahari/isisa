@@ -3,7 +3,7 @@
 ?>
 <input type="hidden" name="versi" value="<?= e($view['version']) ?>">
 
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Nota Pembetulan</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Nota Pembetulan</h3>
 <div class="mb-4">
     <label for="editNote" class="form-label">Apa yang diubah, dan mengapa?</label>
     <textarea class="form-control" id="editNote" name="nota_pembetulan" rows="3" maxlength="<?= FW_REVIEW_NOTE_MAX ?>" required aria-describedby="editNoteHelp"><?= e($view['note']) ?></textarea>

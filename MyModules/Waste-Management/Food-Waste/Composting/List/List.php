@@ -19,7 +19,7 @@ $pg       = $view['page'];
 $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '' || $view['from'] !== '' || $view['to'] !== '';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -44,6 +44,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'composting'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
@@ -79,7 +80,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                 <!-- Penerimaan Belum Dimasukkan ke Mesin (URS C4.4): mengikut pusat -->
                 <?php if ($view['waiting'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4 mb-4 animate-in delay-3" aria-labelledby="waitingTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="waitingTitle">Penerimaan Belum Dimasukkan ke Mesin</h3>
+                        <h2 class="h6 fw-semibold mb-1" id="waitingTitle">Penerimaan Belum Dimasukkan ke Mesin</h2>
                         <p class="text-muted small mb-3">Sisa yang sudah diterima di pusat tetapi belum ada rekod pengkomposan. Berat bersih ialah berat diterima tolak berat ditolak.</p>
                         <ul class="list-unstyled mb-0">
                             <?php foreach ($view['waiting'] as $w): ?>
@@ -92,7 +93,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                         <?php endif; ?>
                                     </div>
                                     <a class="btn toolbar-ctl toolbar-ctl-outline" href="<?= e(routeUrl('waste-food-composting-new', ['pusat' => $w['centre']])) ?>">
-                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Pengkomposan</span>
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Pengkomposan<span class="visually-hidden"> bagi <?= e($w['centre_name']) ?></span></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -106,7 +107,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Senarai Pengkomposan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Senarai Pengkomposan</h2>
                                     <p class="text-muted small mb-0">Sisa yang dimasukkan ke setiap mesin dan kompos yang keluar. Kompos siap terus ditambah ke stok pusat.</p>
                                 </div>
 
@@ -213,23 +214,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -249,7 +234,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['status'] !== '
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

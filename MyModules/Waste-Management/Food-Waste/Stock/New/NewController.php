@@ -35,6 +35,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 require_once dirname(__DIR__, 2) . '/Report/ReportChanges.php';   // an old record changes a finished report
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_STOCK_TABLE  = 'fw_stock_movement';
 const FW_STOCK_MAX_KG = 5000;
@@ -115,8 +116,8 @@ if (!function_exists('fwStockDateCheck')) {
             return null;
         }
 
-        return sprintf('Stok %s tidak cukup pada %s: paling banyak %s kg boleh dikeluarkan pada tarikh itu. Semak tarikh atau berat.',
-            $centreName, fwDate('d M Y', $date), number_format($most, 2));
+        return fwFieldError('berat', sprintf('Stok %s tidak cukup pada %s: paling banyak %s kg boleh dikeluarkan pada tarikh itu. Semak tarikh atau berat.',
+            $centreName, fwDate('d M Y', $date), number_format($most, 2)));
     }
 }
 
@@ -152,47 +153,57 @@ if (!function_exists('fwStockCheck')) {
      */
     function fwStockCheck(array $data, array $choices, array $stock, array $days, string $today): ?string
     {
+        $needed = ['pusat_kompos' => 'Pusat Kompos', 'jenis' => 'Jenis Pergerakan', 'berat' => 'Berat', 'tarikh' => 'Tarikh'];
+        if ($data['jenis'] !== '' && $data['jenis'] !== 'ADJUSTMENT') {
+            $needed['penerima'] = 'Nama / Syarikat Penerima';
+        }
+        if (in_array($data['jenis'], ['ADJUSTMENT', 'FREE_DISTRIBUTION'], true)) {
+            $needed['nota'] = $data['jenis'] === 'ADJUSTMENT' ? 'Sebab Pelarasan' : 'Nota Acara / Tujuan';
+        }
+        if (($missing = fwMissing($data, $needed)) !== null) {
+            return $missing;
+        }
         $centre = $data['pusat_kompos'];
         if (!array_key_exists($centre, $choices['centres'])) {
-            return 'Sila pilih pusat kompos.';
+            return fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.');
         }
         $type = $data['jenis'];
         if (!array_key_exists($type, $choices['types'])) {
-            return 'Sila pilih jenis pergerakan.';
+            return fwFieldError('jenis', 'Sila pilih jenis pergerakan.');
         }
         if ($type === 'ADJUSTMENT' && !array_key_exists($data['arah'], $choices['directions'])) {
-            return 'Sila pilih sama ada stok dikurangkan atau ditambah.';
+            return fwFieldError('arah', 'Sila pilih sama ada stok dikurangkan atau ditambah.');
         }
         if (!fwStockDate($data['tarikh']) || $data['tarikh'] > $today) {
-            return 'Sila pilih tarikh yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh', 'Sila pilih tarikh yang sah (bukan tarikh akan datang).');
         }
 
         if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $data['berat']) || (float) $data['berat'] <= 0 || (float) $data['berat'] > FW_STOCK_MAX_KG) {
-            return 'Berat mesti nombor antara 0.01 dan ' . number_format(FW_STOCK_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('berat', 'Berat mesti nombor antara 0.01 dan ' . number_format(FW_STOCK_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         $kg      = round((float) $data['berat'], 2);
         $balance = (float) ($stock[$centre]['balance'] ?? 0.0);
         if (fwStockOut($data) && $kg > round($balance, 2)) {
-            return sprintf('Berat (%s kg) melebihi baki stok %s (%s kg).', number_format($kg, 2), $choices['centres'][$centre], number_format(max(0.0, $balance), 2));
+            return fwFieldError('berat', sprintf('Berat (%s kg) melebihi baki stok %s (%s kg).', number_format($kg, 2), $choices['centres'][$centre], number_format(max(0.0, $balance), 2)));
         }
         if (fwStockOut($data) && ($error = fwStockDateCheck($choices['centres'][$centre], $days[$centre] ?? [], $data['tarikh'], $kg)) !== null) {
             return $error;
         }
 
         if ($type === 'ADJUSTMENT') {
-            return $data['nota'] === '' ? 'Nyatakan sebab pelarasan stok.' : null;
+            return $data['nota'] === '' ? fwFieldError('nota', 'Nyatakan sebab pelarasan stok.') : null;
         }
 
         if ($data['penerima'] === '') {
-            return 'Sila isi nama penerima.';
+            return fwFieldError('penerima', 'Sila isi nama penerima.');
         }
         if ($type === 'SALE') {
             if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $data['nilai_jualan']) || (float) $data['nilai_jualan'] <= 0 || (float) $data['nilai_jualan'] > FW_STOCK_MAX_RM) {
-                return 'Nilai jualan wajib bagi jualan: nombor antara RM 0.01 dan RM ' . number_format(FW_STOCK_MAX_RM) . '.';
+                return fwFieldError('nilai_jualan', 'Nilai jualan wajib bagi jualan: nombor antara RM 0.01 dan RM ' . number_format(FW_STOCK_MAX_RM) . '.');
             }
         }
         if ($type === 'FREE_DISTRIBUTION' && $data['nota'] === '') {
-            return 'Nyatakan acara atau tujuan agihan percuma.';
+            return fwFieldError('nota', 'Nyatakan acara atau tujuan agihan percuma.');
         }
 
         return null;

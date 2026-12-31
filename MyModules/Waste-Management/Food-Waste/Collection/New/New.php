@@ -22,7 +22,7 @@ $val = static fn(string $key, string $default = ''): string => (string) ($old[$k
 $oldPremise = $view['premises'][$val('premis')] ?? null;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -49,6 +49,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <!-- Borang Rekod Kutipan (URS C2). Semakan pelayan dalam NewController.php; semakan pelayar dalam modules/fw-forms.js -->
@@ -57,7 +58,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
                             <?= csrfField() ?>
                             <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Rekod Kutipan Sisa Makanan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Rekod Kutipan Sisa Makanan</h2>
                                     <p class="text-muted small mb-0">Pilih premis dan masukkan berat. Kenderaan dan pusat kompos diisi daripada rekod premis. Rekod dihantar terus untuk semakan Penyelia zon.</p>
                                 </div>
 
@@ -79,9 +80,9 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
                     <!-- Semakan Berat: dikemas kini oleh modules/fw-collection-form.js semasa borang diisi -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="collectionCheckTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="collectionCheckTitle">Semakan Berat</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="collectionCheckTitle">Semakan Berat</h2>
                             <p class="text-muted small mb-3">Dibandingkan dengan kutipan premis yang telah disahkan.</p>
-                            <div id="collectionCheck" aria-live="polite">
+                            <div id="collectionCheck" data-fw-live>
                                 <p class="small text-muted mb-0">Pilih premis untuk melihat berat yang biasa dikutip.</p>
                             </div>
                         </aside>
@@ -106,7 +107,7 @@ $oldPremise = $view['premises'][$val('premis')] ?? null;
     <script>
         // Mesej selepas simpan ditolak
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

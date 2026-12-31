@@ -32,6 +32,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 require_once dirname(__DIR__, 2) . '/Record/OldDate.php';
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_RECEIPT_TABLE  = 'fw_receipt';
 const FW_RECEIPT_MAX_KG = 5000;
@@ -86,62 +87,65 @@ if (!function_exists('fwReceiptCheck')) {
      */
     function fwReceiptCheck(array $data, array $choices, string $today, ?array $editing = null): ?string
     {
+        if (($missing = fwMissing($data, ['pusat_kompos' => 'Pusat Kompos', 'tarikh_terima' => 'Tarikh Diterima', 'kontraktor' => 'Kontraktor Penghantar', 'diterima_oleh' => 'Diterima Oleh', 'berat_terima' => 'Berat Diterima'])) !== null) {
+            return $missing;
+        }
         $except = (string) ($editing['reference_no'] ?? '');
         $date = $data['tarikh_terima'];
         $validDate = (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
             && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
         if (!$validDate || $date > $today) {
-            return 'Sila pilih tarikh diterima yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_terima', 'Sila pilih tarikh diterima yang sah (bukan tarikh akan datang).');
         }
         if (($error = fwOldDateCheck($date, $today, $data['tarikh_lama'], (string) ($editing['date'] ?? ''))) !== null) {
-            return $error;
+            return fwFieldError('tarikh_lama', $error);
         }
         if (!array_key_exists($data['pusat_kompos'], $choices['centres'])) {
-            return 'Sila pilih pusat kompos.';
+            return fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.');
         }
         if (!array_key_exists($data['kontraktor'], $choices['contractors'])) {
-            return 'Sila pilih kontraktor penghantar.';
+            return fwFieldError('kontraktor', 'Sila pilih kontraktor penghantar.');
         }
         if (!array_key_exists($data['diterima_oleh'], $choices['staff'])) {
-            return 'Sila pilih petugas yang menerima.';
+            return fwFieldError('diterima_oleh', 'Sila pilih petugas yang menerima.');
         }
 
         $contractorName = $choices['contractors'][$data['kontraktor']];
         $existing = FwReceiptNewModel::exists($data['pusat_kompos'], $date, $data['kontraktor'], $except);
         if ($existing !== null) {
-            return "Penerimaan {$contractorName} di pusat ini pada tarikh ini sudah direkod ({$existing}).";
+            return fwFieldError('kontraktor', "Penerimaan {$contractorName} di pusat ini pada tarikh ini sudah direkod ({$existing}).");
         }
 
         $received = fwReceiptKg($data['berat_terima'], 0.01);
         if ($received === null) {
-            return 'Sila masukkan berat diterima antara 0.01 dan ' . number_format(FW_RECEIPT_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('berat_terima', 'Sila masukkan berat diterima antara 0.01 dan ' . number_format(FW_RECEIPT_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         $rejected = $data['berat_tolak'] === '' ? 0.0 : fwReceiptKg($data['berat_tolak'], 0.0);
         if ($rejected === null) {
-            return 'Berat ditolak mesti nombor antara 0 dan ' . number_format(FW_RECEIPT_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('berat_tolak', 'Berat ditolak mesti nombor antara 0 dan ' . number_format(FW_RECEIPT_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         if ($rejected > $received) {
-            return 'Berat ditolak tidak boleh melebihi berat diterima.';
+            return fwFieldError('berat_tolak', 'Berat ditolak tidak boleh melebihi berat diterima.');
         }
 
         if (array_diff($data['sebab'], array_keys($choices['reasons'])) !== []) {
-            return 'Sebab ditolak tidak sah.';
+            return fwFieldError('sebab', 'Sebab ditolak tidak sah.');
         }
         if ($rejected > 0 && $data['sebab'] === []) {
-            return 'Pilih sekurang-kurangnya satu sebab ditolak.';
+            return fwFieldError('sebab', 'Pilih sekurang-kurangnya satu sebab ditolak.');
         }
         if ($rejected > 0 && in_array('OTHERS', $data['sebab'], true) && $data['sebab_lain'] === '') {
-            return 'Nyatakan sebab lain.';
+            return fwFieldError('sebab_lain', 'Nyatakan sebab lain.');
         }
 
         if ($data['no_tiket'] !== '') {
             if (!preg_match('~^[A-Za-z0-9][A-Za-z0-9 /-]*$~', $data['no_tiket'])) {
-                return 'No. tiket timbang hanya boleh mengandungi huruf, nombor, "-" dan "/".';
+                return fwFieldError('no_tiket', 'No. tiket timbang hanya boleh mengandungi huruf, nombor, "-" dan "/".');
             }
             $sameTicket = $editing !== null && $data['pusat_kompos'] === $editing['centre'] && $data['no_tiket'] === $editing['ticket_no'];
             $usedBy     = $sameTicket ? null : FwReceiptNewModel::ticketUsedBy($data['pusat_kompos'], $data['no_tiket'], $except);
             if ($usedBy !== null) {
-                return "No. tiket timbang ini sudah digunakan dalam {$usedBy}.";
+                return fwFieldError('no_tiket', "No. tiket timbang ini sudah digunakan dalam {$usedBy}.");
             }
         }
 
@@ -149,12 +153,12 @@ if (!function_exists('fwReceiptCheck')) {
         $matched = FwReceiptNewModel::collectedTo($data['pusat_kompos'], $date, $data['kontraktor']);
         if ($data['penjelasan'] === '') {
             if ($matched['count'] === 0) {
-                return "Tiada kutipan {$contractorName} ke pusat ini pada tarikh ini: penjelasan wajib.";
+                return fwFieldError('penjelasan', "Tiada kutipan {$contractorName} ke pusat ini pada tarikh ini: penjelasan wajib.");
             }
             $diff = ($received - $matched['kg']) / $matched['kg'] * 100;
             $limit = FwReceiptData::diffPct($data['tarikh_terima']);
             if (abs($diff) > $limit) {
-                return sprintf('Beza dengan kutipan %s melebihi %d%%: penjelasan wajib.', fwPct($diff), $limit);
+                return fwFieldError('penjelasan', sprintf('Beza dengan kutipan %s melebihi %d%%: penjelasan wajib.', fwPct($diff), $limit));
             }
         }
 

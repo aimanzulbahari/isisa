@@ -20,7 +20,7 @@ $val    = static fn(string $key, string $default = ''): string => is_string($old
 $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -45,6 +45,7 @@ $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="row g-3 g-lg-4">
                     <!-- Borang Rekod Pengkomposan (URS C4). Semakan pelayan dalam NewController.php; semakan pelayar dalam modules/fw-forms.js dan fw-composting-form.js -->
@@ -53,7 +54,7 @@ $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
                             <?= csrfField() ?>
                             <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                                 <div class="mb-3">
-                                    <h3 class="h6 fw-semibold mb-1">Rekod Pengkomposan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Rekod Pengkomposan</h2>
                                     <p class="text-muted small mb-0">Pilih penerimaan yang dimasukkan ke mesin. Berat sisa dimasukkan dikira daripada rekod penerimaan dan tidak diisi semula. Kompos yang siap terus ditambah ke stok pusat. Rekod ini tidak melalui semakan penyelia.</p>
                                 </div>
 
@@ -73,9 +74,9 @@ $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
                     <!-- Kadar Hasil: dikemas kini oleh modules/fw-composting-form.js -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="compostingYieldTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="compostingYieldTitle">Kadar Hasil</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="compostingYieldTitle">Kadar Hasil</h2>
                             <p class="text-muted small mb-3">Berat kompos keluar berbanding sisa dimasukkan.</p>
-                            <div id="compostingYield" aria-live="polite">
+                            <div id="compostingYield" data-fw-live>
                                 <p class="small text-muted mb-0">Pilih penerimaan dan isi berat kompos keluar.</p>
                             </div>
                             <p class="small text-muted mt-3 mb-0">Nota rujukan: purata 2.5 kg sisa makanan menghasilkan 0.8 kg kompos (kira-kira 32%), kerana air hilang semasa proses. Julat <?= FwCompostingData::yieldMin() ?>–<?= FwCompostingData::yieldMax() ?>% ialah peringatan, bukan ralat.</p>
@@ -100,7 +101,7 @@ $chosen = is_array($old['penerimaan'] ?? null) ? $old['penerimaan'] : [];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

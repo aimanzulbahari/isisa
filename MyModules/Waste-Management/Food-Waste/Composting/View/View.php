@@ -16,7 +16,7 @@ $view = handleFwCompostingView();
 $old  = $view['old'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -41,6 +41,7 @@ $old  = $view['old'];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="d-flex mb-3">
                     <a href="<?= e($view['listUrl']) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
@@ -53,7 +54,7 @@ $old  = $view['old'];
                         <!-- Maklumat Rekod -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="recordTitle">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                                <h3 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Pengkomposan <?= e($view['id']) ?></h3>
+                                <h2 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Pengkomposan <?= e($view['id']) ?></h2>
                                 <span class="badge-status badge-status-<?= e($view['badge']) ?>">
                                     <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['status']) ?>
                                 </span>
@@ -88,7 +89,7 @@ $old  = $view['old'];
                         <section class="isisa-card p-3 p-md-4" id="kompos-keluar" style="scroll-margin-top: 5rem;" aria-labelledby="actionTitle">
                             <?php if ($view['inMachine']): ?>
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                                    <h3 class="h6 fw-semibold mb-0" id="actionTitle">Kompos Keluar</h3>
+                                    <h2 class="h6 fw-semibold mb-0" id="actionTitle">Kompos Keluar</h2>
                                     <?php if ($view['queue'] !== null && $view['queue']['total'] > 1): $queue = $view['queue']; ?>
                                         <!-- Giliran: mesin yang menunggu berat kompos keluar, paling lama dahulu -->
                                         <nav class="d-flex align-items-center gap-2" aria-label="Giliran mesin menunggu berat">
@@ -138,7 +139,7 @@ $old  = $view['old'];
                                     </form>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <h3 class="h6 fw-semibold <?= $view['next'] !== null && $view['mayEdit'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Langkah Seterusnya</h3>
+                                <h2 class="h6 fw-semibold <?= $view['next'] !== null && $view['mayEdit'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Langkah Seterusnya</h2>
                                 <?php if ($view['next'] === null): ?>
                                     <p class="small mb-0">Semua langkah selesai. Kompos daripada rekod ini dalam edaran.</p>
                                 <?php elseif (!$view['mayEdit']): ?>
@@ -175,7 +176,7 @@ $old  = $view['old'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

@@ -68,12 +68,18 @@ final class FwReceiptNewModel
     {
         $receipts = [];
         $tickets  = [];
+        // Recent dates only (and the receipt being edited), so the page does not grow with the records; an
+        // older date is still checked by the server when saved. Ticket numbers look back a year.
+        $since       = fwFormHintSince((string) ($editing['date'] ?? ''));
+        $ticketSince = date('Y-m-d', strtotime('-1 year'));
         foreach (FwReceiptData::rows() as $r) {
             if ($r['reference_no'] === ($editing['reference_no'] ?? '')) {
                 continue;
             }
-            $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = $r['reference_no'];
-            if ($r['ticket_no'] !== '') {
+            if ($r['date'] >= $since) {
+                $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = $r['reference_no'];
+            }
+            if ($r['ticket_no'] !== '' && $r['date'] >= min($since, $ticketSince)) {
                 $tickets[$r['centre'] . '|' . mb_strtolower($r['ticket_no'])] = $r['reference_no'];
             }
         }
@@ -83,7 +89,9 @@ final class FwReceiptNewModel
         }
 
         return [
-            'collections' => FwReceiptData::collectionIndex(),
+            'since'       => $since,
+            'sinceText'   => fwDate('d M Y', $since),
+            'collections' => array_filter(FwReceiptData::collectionIndex(), static fn (string $key): bool => substr($key, 0, 10) >= $since, ARRAY_FILTER_USE_KEY),
             'receipts'    => $receipts,
             'tickets'     => $tickets,
             'waiting'     => array_map(static fn (array $w): array => [$w['date'], $w['centre'], $w['contractor']], FwReceiptData::waiting()),

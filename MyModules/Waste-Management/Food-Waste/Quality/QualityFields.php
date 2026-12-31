@@ -9,7 +9,7 @@
 $fwQualityReport = $view['report'] ?? '';
 ?>
 <!-- Bahagian 1: Sampel -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Sampel</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Sampel</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="qualityRefNo" class="form-label">ID Rekod</label>
@@ -46,7 +46,7 @@ $fwQualityReport = $view['report'] ?? '';
 </div>
 
 <!-- Bahagian 2: Keputusan setiap ujian -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-1">Keputusan Ujian</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-1">Keputusan Ujian</h3>
 <p class="form-text mt-0 mb-3">Isi nilai yang ada dalam laporan makmal sahaja. Biarkan kosong jika tidak diuji.</p>
 <div class="row g-3 mb-4">
     <?php foreach (FwQualityData::RESULTS as $key => [$label, $unit, $min, $max]): $fwId = 'quality' . str_replace('_', '', ucwords($key, '_')); $fwLimit = $view['limits'][$key]; ?>
@@ -65,7 +65,7 @@ $fwQualityReport = $view['report'] ?? '';
 </div>
 
 <!-- Bahagian 3: Lulus atau Gagal -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Keputusan</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Keputusan</h3>
 <div class="mb-4">
     <div class="form-label" id="qualityOutcomeLabel">Keputusan Keseluruhan</div>
     <div class="isisa-choice-row" style="--cols: 2" role="radiogroup" aria-labelledby="qualityOutcomeLabel" aria-describedby="qualityOutcomeHelp">
@@ -82,10 +82,10 @@ $fwQualityReport = $view['report'] ?? '';
 </div>
 
 <!-- Bahagian 4: Laporan makmal (PDF, pilihan) -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Laporan Makmal (Pilihan)</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Laporan Makmal (Pilihan)</h3>
 <div class="mb-4">
     <?php if ($fwQualityReport !== ''): ?>
-        <p class="small mb-2">Laporan sekarang: <a href="<?= e($view['reportUrl']) ?>" class="fw-semibold text-break" target="_blank" rel="noopener"><?= e($fwQualityReport) ?></a></p>
+        <p class="small mb-2">Laporan sekarang: <a href="<?= e($view['reportUrl']) ?>" class="fw-semibold text-break" target="_blank" rel="noopener"><?= e($fwQualityReport) ?><span class="visually-hidden"> (tab baharu)</span></a></p>
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" id="qualityReportRemove" name="buang_laporan" value="1">
             <label class="form-check-label" for="qualityReportRemove">Buang laporan ini</label>

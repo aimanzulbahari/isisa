@@ -15,7 +15,7 @@ require_once __DIR__ . '/ReferenceController.php';
 $view = handleFwReference();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -40,6 +40,7 @@ $view = handleFwReference();
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__) . '/Record/FlashAlert.php'; ?>
 
                 <div class="alert alert-info small d-flex align-items-start gap-2 mb-4" role="note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
@@ -52,7 +53,7 @@ $view = handleFwReference();
                         <form id="had" method="post" action="<?= e($view['self']) ?>" novalidate data-fw-validate class="isisa-card p-3 p-md-4 animate-in delay-1">
                             <?= csrfField() ?>
                             <input type="hidden" name="tindakan" value="SETTINGS">
-                            <h3 class="h6 fw-semibold mb-1">Had Semakan</h3>
+                            <h2 class="h6 fw-semibold mb-1">Had Semakan</h2>
                             <p class="text-muted small mb-3">Nilai yang digunakan oleh semakan borang dan tanda dalam senarai. Had baharu digunakan untuk rekod bertarikh hari ini dan seterusnya. Rekod dan laporan lama kekal dengan had lama.</p>
 
                             <div class="form-isisa">
@@ -85,7 +86,7 @@ $view = handleFwReference();
                     <!-- Sejarah perubahan (jadual audits kelak) -->
                     <div class="col-12 col-lg-4">
                         <aside class="isisa-card p-3 p-md-4 animate-in delay-2" aria-labelledby="refLogTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="refLogTitle">Sejarah Perubahan</h2>
                             <p class="text-muted small mb-3">Siapa mengubah apa dan bila.</p>
                             <?php if ($view['log'] === []): ?>
                                 <p class="small text-muted mb-0">Belum ada perubahan.</p>
@@ -107,7 +108,7 @@ $view = handleFwReference();
                     <?php $delay = 3; foreach ($view['lists'] as $key => $list): $listId = 'senarai-' . $key; ?>
                         <div class="col-12">
                             <section class="isisa-card p-3 p-md-4 animate-in delay-<?= min($delay++, 6) ?> h-100" id="<?= e($listId) ?>" aria-labelledby="<?= e($listId) ?>Title">
-                                <h3 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($list['title']) ?></h3>
+                                <h2 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($list['title']) ?></h2>
                                 <p class="text-muted small mb-3">Pilihan dalam <?= e($list['usedIn']) ?>. Item tidak dipadam: item yang dimatikan tidak lagi ditawarkan, tetapi rekod lama kekal.<?= $list['advice'] !== '' ? ' ' . e($list['advice']) : '' ?></p>
 
                                 <div class="table-responsive form-isisa">
@@ -175,7 +176,7 @@ $view = handleFwReference();
                     <?php foreach ($view['records'] as $kind => $rec): $listId = 'senarai-' . $kind; $isVehicle = $kind === 'vehicle'; $add = $rec['old']; ?>
                         <div class="col-12">
                             <section class="isisa-card p-3 p-md-4 animate-in delay-<?= min($delay++, 6) ?>" id="<?= e($listId) ?>" aria-labelledby="<?= e($listId) ?>Title">
-                                <h3 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($rec['title']) ?></h3>
+                                <h2 class="h6 fw-semibold mb-1" id="<?= e($listId) ?>Title"><?= e($rec['title']) ?></h2>
                                 <p class="text-muted small mb-3">Pilihan dalam <?= e($rec['usedIn']) ?>. <?= e($rec['advice']) ?></p>
 
                                 <div class="table-responsive form-isisa">
@@ -290,7 +291,7 @@ $view = handleFwReference();
                     <!-- Penyelia zon (jadual user_assignment): zon yang disemak oleh setiap akaun Penyemak -->
                     <div class="col-12">
                         <section class="isisa-card p-3 p-md-4 animate-in delay-6" id="penyelia-zon" aria-labelledby="penyeliaZonTitle">
-                            <h3 class="h6 fw-semibold mb-1" id="penyeliaZonTitle">Penyelia Zon</h3>
+                            <h2 class="h6 fw-semibold mb-1" id="penyeliaZonTitle">Penyelia Zon</h2>
                             <p class="text-muted small mb-3">Setiap akaun Penyemak menyemak rekod satu zon sahaja: rekod yang dihantar ke pusat kompos dalam zon itu. Akaun yang belum diberi zon tidak boleh menyokong apa-apa rekod. Akaun baharu dibuat oleh pentadbir portal dengan peranan Penyemak.</p>
                             <?php if ($view['supervisors'] === []): ?>
                                 <p class="small text-muted mb-0">Belum ada akaun Penyemak yang aktif.</p>
@@ -350,7 +351,7 @@ $view = handleFwReference();
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

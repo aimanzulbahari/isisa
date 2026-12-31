@@ -20,7 +20,7 @@ $filtered = $view['q'] !== '' || $view['centre'] !== '' || $view['contractor'] !
 $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received_kg'] * 100 : 0;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -45,6 +45,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <?php require dirname(__DIR__, 2) . '/Record/SampleNotice.php'; ?>
 
@@ -77,7 +78,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                 <!-- Kutipan Belum Diterima: kutipan tanpa rekod penerimaan (pusat + tarikh + kontraktor) -->
                 <?php if ($view['waiting'] !== []): ?>
                     <section class="isisa-card p-3 p-md-4 mb-4 animate-in delay-3" aria-labelledby="waitingTitle">
-                        <h3 class="h6 fw-semibold mb-1" id="waitingTitle">Kutipan Belum Diterima</h3>
+                        <h2 class="h6 fw-semibold mb-1" id="waitingTitle">Kutipan Belum Diterima</h2>
                         <p class="text-muted small mb-3">Kutipan yang sudah direkod oleh kontraktor tetapi belum ada rekod penerimaan di pusat.</p>
                         <ul class="list-unstyled mb-0">
                             <?php foreach ($view['waiting'] as $w): ?>
@@ -87,7 +88,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                         <div class="small text-muted tabular-nums"><?= e(fwDate('d M Y', $w['date'])) ?> · <?= e($w['count']) ?> kutipan · <?= e(number_format($w['kg'], 2)) ?> kg</div>
                                     </div>
                                     <a class="btn toolbar-ctl toolbar-ctl-outline" href="<?= e(routeUrl('waste-food-receipt-new', ['pusat' => $w['centre'], 'kontraktor' => $w['contractor'], 'tarikh' => $w['date']])) ?>">
-                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Penerimaan</span>
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Rekod Penerimaan<span class="visually-hidden"> bagi <?= e($w['centre_name']) ?>, <?= e($w['contractor_name']) ?>, <?= e(fwDate('d M Y', $w['date'])) ?></span></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -101,7 +102,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Senarai Penerimaan</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Senarai Penerimaan</h2>
                                     <p class="text-muted small mb-0">Berat yang sampai di pusat kompos daripada setiap kontraktor, termasuk yang ditolak</p>
                                 </div>
 
@@ -205,23 +206,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -241,7 +226,7 @@ $rejPct   = $stats['received_kg'] > 0 ? $stats['rejected_kg'] / $stats['received
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

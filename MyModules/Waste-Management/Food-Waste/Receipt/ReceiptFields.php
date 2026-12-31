@@ -11,7 +11,7 @@
 $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>';
 ?>
 <!-- Bahagian 1: Penghantaran -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Penghantaran</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Penghantaran</h3>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <label for="receiptRefNo" class="form-label">ID Rekod</label>
@@ -28,14 +28,15 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
         </select>
         <div class="invalid-feedback">Sila pilih pusat kompos.</div>
     </div>
-    <div class="col-12 col-md-4">
+    <!-- Separuh lebar: nama kontraktor dan petugas tidak terpotong apabila tanda semakan dipaparkan -->
+    <div class="col-12 col-md-6">
         <label for="receiptDate" class="form-label">Tarikh Diterima</label>
         <input type="date" class="form-control" id="receiptDate" name="tarikh_terima" value="<?= e($val('tarikh_terima', $view['today'])) ?>" max="<?= e($view['today']) ?>" required aria-describedby="receiptDateHelp">
         <div class="invalid-feedback">Sila pilih tarikh (bukan tarikh akan datang).</div>
         <div id="receiptDateHelp" class="form-text">Tarikh sahaja; masa tidak direkod.</div>
         <?php $oldDate = ['id' => 'receiptDate', 'date' => $val('tarikh_terima', $view['today']), 'confirmed' => $val('tarikh_lama'), 'today' => $view['today'], 'was' => $view['dateWas'] ?? '']; require dirname(__DIR__) . '/Record/OldDateField.php'; ?>
     </div>
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-6">
         <label for="receiptContractor" class="form-label">Kontraktor Penghantar</label>
         <select class="form-select" id="receiptContractor" name="kontraktor" required aria-describedby="receiptContractorHelp">
             <option value="">Pilih kontraktor</option>
@@ -46,7 +47,7 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
         <div class="invalid-feedback" id="receiptContractorFeedback">Sila pilih kontraktor.</div>
         <div id="receiptContractorHelp" class="form-text">Satu pusat boleh menerima daripada lebih satu kontraktor.</div>
     </div>
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-6">
         <label for="receiptStaff" class="form-label">Diterima Oleh</label>
         <select class="form-select" id="receiptStaff" name="diterima_oleh" required aria-describedby="receiptStaffHelp" <?php if (!empty($view['last'])): ?>data-last-centre="<?= e($view['last']['pusat_kompos']) ?>" data-last-staff="<?= e($view['last']['diterima_oleh']) ?>"<?php endif; ?>>
             <option value="">Pilih petugas</option>
@@ -60,7 +61,7 @@ $tickSvg = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg>'
 </div>
 
 <!-- Bahagian 2: Berat -->
-<h4 class="small fw-semibold text-uppercase text-muted mb-3">Berat</h4>
+<h3 class="small fw-semibold text-uppercase text-muted mb-3">Berat</h3>
 <div class="row g-3 mb-4">
     <div class="col-12">
         <label for="receiptTicket" class="form-label">No. Tiket Timbang (Pilihan)</label>

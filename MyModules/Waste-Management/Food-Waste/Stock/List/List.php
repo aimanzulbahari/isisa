@@ -27,7 +27,7 @@ foreach ($view['byCentre'] as $s) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -52,6 +52,7 @@ foreach ($view['byCentre'] as $s) {
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <!-- Tab: halaman yang berkongsi satu pautan menu (Record/AreaTabs.php) -->
                 <?php $fwTabs = 'stock'; require dirname(__DIR__, 2) . '/Record/AreaTabs.php'; ?>
@@ -86,7 +87,7 @@ foreach ($view['byCentre'] as $s) {
 
                 <!-- Baki Stok Mengikut Pusat (URS C5): dikira, tidak disimpan -->
                 <section class="isisa-card p-3 p-md-4 mb-4 animate-in delay-3" aria-labelledby="stockCentreTitle">
-                    <h3 class="h6 fw-semibold mb-1" id="stockCentreTitle">Baki Stok Mengikut Pusat</h3>
+                    <h2 class="h6 fw-semibold mb-1" id="stockCentreTitle">Baki Stok Mengikut Pusat</h2>
                     <p class="text-muted small mb-3">Kompos yang siap daripada Rekod Pengkomposan terus ditambah ke stok pusat. Setiap jualan, agihan atau guna dalaman mengurangkannya.</p>
                     <div class="table-responsive">
                         <table class="table table-isisa table-stack fw-table fw-list align-middle mb-0">
@@ -140,7 +141,7 @@ foreach ($view['byCentre'] as $s) {
                         <div class="isisa-card p-3 p-md-4 h-100 d-flex flex-column">
                             <div class="table-head mb-3">
                                 <div>
-                                    <h3 class="h6 fw-semibold mb-1">Pergerakan Stok</h3>
+                                    <h2 class="h6 fw-semibold mb-1">Pergerakan Stok</h2>
                                     <p class="text-muted small mb-0">Setiap kali kompos keluar dari stok: jualan, agihan percuma, guna dalaman dan pelarasan.</p>
                                 </div>
 
@@ -238,23 +239,7 @@ foreach ($view['byCentre'] as $s) {
                                 <div class="small text-muted" aria-live="polite">
                                     Menunjukkan <?= e($pg['from']) ?>–<?= e($pg['to']) ?> daripada <?= e($pg['total']) ?> rekod
                                 </div>
-                                <?php if ($pg['last'] > 1): ?>
-                                    <nav aria-label="Navigasi halaman jadual">
-                                        <ul class="pagination pagination-isisa mb-0">
-                                            <li class="page-item<?= $pg['has_prev'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(max(1, $pg['current'] - 1))) ?>" aria-label="Halaman sebelumnya"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                                            </li>
-                                            <?php foreach ($pg['pages'] as $n): ?>
-                                                <li class="page-item<?= $n === $pg['current'] ? ' active' : '' ?>">
-                                                    <a class="page-link" href="<?= e(pageUrl($n)) ?>" aria-label="Halaman <?= e($n) ?>" <?= $n === $pg['current'] ? 'aria-current="page"' : '' ?>><?= e($n) ?></a>
-                                                </li>
-                                            <?php endforeach; ?>
-                                            <li class="page-item<?= $pg['has_next'] ? '' : ' disabled' ?>">
-                                                <a class="page-link" href="<?= e(pageUrl(min($pg['last'], $pg['current'] + 1))) ?>" aria-label="Halaman seterusnya"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                <?php endif; ?>
+                                <?php require dirname(__DIR__, 2) . '/Record/Pager.php'; ?>
                             </div>
                         </div>
                     </div>
@@ -274,7 +259,7 @@ foreach ($view['byCentre'] as $s) {
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

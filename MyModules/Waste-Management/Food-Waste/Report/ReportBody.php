@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 ?>
 <?php foreach ($view['report']['tables'] as $n => $table): ?>
-    <section class="isisa-card p-3 p-md-4 mb-4" aria-labelledby="reportTable<?= $n ?>">
+    <section class="isisa-card p-3 p-md-4 mb-4">
         <h3 class="h6 fw-semibold mb-3" id="reportTable<?= $n ?>"><?= e($table['title']) ?></h3>
         <div class="table-responsive" role="region" aria-labelledby="reportTable<?= $n ?>" tabindex="0">
             <table class="table table-isisa fw-report align-middle mb-0">
@@ -74,7 +74,7 @@ declare(strict_types=1);
         <div class="d-flex flex-wrap gap-2 mt-3">
             <?php foreach ($view['waitingLinks'] as [$count, $label, $url]): ?>
                 <?php if ($count > 0): ?>
-                    <a href="<?= e($url) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
+                    <a href="<?= e($url) ?>" class="btn toolbar-ctl toolbar-ctl-outline fw-wrap">
                         <i class="bi bi-list-ul" aria-hidden="true"></i><span>Lihat <?= e(number_format($count)) ?> <?= e($label) ?></span>
                     </a>
                 <?php endif; ?>

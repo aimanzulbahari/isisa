@@ -35,6 +35,7 @@ if (!function_exists('handleFwMonthlyReport')) {
             'report'       => $report,
             'month'        => $month,
             'monthOptions' => fwReportMonths($today),
+            'monthNote'    => fwReportMonthNote($_GET['month'] ?? null, $month),
             // [icon, figure, label, address of the records behind it]
             'cards'        => [
                 ['bi-trash3', number_format(fwReportSum($f['sources'], 'month'), 2), 'Sisa Makanan Dikutip (kg)', $list('VERIFIED')],

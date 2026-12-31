@@ -94,14 +94,17 @@ final class FwCollectionNewModel
      *
      * @return array{premises:array<string,array<string,mixed>>,vehicles:array<string,array<string,mixed>>,sameDay:array<string,array<int,mixed>>}
      */
-    public static function referenceData(array $premises, string $except = ''): array
+    public static function referenceData(array $premises, string $except = '', string $alsoDate = ''): array
     {
         foreach ($premises as $ref => $p) {
             $premises[$ref] = $p + ['band' => self::weightBand((string) $ref)];
         }
+        // Only recent dates (and the record being edited) go into the page, so it does not grow with the
+        // records. An older date is still checked by the server when saved (sameDay() in NewController.php).
+        $since = fwFormHintSince($alsoDate);
         $sameDay = [];
         foreach (FwCollectionData::rows() as $r) {
-            if ($r['reference_no'] !== $except) {
+            if ($r['reference_no'] !== $except && $r['date'] >= $since) {
                 $sameDay[$r['premise'] . '|' . $r['date']] ??= [$r['reference_no'], (float) $r['weight_kg']];
             }
         }
@@ -110,6 +113,9 @@ final class FwCollectionNewModel
         // page already says which receipt it is compared with.
         $receipts = [];
         foreach ($except === '' ? FwReceiptData::rows() : [] as $r) {
+            if ($r['date'] < $since) {
+                continue;
+            }
             $receipts[$r['date'] . '|' . $r['centre'] . '|' . $r['contractor']] = [
                 'no'        => (string) $r['reference_no'],
                 'received'  => (float) $r['received_kg'],
@@ -118,7 +124,7 @@ final class FwCollectionNewModel
             ];
         }
 
-        return ['premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay,
+        return ['since' => $since, 'sinceText' => fwDate('d M Y', $since), 'premises' => $premises, 'vehicles' => self::vehicleOptions(), 'sameDay' => $sameDay,
             'receipts' => $receipts, 'diffPct' => FwReferenceData::periods('RECEIPT_DIFF_PCT'),
             'deadlineDays' => FwReferenceData::periods('COLLECTION_DEADLINE_DAYS')];
     }

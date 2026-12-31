@@ -29,6 +29,7 @@ require_once dirname(__DIR__, 2) . '/Access.php';
 require_once __DIR__ . '/NewModel.php';
 require_once dirname(__DIR__) . '/ReceiptDiff.php';
 require_once dirname(__DIR__, 2) . '/Record/OldDate.php';
+require_once dirname(__DIR__, 2) . '/Record/FieldError.php';
 
 const FW_COLLECTION_TABLE   = 'fw_collection';
 const FW_COLLECTION_MAX_KG  = 3000;
@@ -66,52 +67,55 @@ if (!function_exists('fwCollectionCheck')) {
      */
     function fwCollectionCheck(array $data, array $choices, string $today, string $was = ''): ?string
     {
+        if (($missing = fwMissing($data, ['premis' => 'Premis', 'berat' => 'Berat Sisa Makanan', 'cara_berat' => 'Cara Berat Diperoleh', 'tarikh_kutipan' => 'Tarikh Kutipan', 'kenderaan' => 'Kenderaan', 'pusat_kompos' => 'Pusat Kompos'])) !== null) {
+            return $missing;
+        }
         $date = $data['tarikh_kutipan'];
         $validDate = (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
             && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
         if (!$validDate || $date > $today) {
-            return 'Sila pilih tarikh kutipan yang sah (bukan tarikh akan datang).';
+            return fwFieldError('tarikh_kutipan', 'Sila pilih tarikh kutipan yang sah (bukan tarikh akan datang).');
         }
         if (($error = fwOldDateCheck($date, $today, $data['tarikh_lama'], $was)) !== null) {
-            return $error;
+            return fwFieldError('tarikh_lama', $error);
         }
 
         $premise = $choices['premises'][$data['premis']] ?? null;
         if ($premise === null) {
-            return 'Sila pilih premis yang aktif.';
+            return fwFieldError('premis', 'Sila pilih premis yang aktif.');
         }
 
         $vehicle = $choices['vehicles'][$data['kenderaan']] ?? null;
         if ($vehicle === null) {
-            return 'Sila pilih kenderaan.';
+            return fwFieldError('kenderaan', 'Sila pilih kenderaan.');
         }
         if ($vehicle['contractor'] !== $premise['contractor']) {
-            return 'Kenderaan ' . $data['kenderaan'] . ' bukan milik ' . $premise['contractor_name'] . ', kontraktor premis ini.';
+            return fwFieldError('kenderaan', 'Kenderaan ' . $data['kenderaan'] . ' bukan milik ' . $premise['contractor_name'] . ', kontraktor premis ini.');
         }
 
         if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $data['berat']) || (float) $data['berat'] <= 0 || (float) $data['berat'] > FW_COLLECTION_MAX_KG) {
-            return 'Sila masukkan berat antara 0.01 dan ' . number_format(FW_COLLECTION_MAX_KG) . ' kg (dua titik perpuluhan).';
+            return fwFieldError('berat', 'Sila masukkan berat antara 0.01 dan ' . number_format(FW_COLLECTION_MAX_KG) . ' kg (dua titik perpuluhan).');
         }
         $weight = (float) $data['berat'];
         if ($weight > $vehicle['capacity_kg']) {
-            return 'Berat melebihi kapasiti muatan ' . $data['kenderaan'] . ' (' . number_format($vehicle['capacity_kg']) . ' kg).';
+            return fwFieldError('berat', 'Berat melebihi kapasiti muatan ' . $data['kenderaan'] . ' (' . number_format($vehicle['capacity_kg']) . ' kg).');
         }
 
         if (!array_key_exists($data['cara_berat'], $choices['methods'])) {
-            return 'Sila pilih cara berat diperoleh.';
+            return fwFieldError('cara_berat', 'Sila pilih cara berat diperoleh.');
         }
         if ($data['bilangan_tong'] !== '' && (!ctype_digit($data['bilangan_tong']) || (int) $data['bilangan_tong'] > 200)) {
-            return 'Bilangan tong mesti nombor bulat antara 0 dan 200.';
+            return fwFieldError('bilangan_tong', 'Bilangan tong mesti nombor bulat antara 0 dan 200.');
         }
         if (!array_key_exists($data['pusat_kompos'], $choices['centres'])) {
-            return 'Sila pilih pusat kompos.';
+            return fwFieldError('pusat_kompos', 'Sila pilih pusat kompos.');
         }
 
         // Unusual weight for this premise: a note is required (D4)
         $band = FwCollectionNewModel::weightBand($data['premis']);
         if ($band !== null && ($weight > $band['high'] || $weight < $band['low']) && $data['catatan'] === '') {
-            return 'Berat ' . number_format($weight, 2) . ' kg luar biasa: premis ini biasanya sekitar ' . number_format($band['median'], 2)
-                . ' kg. Semak berat, atau nyatakan sebab dalam Catatan.';
+            return fwFieldError('catatan', 'Berat ' . number_format($weight, 2) . ' kg luar biasa: premis ini biasanya sekitar ' . number_format($band['median'], 2)
+                . ' kg. Semak berat, atau nyatakan sebab dalam Catatan.');
         }
 
         return null;

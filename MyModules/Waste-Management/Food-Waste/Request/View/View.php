@@ -16,7 +16,7 @@ $view = handleFwRequestView();
 $old  = $view['old'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -41,6 +41,7 @@ $old  = $view['old'];
 
             <main class="content-area">
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <div class="d-flex mb-3">
                     <a href="<?= e($view['listUrl']) ?>" class="btn toolbar-ctl toolbar-ctl-outline">
@@ -53,7 +54,7 @@ $old  = $view['old'];
                         <!-- Maklumat Permohonan -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="recordTitle">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                                <h3 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Permohonan <?= e($view['id']) ?></h3>
+                                <h2 class="h6 fw-semibold mb-0 tabular-nums" id="recordTitle">Permohonan <?= e($view['id']) ?></h2>
                                 <span class="badge-status badge-status-<?= e($view['badge']) ?>">
                                     <i class="bi bi-circle-fill" style="font-size: 6px;" aria-hidden="true"></i><?= e($view['statusName']) ?>
                                 </span>
@@ -76,7 +77,7 @@ $old  = $view['old'];
                     <div class="col-12 col-lg-4 d-flex flex-column gap-3 gap-lg-4">
                         <!-- Langkah seterusnya: Hantar atau Selesai. Disemak semula oleh pelayan (ViewController.php) -->
                         <section class="isisa-card p-3 p-md-4" aria-labelledby="actionTitle">
-                            <h3 class="h6 fw-semibold <?= $view['status'] !== 'REQUEST_DONE' && $view['mayAct'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Tindakan</h3>
+                            <h2 class="h6 fw-semibold <?= $view['status'] !== 'REQUEST_DONE' && $view['mayAct'] ? 'mb-3' : 'mb-1' ?>" id="actionTitle">Tindakan</h2>
 
                             <?php if ($view['status'] === 'REQUEST_DONE'): ?>
                                 <p class="small mb-0"><i class="bi bi-check2-circle text-success" aria-hidden="true"></i> Selesai. Jika berat agihan salah, betulkan rekod agihan dalam Stok &amp; Agihan. Permohonan ini turut dikemas kini.</p>
@@ -155,7 +156,7 @@ $old  = $view['old'];
     <script type="module" src="<?= e(asset('assets/js/dashboard-js/main.js', true)) ?>"></script>
     <script>
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });

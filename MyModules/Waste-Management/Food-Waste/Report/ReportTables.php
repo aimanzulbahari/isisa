@@ -84,6 +84,20 @@ if (!function_exists('fwReportMonths')) {
     }
 }
 
+if (!function_exists('fwReportMonthNote')) {
+    /** A note when the month asked for is not the one shown (no records, or not a month); null when it is. */
+    function fwReportMonthNote(mixed $value, string $month): ?string
+    {
+        if (!is_string($value) || $value === '' || $value === $month) {
+            return null;
+        }
+
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) === 1
+            ? sprintf('Tiada laporan bagi %s. Dipaparkan: %s.', fwReportMonthName($value), fwReportMonthName($month))
+            : sprintf('Bulan tidak dikenali. Dipaparkan: %s.', fwReportMonthName($month));
+    }
+}
+
 if (!function_exists('fwReportPickMonth')) {
     /** The chosen month. Without a valid choice: last month (the report is made after the month ends). */
     function fwReportPickMonth(mixed $value, string $today): string

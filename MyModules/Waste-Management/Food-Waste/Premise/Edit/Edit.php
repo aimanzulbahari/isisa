@@ -19,7 +19,7 @@ $old  = $view['old'];
 $val = static fn(string $key, string $default = ''): string => (string) ($old[$key] ?? $default);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 
 <head>
     <meta charset="UTF-8">
@@ -53,6 +53,7 @@ $val = static fn(string $key, string $default = ''): string => (string) ($old[$k
             <main class="content-area">
                 <!-- BREADCRUMBS -->
                 <?php require SRC_PATH . '/components/breadcrumbs.php'; ?>
+                <?php require dirname(__DIR__, 2) . '/Record/FlashAlert.php'; ?>
 
                 <?php require dirname(__DIR__, 2) . '/Review/EditNotices.php'; ?>
 
@@ -61,7 +62,7 @@ $val = static fn(string $key, string $default = ''): string => (string) ($old[$k
                     <?= csrfField() ?>
                     <div class="isisa-card p-3 p-md-4 animate-in delay-1">
                         <div class="mb-3">
-                            <h3 class="h6 fw-semibold mb-1 tabular-nums">Sunting Premis <?= e($view['id']) ?></h3>
+                            <h2 class="h6 fw-semibold mb-1 tabular-nums">Sunting Premis <?= e($view['id']) ?></h2>
                             <p class="text-muted small mb-0">Ubah hanya yang perlu, kemudian tulis nota di bawah.</p>
                         </div>
 
@@ -92,7 +93,7 @@ $val = static fn(string $key, string $default = ''): string => (string) ($old[$k
     <script>
         // Mesej selepas simpan ditolak
         window.addEventListener('load', function() {
-            <?php foreach ($view['flash'] as $f): ?>
+            <?php foreach ($view['flash'] as $f): if (in_array($f['type'], ['error', 'warning', 'success'], true)) continue; ?>
                 toastr[<?= json_encode(in_array($f['type'], ['success', 'error', 'warning', 'info'], true) ? $f['type'] : 'info') ?>](<?= json_encode((string) $f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             <?php endforeach; ?>
         });
